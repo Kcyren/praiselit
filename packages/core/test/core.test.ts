@@ -311,3 +311,24 @@ describe('importer headers', () => {
     expect(chordpro).toBe('{chorus}\n[G]Sing i[C]t\n\n{bridge}\n[D]Higher\n');
   });
 });
+
+import { bassPositions, guitarVoicings } from '../src';
+describe('chord voicings & bass', () => {
+  it('gives several ways to play G, lowest first', () => {
+    const v = guitarVoicings('G');
+    expect(v[0]).toMatchObject({ label: 'Open', frets: [3, 2, 0, 0, 3, 3] });
+    expect(v.map((x) => x.label)).toEqual(expect.arrayContaining(['Barre, E shape · fret 3', 'Barre, A shape · fret 10']));
+    expect(v.find((x) => x.label.startsWith('Barre, E'))!.frets).toEqual([3, 5, 5, 4, 3, 3]);
+  });
+  it('gives barre options for chords with no open shape', () => {
+    const v = guitarVoicings('F#m');
+    expect(v.length).toBeGreaterThanOrEqual(2);
+    expect(v[0]!.frets).toEqual([2, 4, 4, 2, 2, 2]);
+  });
+  it('finds bass roots and a root-5-octave pattern', () => {
+    const b = bassPositions('G')!;
+    expect(b.pattern).toEqual([{ string: 0, fret: 3, role: 'R' }, { string: 1, fret: 5, role: '5' }, { string: 2, fret: 5, role: '8' }]);
+    expect(b.roots).toContainEqual({ string: 2, fret: 5, role: 'R' });
+    expect(bassPositions('D/F#')!.root).toBe('F#');
+  });
+});

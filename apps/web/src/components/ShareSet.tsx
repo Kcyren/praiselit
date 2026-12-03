@@ -3,13 +3,13 @@ import QRCode from 'qrcode';
 import { Copy, Share2, FileDown, Check } from 'lucide-react';
 import type { Folder } from '../lib/db';
 import { useLibrary } from '../lib/library';
-import { QR_LIMIT, encodeSet, packSet, packSong, shareUrl } from '../lib/share';
+import { QR_LIMIT, encodeSet, packSet, packSong, shareUrl, type SharedSet } from '../lib/share';
 import type { SongRecord } from '@psalter/core';
 import { Sheet } from '../pages/SongPage';
 
-export function ShareSetSheet({ folder, song, onClose }: { folder?: Folder; song?: SongRecord; onClose: () => void }) {
+export function ShareSetSheet({ folder, song, packed: given, onClose }: { folder?: Folder; song?: SongRecord; packed?: SharedSet; onClose: () => void }) {
   const byId = useLibrary((s) => s.byId);
-  const packed = useMemo(() => (song ? packSong(song) : packSet(folder!, byId)), [folder, song, byId]);
+  const packed = useMemo(() => given ?? (song ? packSong(song) : packSet(folder!, byId)), [given, folder, song, byId]);
   const name = packed.name;
   const url = useMemo(() => shareUrl(encodeSet(packed)), [packed]);
   const [qr, setQr] = useState<string | null>(null);
@@ -24,15 +24,15 @@ export function ShareSetSheet({ folder, song, onClose }: { folder?: Folder; song
   const file = () => new File([JSON.stringify(packed)], `${name.replace(/[\\/:*?"<>|]+/g, '-')}.psalterset`, { type: 'application/json' });
 
   return (
-    <Sheet title={song ? `Share “${name}”` : 'Share with your team'} onClose={onClose}>
+    <Sheet title={song ? `Share “${name}”` : given?.library ? 'Share all my songs' : 'Share with your team'} onClose={onClose}>
       <div className="px-3 pb-2 space-y-4">
         {fits ? (
           <div className="text-center">
             <div className="inline-block bg-white p-3 rounded-2xl">{qr ? <img src={qr} alt="QR code for this set" className="w-60 h-60" /> : <div className="w-60 h-60" />}</div>
-            <p className="text-sm text-muted mt-3">Bandmates scan this with their phone camera to import {song ? 'this song' : 'the songs, keys, order and notes'}. No internet or account needed.</p>
+            <p className="text-sm text-muted mt-3">Bandmates scan this with their phone camera to import {song ? 'this song' : given?.library ? 'all these songs' : 'the songs, keys, order and notes'}. No internet or account needed.</p>
           </div>
         ) : (
-          <p className="text-sm text-muted">This lineup includes many personal songs and is too big for a QR code. Share it as a file instead (Messenger, Bluetooth, email…).</p>
+          <p className="text-sm text-muted">This is too big for one QR code. Share it as a file instead (Messenger, Bluetooth, email…).</p>
         )}
         <div className="grid grid-cols-2 gap-2">
           {fits && (

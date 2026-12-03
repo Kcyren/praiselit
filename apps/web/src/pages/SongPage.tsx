@@ -322,7 +322,7 @@ export function SongPage() {
         </div>
       </div>
 
-      {chord && <ChordDiagramPopover chord={chord} onClose={() => setChord(null)} />}
+      {chord && <ChordDiagramPopover chord={chord} capo={song.capoNeeded ? song.capoFret ?? 0 : 0} onClose={() => setChord(null)} />}
       {sharing && <ShareSetSheet song={song} onClose={() => setSharing(false)} />}
 
       {menu && (

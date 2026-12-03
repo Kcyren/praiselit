@@ -12,6 +12,8 @@ export interface SharedSet {
   songs: SongRecord[];
   /** A single shared song (not a set): import adds the song only. */
   single?: boolean;
+  /** A whole personal song collection: import adds the songs only. */
+  library?: boolean;
 }
 
 /** Share one song: personal songs travel in full, official ones by reference. */
@@ -58,3 +60,9 @@ export function shareUrl(encoded: string): string {
 
 /** QR codes reliably hold ~2,300 characters at medium error correction. */
 export const QR_LIMIT = 2300;
+
+/** Share every personal song at once ("My Songs"). */
+export function packLibrary(songs: SongRecord[]): SharedSet {
+  const mine = songs.filter((s) => s.source === 'mine');
+  return { v: 1, name: `My Songs (${mine.length})`, items: [], songs: mine, library: true };
+}

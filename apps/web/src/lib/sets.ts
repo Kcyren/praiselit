@@ -4,6 +4,7 @@ import {
   buildSlides, parseChordPro, transposeKey, transposeSong, type ParsedSong, type SongRecord,
 } from '@psalter/core';
 import { db, uid, type Folder, type FolderItem } from './db';
+import { renderDesign } from './designs';
 
 interface SetsState {
   loaded: boolean;
@@ -88,7 +89,9 @@ export function resolveItems(items: FolderItem[], byId: Map<string, SongRecord>)
 export type SlideBackground =
   | { kind: 'color'; color: string }
   | { kind: 'gradient'; from: string; to: string; angle: number }
-  | { kind: 'image'; dataUrl: string };
+  | { kind: 'image'; dataUrl: string }
+  /** Built-in artistic design drawn on canvas (see designs.ts). */
+  | { kind: 'design'; id: string };
 
 export interface SlideStyle {
   background: SlideBackground;
@@ -231,5 +234,6 @@ export async function compressImage(file: File, max = 1920): Promise<string> {
 export function cssBackground(bg: SlideBackground): string {
   if (bg.kind === 'color') return bg.color;
   if (bg.kind === 'gradient') return `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
+  if (bg.kind === 'design') return `center / cover no-repeat url(${renderDesign(bg.id, 1280)})`;
   return `center / cover no-repeat url(${bg.dataUrl})`;
 }

@@ -33,6 +33,11 @@ export function ImportPage() {
       if (!existing || existing.updatedAt < s.updatedAt) await db.songs.put({ ...s, source: 'mine' });
     }
     await useLibrary.getState().load();
+    if (data.library) {
+      history.replaceState(null, '', '/import');
+      nav('/library?f=mine', { replace: true });
+      return;
+    }
     if (data.single && data.items[0]?.songId) {
       history.replaceState(null, '', '/import');
       nav(`/song/${data.items[0].songId}`, { replace: true });
@@ -50,7 +55,7 @@ export function ImportPage() {
         {data ? (
           <div className="card p-6 space-y-4">
             <div>
-              <div className="text-sm text-muted">{data.single ? 'Song' : 'Lineup'}</div>
+              <div className="text-sm text-muted">{data.library ? 'Song collection' : data.single ? 'Song' : 'Lineup'}</div>
               <div className="font-serif text-2xl font-semibold">{data.name}</div>
             </div>
             <ol className="space-y-1 text-sm">
@@ -63,7 +68,7 @@ export function ImportPage() {
             {missing > 0 && (
               <p className="text-sm text-praise flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5" /> {missing} song(s) aren't in your library yet. Connect to the internet once to update the library.</p>
             )}
-            <button className="btn-primary w-full" onClick={doImport}><Download size={18} /> {data.single ? 'Add this song' : 'Import to my lineups'}</button>
+            <button className="btn-primary w-full" onClick={doImport}><Download size={18} /> {data.library ? `Add ${data.songs.length} songs to My Songs` : data.single ? 'Add this song' : 'Import to my lineups'}</button>
           </div>
         ) : (
           <EmptyState

@@ -120,6 +120,8 @@ const TOPICS: Topic[] = [
       <>Teammates <b>scan the QR</b> with their phone camera to import the songs, keys, order and notes.</>,
       <>Big lineups can be shared as a <b>.psalterset file</b> through Messenger, Bluetooth or email.</>,
       <>Personal songs travel inside the share, so teammates get them too.</>,
+      <>To share <b>all your own songs</b> at once: <b>Library → share icon</b> (top right).</>,
+      <>To receive: scan the QR with the phone camera, or open the file. You can also tap <b>Library → import icon</b> and choose the file.</>,
     ],
   },
   {

@@ -117,3 +117,93 @@ export function guitarVoicing(chord: string): GuitarVoicing | null {
   candidates.sort((a, b) => a.baseFret - b.baseFret);
   return candidates[0] ?? null;
 }
+
+const D_SHAPES: Record<string, number[]> = {
+  maj: [-1, -1, 0, 2, 3, 2], m: [-1, -1, 0, 2, 3, 1], '7': [-1, -1, 0, 2, 1, 2], m7: [-1, -1, 0, 2, 1, 1],
+  maj7: [-1, -1, 0, 2, 2, 2], sus4: [-1, -1, 0, 2, 3, 3], sus2: [-1, -1, 0, 2, 3, 0],
+};
+
+export interface NamedVoicing extends GuitarVoicing {
+  /** e.g. "Open", "Barre · E shape" */
+  label: string;
+  /** Fret where the hand sits (1 = first position). */
+  position: number;
+}
+
+/**
+ * Several ways to play one chord (e.g. G: open, barre at 3rd fret, barre at 10th fret…),
+ * ordered from lowest position to highest.
+ */
+export function guitarVoicings(chord: string): NamedVoicing[] {
+  const c = parseChord(chord);
+  if (!c) return [];
+  const out: NamedVoicing[] = [];
+  const add = (v: GuitarVoicing, label: string) => {
+    const key = v.frets.join(',');
+    if (out.some((o) => o.frets.join(',') === key)) return;
+    const fretted = v.frets.filter((f) => f > 0);
+    out.push({ ...v, label, position: fretted.length ? Math.min(...fretted) : 0 });
+  };
+  const name = c.root + c.quality + (c.bass ? '/' + c.bass : '');
+  const open = OPEN[name] ?? OPEN[(ENHARMONIC[c.root] ?? c.root) + c.quality + (c.bass ? '/' + c.bass : '')];
+  if (open) {
+    const isBarre = open.every((f) => f !== 0 && f !== -1);
+    add({ frets: open, baseFret: 1, barre: isBarre ? Math.min(...open) : undefined }, isBarre ? `Barre · fret ${Math.min(...open)}` : 'Open');
+  }
+  if (c.bass && !open) {
+    // Slash chord without a stored shape: offer the plain chord shapes.
+    return guitarVoicings(c.root + c.quality).map((v) => ({ ...v, label: `${v.label} (bass ${c.bass} optional)` }));
+  }
+  if (!c.bass) {
+    const root = noteIndex(c.root)!;
+    const fam = shapeFamily(c.quality);
+    const movable = (shapes: Record<string, number[]>, stringRoot: number, label: string) => {
+      const shape = shapes[fam];
+      if (!shape) return;
+      let fret = (root - stringRoot + 12) % 12;
+      if (fret === 0) fret = 12; // open version is covered by the open shapes
+      const frets = shape.map((f) => (f < 0 ? -1 : f + fret));
+      if (Math.max(...frets) > 17) return;
+      add({ frets, barre: fret, baseFret: fret }, `${label} · fret ${fret}`);
+    };
+    movable(E_SHAPES, 4, 'Barre, E shape');
+    movable(A_SHAPES, 9, 'Barre, A shape');
+    movable(D_SHAPES, 2, 'D shape');
+  }
+  return out.sort((a, b) => a.position - b.position);
+}
+
+/** Standard tunings (low → high) as pitch classes, with friendly names. */
+export const GUITAR_STRINGS = [
+  { name: 'E', long: 'Low E (6th, thickest)' }, { name: 'A', long: 'A (5th)' }, { name: 'D', long: 'D (4th)' },
+  { name: 'G', long: 'G (3rd)' }, { name: 'B', long: 'B (2nd)' }, { name: 'e', long: 'High e (1st, thinnest)' },
+];
+const BASS_OPEN = [4, 9, 2, 7]; // E A D G
+
+export interface BassNote {
+  string: number; // 0 = low E … 3 = G
+  fret: number;
+  role: 'R' | '5' | '8' | '3';
+}
+
+/** Bass: the chord's root (or slash bass) on every string, plus an easy root–5th–octave pattern. */
+export function bassPositions(chord: string): { root: string; roots: BassNote[]; pattern: BassNote[] } | null {
+  const c = parseChord(chord);
+  if (!c) return null;
+  const rootName = c.bass ?? c.root;
+  const pc = noteIndex(rootName)!;
+  const roots: BassNote[] = [];
+  BASS_OPEN.forEach((open, s) => {
+    for (let f = 0; f <= 12; f++) if ((open + f) % 12 === pc) roots.push({ string: s, fret: f, role: 'R' });
+  });
+  // Pattern: root on E string if within frets 0–7, else on A string.
+  const eFret = (pc - 4 + 12) % 12;
+  const aFret = (pc - 9 + 12) % 12;
+  const [s, f] = eFret <= 7 ? [0, eFret] : [1, aFret];
+  const pattern: BassNote[] = [
+    { string: s, fret: f, role: 'R' },
+    { string: s + 1, fret: f + 2, role: '5' },
+    { string: s + 2, fret: f + 2, role: '8' },
+  ];
+  return { root: rootName, roots, pattern };
+}

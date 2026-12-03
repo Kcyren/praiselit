@@ -12,6 +12,7 @@ import {
   resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
 } from '../lib/sets';
 import { SlideView } from './SlideView';
+import { DESIGNS, renderDesign } from '../lib/designs';
 import { Tip } from './Tip';
 import { fetchBackgrounds, type PublicBackground } from '../lib/supabase';
 import { Segmented, Toggle } from './ui';
@@ -146,10 +147,11 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
         </button>
       </header>
 
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+      {/* Small screens: one scrolling page (preview, then controls). Large screens: side by side. */}
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden flex flex-col lg:flex-row">
         {/* Preview */}
-        <div className="shrink-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto p-3 lg:p-8 bg-raised/40 border-b lg:border-b-0 border-line/60">
-          <div className="max-w-3xl mx-auto">
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto p-3 lg:p-8 bg-raised/40 border-b lg:border-b-0 border-line/60">
+          <div className="mx-auto max-w-[min(100%,calc(40vh*16/9))] lg:max-w-3xl">
             <div className="relative">
               <SlideView slide={slide} style={style} className="rounded-xl shadow-2xl" />
               {tooFull[idx] && (
@@ -162,6 +164,21 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
               <button className="icon-btn" onClick={() => setI(Math.max(0, idx - 1))} aria-label="Previous slide"><ChevronLeft size={20} /></button>
               <span>Slide {deck.length ? idx + 1 : 0} of {deck.length}{slide?.label ? ` · ${slide.label}` : ''}</span>
               <button className="icon-btn" onClick={() => setI(Math.min(deck.length - 1, idx + 1))} aria-label="Next slide"><ChevronRight size={20} /></button>
+            </div>
+            {/* Quick controls: always visible under the preview */}
+            <div className="flex items-center gap-2 flex-wrap justify-center mb-2">
+              <select className="h-10 rounded-xl bg-surface border border-line/70 px-2 text-sm font-medium shadow-soft outline-none" value={style.font} onChange={(e) => up('font', e.target.value as SlideStyle['font'])} aria-label="Font"
+                style={{ fontFamily: style.font === 'Lora' ? 'Lora, serif' : style.font }}>
+                {(['Inter', 'Montserrat', 'Lora', 'Arial'] as const).map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <div className="flex items-center h-10 rounded-xl bg-surface border border-line/70 shadow-soft">
+                <button className="h-10 w-9 grid place-items-center text-muted hover:text-ink" onClick={() => up('fontSize', Math.max(20, style.fontSize - 2))} aria-label="Smaller text"><Minus size={15} /></button>
+                <span className="text-sm font-mono font-semibold w-12 text-center" title="Text size">{style.fontSize}pt</span>
+                <button className="h-10 w-9 grid place-items-center text-muted hover:text-ink" onClick={() => up('fontSize', Math.min(80, style.fontSize + 2))} aria-label="Bigger text"><Plus size={15} /></button>
+              </div>
+              <button className="btn-soft h-10 text-sm" onClick={() => { setTab('design'); setTimeout(() => document.getElementById('designs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>
+                <Palette size={16} /> Backgrounds
+              </button>
             </div>
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {deck.map((d, k) => (
@@ -176,8 +193,8 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
         </div>
 
         {/* Panel */}
-        <aside className="flex-1 min-h-0 lg:flex-none lg:w-[420px] lg:border-l border-line/60 flex flex-col">
-          <div className="p-3 border-b border-line/60 flex items-center gap-2">
+        <aside className="lg:min-h-0 lg:flex-none lg:w-[420px] lg:border-l border-line/60 flex flex-col">
+          <div className="sticky top-0 z-10 glass-bar lg:static p-3 border-b border-line/60 flex items-center gap-2">
             <Segmented
               value={tab}
               onChange={setTab}
@@ -188,7 +205,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div className="lg:flex-1 lg:overflow-y-auto p-4 space-y-6 w-full max-w-3xl mx-auto lg:max-w-none">
             {tab === 'design' ? (
               <DesignPanel style={style} up={up} setStyle={setStyle} fileRef={fileRef} />
             ) : (
@@ -365,16 +382,61 @@ function ChurchBackgrounds({ style, up }: { style: SlideStyle; up: <K extends ke
   );
 }
 
+/** Complete looks: background + font + colour + layout. */
+const THEMES: { name: string; style: Partial<SlideStyle> }[] = [
+  { name: 'Classic Navy', style: { background: { kind: 'gradient', from: '#0E1726', to: '#24324D', angle: 135 }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle' } },
+  { name: 'Modern Aurora', style: { background: { kind: 'design', id: 'aurora' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle' } },
+  { name: 'Heavenly Light', style: { background: { kind: 'design', id: 'light-rays' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle' } },
+  { name: 'Sunrise Praise', style: { background: { kind: 'design', id: 'sunrise' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle' } },
+  { name: 'Night Worship', style: { background: { kind: 'design', id: 'starry' }, font: 'Lora', color: '#FFFFFF', bold: false, shadow: true, uppercase: false, align: 'center', valign: 'middle' } },
+  { name: 'Elegant Paper', style: { background: { kind: 'design', id: 'paper' }, font: 'Lora', color: '#2A2118', bold: false, shadow: false, uppercase: false, align: 'center', valign: 'middle' } },
+  { name: 'Youth Night', style: { background: { kind: 'design', id: 'rose' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle' } },
+  { name: 'Livestream', style: { background: { kind: 'design', id: 'charcoal' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'bottom', maxLines: 2 } },
+];
+
 function DesignPanel({ style, up, setStyle, fileRef }: {
   style: SlideStyle;
   up: <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => void;
   setStyle: React.Dispatch<React.SetStateAction<SlideStyle>>;
   fileRef: React.RefObject<HTMLInputElement>;
 }) {
+  const designCls = (on: boolean) => `relative aspect-video rounded-lg overflow-hidden ring-2 transition hover:scale-[1.03] ${on ? 'ring-accent shadow-lift' : 'ring-line/40'}`;
   return (
     <>
       <section>
-        <h3 className="section-title mb-2">Background</h3>
+        <h3 className="section-title mb-1">Themes</h3>
+        <p className="text-xs text-muted mb-2">One tap sets the background, font and colours together.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+          {THEMES.map((t) => {
+            const preview = { ...style, ...t.style };
+            const on = JSON.stringify(style.background) === JSON.stringify(t.style.background) && style.font === t.style.font;
+            return (
+              <button key={t.name} onClick={() => setStyle((s) => ({ ...s, ...t.style }))} className={`rounded-xl p-1.5 text-left transition border-2 ${on ? 'border-accent bg-accent/10' : 'border-transparent hover:border-line'}`}>
+                <SlideView slide={{ kind: 'lyrics', lines: ['How great is our God', 'Sing with me'], itemIndex: 0 }} style={preview} className="rounded-lg shadow-soft" />
+                <div className="text-xs font-semibold mt-1.5 px-0.5">{t.name}</div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section id="designs" className="scroll-mt-20">
+        <h3 className="section-title mb-2">Artistic backgrounds</h3>
+        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2">
+          {DESIGNS.map((d) => {
+            const on = style.background.kind === 'design' && style.background.id === d.id;
+            return (
+              <button key={d.id} title={d.name} onClick={() => setStyle((s) => ({ ...s, background: { kind: 'design', id: d.id }, color: d.text, shadow: d.text === '#FFFFFF' }))}
+                className={designCls(on)} style={{ background: `center / cover url(${renderDesign(d.id, 320)})` }}>
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-[10px] font-semibold text-white px-1.5 pt-3 pb-1 text-left">{d.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h3 className="section-title mb-2">Simple colours & your photo</h3>
         <div className="grid grid-cols-4 gap-2">
           {BG_PRESETS.map((p) => (
             <button

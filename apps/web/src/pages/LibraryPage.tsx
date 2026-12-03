@@ -1,6 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, X, Plus, Users, Music } from 'lucide-react';
+import { Search, X, Plus, Users, Music, Download, Share2 } from 'lucide-react';
+import { ShareSetSheet } from '../components/ShareSet';
+import { packLibrary } from '../lib/share';
 import type { SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { daysSince, useUserData } from '../lib/userdata';
@@ -21,6 +23,8 @@ export function LibraryPage() {
   const artist = params.get('artist');
   const { songs, byId, index } = useLibrary();
   const { favorites, lastPlayed } = useUserData();
+  const [sharing, setSharing] = useState(false);
+  const mineCount = songs.filter((s) => s.source === 'mine').length;
 
   const themes = useMemo(() => [...new Set(songs.flatMap((s) => s.themes ?? []))].sort(), [songs]);
 
@@ -91,11 +95,20 @@ export function LibraryPage() {
         title="Library"
         subtitle={`${songs.length} songs · search by title, artist or any lyric line`}
         actions={
-          <Link to="/song/new/edit" className="btn-primary h-10 px-3" aria-label="Add a song">
-            <Plus size={18} /> <span className="hidden sm:inline">Add song</span>
-          </Link>
+          <>
+            <Link to="/import" className="icon-btn" aria-label="Import songs or a lineup a friend shared" title="Import from a friend (QR / file)">
+              <Download size={20} />
+            </Link>
+            <button className="icon-btn" disabled={mineCount === 0} onClick={() => setSharing(true)} aria-label="Share all my songs" title={mineCount ? `Share all ${mineCount} of my songs` : 'Add your own songs first'}>
+              <Share2 size={20} />
+            </button>
+            <Link to="/song/new/edit" className="btn-primary h-10 px-3 ml-1" aria-label="Add a song">
+              <Plus size={18} /> <span className="hidden sm:inline">Add song</span>
+            </Link>
+          </>
         }
       />
+      {sharing && <ShareSetSheet packed={packLibrary(songs)} onClose={() => setSharing(false)} />}
 
       <div className="sticky top-0 z-20 glass px-4 md:px-8 pt-1 pb-3 space-y-3">
         <div className="relative">

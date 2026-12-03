@@ -1,5 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import type { DeckSlide, SlideBackground, SlideStyle } from './sets';
+import { renderDesign } from './designs';
 
 function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string {
   const c = document.createElement('canvas');
@@ -26,7 +27,10 @@ export async function exportPptx(deck: DeckSlide[], style: SlideStyle, fileName:
   pres.company = 'Psalter';
 
   const bgData =
-    style.background.kind === 'gradient' ? gradientPng(style.background) : style.background.kind === 'image' ? style.background.dataUrl : null;
+    style.background.kind === 'gradient' ? gradientPng(style.background)
+      : style.background.kind === 'image' ? style.background.dataUrl
+      : style.background.kind === 'design' ? renderDesign(style.background.id, 1920)
+      : null;
   const shadow = style.shadow
     ? ({ type: 'outer', blur: 4, offset: 2, angle: 90, color: '000000', opacity: 0.6 } as const)
     : undefined;
