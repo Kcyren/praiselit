@@ -86,7 +86,8 @@ export function SongPage() {
   const currentKey = transposeKey(song.key, transpose);
   const capos = capoOptions(currentKey).filter((c) => c.capo > 0).slice(0, 3);
   const setT = (v: number) => settings.setSongPref(song.id, { transpose: ((v % 12) + 18) % 12 - 6 });
-  const showChords = mode !== 'lyrics' && hasChords(parsed);
+  const songHasChords = hasChords(parsed);
+  const showChords = mode !== 'lyrics' && songHasChords;
   const yt = youtubeId(song.youtubeUrl);
   const fav = favorites.has(song.id);
 
@@ -195,6 +196,16 @@ export function SongPage() {
           )}
         </header>
 
+        {!songHasChords && (
+          <div className="no-print card p-4 mb-6 flex items-center gap-3">
+            <div className="h-10 w-10 icon-tile shrink-0"><Guitar size={18} /></div>
+            <div className="flex-1 min-w-0 text-sm">
+              <div className="font-semibold">Lyrics only. No chords yet.</div>
+              <div className="text-muted">Musicians can add chords by tapping the words. It saves a copy on your device.</div>
+            </div>
+            <button className="btn-primary h-10 text-sm shrink-0" onClick={() => nav(`/song/${song.id}/edit?tab=tap`)}>Add chords</button>
+          </div>
+        )}
         <Tip id="song-controls" title="Make this song yours" className="mb-6">
           Use <b>− key +</b> to transpose, <b>Chords / 1·4·5 / Lyrics</b> to change the view, and <b>▶</b> to auto-scroll.
           <b> Tap a chord</b> to see how to play it. The round buttons at the bottom jump to a section.
@@ -262,15 +273,25 @@ export function SongPage() {
               </button>
             </div>
 
+            {/* A lyrics-only song: say so plainly and offer to add chords. */}
+            {!songHasChords && (
+              <button
+                className="shrink-0 h-11 px-3 rounded-xl bg-raised text-sm font-semibold flex items-center gap-1.5"
+                onClick={() => nav(`/song/${song.id}/edit?tab=tap`)}
+                title="This song has lyrics only. Tap to add chords."
+              >
+                <span className="text-muted font-normal">No chords yet ·</span> <span className="text-accent">Add</span>
+              </button>
+            )}
             {/* Phones: one compact button cycling the view mode */}
             <button
-              className="sm:hidden shrink-0 h-11 px-3 rounded-xl bg-raised font-semibold text-sm min-w-[4.5rem]"
+              className={`${songHasChords ? 'sm:hidden' : 'hidden'} shrink-0 h-11 px-3 rounded-xl bg-raised font-semibold text-sm min-w-[4.5rem]`}
               onClick={() => setMode(mode === 'chords' ? 'nashville' : mode === 'nashville' ? 'lyrics' : 'chords')}
               aria-label="Change view: chords, numbers or lyrics"
             >
               {mode === 'chords' ? 'Chords' : mode === 'nashville' ? '1·4·5' : 'Lyrics'}
             </button>
-            <div className="shrink-0 hidden sm:block">
+            <div className={`shrink-0 ${songHasChords ? 'hidden sm:block' : 'hidden'}`}>
               <Segmented
                 size="sm"
                 value={mode}

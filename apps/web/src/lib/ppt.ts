@@ -1,5 +1,5 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
-import type { DeckSlide, SlideBackground, SlideStyle } from './sets';
+import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
 
 function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string {
@@ -19,21 +19,26 @@ function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string
 
 const hex = (c: string) => c.replace('#', '').toUpperCase();
 
-export async function exportPptx(deck: DeckSlide[], style: SlideStyle, fileName: string): Promise<void> {
+export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileName: string): Promise<void> {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
   pres.title = fileName;
   pres.company = 'Psalter';
 
-  const bgData =
-    style.background.kind === 'gradient' ? gradientPng(style.background)
-      : style.background.kind === 'image' ? style.background.dataUrl
-      : style.background.kind === 'design' ? renderDesign(style.background.id, 1920)
-      : null;
-  const shadow = style.shadow
-    ? ({ type: 'outer', blur: 4, offset: 2, angle: 90, color: '000000', opacity: 0.6 } as const)
-    : undefined;
+  // Background images are rendered once per distinct background (lyrics vs cover theme).
+  const bgCache = new Map<string, string | null>();
+  const bgDataFor = (bg: SlideBackground) => {
+    const key = JSON.stringify(bg);
+    if (!bgCache.has(key)) {
+      bgCache.set(key,
+        bg.kind === 'gradient' ? gradientPng(bg)
+          : bg.kind === 'image' ? bg.dataUrl
+          : bg.kind === 'design' ? renderDesign(bg.id, 1920) // live designs export as a still frame
+          : null);
+    }
+    return bgCache.get(key)!;
+  };
   const W = 13.33, H = 7.5;
 
   for (const s of deck) {
@@ -42,11 +47,20 @@ export async function exportPptx(deck: DeckSlide[], style: SlideStyle, fileName:
       slide.background = { color: '000000' };
       continue;
     }
+    const style = styleFor(mainStyle, s);
+    const shadow = style.shadow
+      ? ({ type: 'outer', blur: 4, offset: 2, angle: 90, color: '000000', opacity: 0.6 } as const)
+      : undefined;
+    const bgData = bgDataFor(style.background);
     if (bgData?.startsWith('http')) slide.background = { path: bgData };
     else if (bgData) slide.background = { data: bgData };
     else if (style.background.kind === 'color') slide.background = { color: hex(style.background.color) };
-    if (style.background.kind === 'image' && style.dim > 0) {
-      slide.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: W, h: H, fill: { color: '000000', transparency: Math.round((1 - style.dim) * 100) }, line: { type: 'none' } });
+    if (style.dim > 0) {
+      slide.addShape(pres.ShapeType.rect, {
+        x: 0, y: 0, w: W, h: H,
+        fill: { color: style.fade === 'white' ? 'FFFFFF' : '000000', transparency: Math.round((1 - style.dim) * 100) },
+        line: { type: 'none' },
+      });
     }
     const base = {
       x: 0.8, w: W - 1.6, fontFace: style.font, color: hex(style.color), align: style.align, shadow,

@@ -89,11 +89,19 @@ export function App() {
     return () => window.removeEventListener('online', onOnline);
   }, []);
 
-  if (!ready)
-    return (
-      <div className="min-h-screen grid place-items-center">
-        <div className="h-8 w-8 rounded-full border-2 border-accent border-t-transparent animate-spin" aria-label="Loading" />
-      </div>
-    );
+  // The loading screen in index.html stays up until the library is ready (and long enough for the animation to play).
+  useEffect(() => {
+    if (!ready) return;
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    const shownFor = performance.now();
+    const t = window.setTimeout(() => {
+      splash.classList.add('hide');
+      window.setTimeout(() => splash.remove(), 500);
+    }, Math.max(0, 1400 - shownFor));
+    return () => window.clearTimeout(t);
+  }, [ready]);
+
+  if (!ready) return null;
   return <RouterProvider router={router} />;
 }

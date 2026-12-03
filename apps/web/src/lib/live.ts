@@ -10,7 +10,10 @@ import type { Folder } from './db';
 import { packSet, type SharedSet } from './share';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
 
-export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display';
+export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display' | 'controller';
+
+/** How many devices of each kind are connected. */
+export type PeerCounts = Partial<Record<Role, number>> & { total: number };
 
 export interface LivePos {
   item: number;
@@ -27,7 +30,9 @@ export interface LivePos {
 export type LiveMsg =
   | { t: 'hello'; role: Role }
   | { t: 'set'; set: SharedSet }
-  | { t: 'pos'; pos: LivePos };
+  | { t: 'pos'; pos: LivePos }
+  /** A helper with the leader's control key asks to move; only the leader applies + re-broadcasts it. */
+  | { t: 'ctl'; key: string; pos: LivePos };
 
 export interface Transport {
   kind: 'online' | 'local';
@@ -58,7 +63,7 @@ export async function connect(
   code: string,
   role: Role,
   onMsg: (m: LiveMsg) => void,
-  onPeers: (n: number) => void,
+  onPeers: (counts: PeerCounts) => void,
 ): Promise<Transport> {
   if (canGoOnline()) {
     const sb = await supabase();
@@ -66,7 +71,15 @@ export async function connect(
       config: { broadcast: { self: false, ack: false }, presence: { key: `${role}-${Math.random().toString(36).slice(2, 8)}` } },
     });
     ch.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload as LiveMsg));
-    ch.on('presence', { event: 'sync' }, () => onPeers(Object.keys(ch.presenceState()).length));
+    ch.on('presence', { event: 'sync' }, () => {
+      const counts: PeerCounts = { total: 0 };
+      for (const metas of Object.values(ch.presenceState())) {
+        const r = (metas[0] as { role?: Role } | undefined)?.role;
+        counts.total++;
+        if (r) counts[r] = (counts[r] ?? 0) + 1;
+      }
+      onPeers(counts);
+    });
     await new Promise<void>((resolve) =>
       ch.subscribe((status) => {
         if (status === 'SUBSCRIBED') {
@@ -84,8 +97,19 @@ export async function connect(
   // Same-device fallback.
   const bc = new BroadcastChannel(`psalter-live-${code}`);
   bc.onmessage = (e: MessageEvent<LiveMsg>) => onMsg(e.data);
-  onPeers(1);
+  onPeers({ total: 1, [role]: 1 });
   return { kind: 'local', send: (m) => bc.postMessage(m), close: () => bc.close() };
+}
+
+/** Secret for "let a helper control" links (never shown on follower screens). */
+export function newControlKey(): string {
+  const a = new Uint8Array(9);
+  crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, '').slice(0, 12);
+}
+
+export function controlUrl(code: string, key: string): string {
+  return `${location.origin}/live/${code}?role=controller&key=${encodeURIComponent(key)}`;
 }
 
 /** Snapshot for followers: includes every song's text so audience phones don't need the library. */

@@ -10,11 +10,12 @@ import { creditLine } from '../lib/credits';
 import {
   BG_PRESETS, DEFAULT_STYLE, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
   resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
-  loadMyThemes, saveMyThemes, themeFile, readThemeFile, type MyTheme,
+  loadMyThemes, saveMyThemes, themeFile, readThemeFile, styleFor, type MyTheme,
 } from '../lib/sets';
 import { SlideView } from './SlideView';
 import { DESIGNS, renderDesign } from '../lib/designs';
 import { Tip } from './Tip';
+import { InfoDot } from './InfoDot';
 import { fetchBackgrounds, type PublicBackground } from '../lib/supabase';
 import { Segmented, Toggle } from './ui';
 import { useNavigate } from 'react-router-dom';
@@ -53,7 +54,23 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
   const tooFull = deck.map((d) => slideTooFull(d, style));
   const fullCount = tooFull.filter(Boolean).length;
 
-  const up = <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => setStyle((s) => ({ ...s, [k]: v }));
+  // "Mix themes": the Design panel edits either the lyric slides or the title/cover slides.
+  const [target, setTarget] = useState<'lyrics' | 'cover'>('lyrics');
+  const editStyle = target === 'cover' ? styleFor(style, { kind: 'title' }) : style;
+  const setStyleT: React.Dispatch<React.SetStateAction<SlideStyle>> = (u) =>
+    setStyle((s) => {
+      if (target === 'lyrics') return typeof u === 'function' ? u(s) : u;
+      const cur = styleFor(s, { kind: 'title' });
+      const next = typeof u === 'function' ? u(cur) : u;
+      const { cover: _ignored, ...rest } = next;
+      return { ...s, cover: rest };
+    });
+  const up = <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => setStyleT((s) => ({ ...s, [k]: v }));
+  const chooseTarget = (t: 'lyrics' | 'cover') => {
+    setTarget(t);
+    const k = deck.findIndex((d) => d.kind === (t === 'cover' ? 'title' : 'lyrics'));
+    if (k >= 0) setI(k);
+  };
   const saveDeck = (next: DeckSlide[]) => void update(folder.id, { deck: next, deckSig: itemsSignature(folder.items) });
   const reset = () => {
     pendingRef.current = null;
@@ -154,7 +171,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
         <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto p-3 lg:p-8 bg-raised/40 border-b lg:border-b-0 border-line/60">
           <div className="mx-auto max-w-[min(100%,calc(40vh*16/9))] lg:max-w-3xl">
             <div className="relative">
-              <SlideView slide={slide} style={style} className="rounded-xl shadow-2xl" />
+              <SlideView slide={slide} style={style} animate className="rounded-xl shadow-2xl" />
               {tooFull[idx] && (
                 <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-lg bg-black/70 text-amber-300 text-xs font-semibold px-2 py-1">
                   <AlertTriangle size={14} /> Too much text
@@ -208,7 +225,33 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
 
           <div className="lg:flex-1 lg:overflow-y-auto p-4 space-y-6 w-full max-w-3xl mx-auto lg:max-w-none">
             {tab === 'design' ? (
-              <DesignPanel style={style} up={up} setStyle={setStyle} fileRef={fileRef} />
+              <>
+                {/* Mix themes: choose which slides the controls below change */}
+                <div className="card p-3 space-y-2">
+                  <div className="text-sm font-semibold flex items-center gap-1.5">
+                    Style for
+                    <InfoDot label="About mixing themes">
+                      You can give the <b>title slide</b> (song name, shown first) a different look from the <b>lyrics slides</b>.
+                      Choose which one you are changing, then pick a theme, background, font or colour below.
+                    </InfoDot>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['lyrics', 'Lyrics slides', 'All the song words'], ['cover', 'Title (cover) slide', 'Song name + artist']] as const).map(([v, label, sub]) => (
+                      <button key={v} onClick={() => chooseTarget(v)} className={`rounded-xl p-2.5 text-left border-2 transition ${target === v ? 'border-accent bg-accent/10' : 'border-line/60 hover:border-line'}`}>
+                        <div className="text-sm font-semibold">{label}</div>
+                        <div className="text-xs text-muted">{sub}</div>
+                      </button>
+                    ))}
+                  </div>
+                  {target === 'cover' && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted">{style.cover ? 'The cover has its own theme.' : 'Pick any theme below to give the cover its own look.'}</span>
+                      {style.cover && <button className="font-semibold text-accent hover:underline" onClick={() => setStyle((s) => ({ ...s, cover: undefined }))}>Same as lyrics</button>}
+                    </div>
+                  )}
+                </div>
+                <DesignPanel style={editStyle} up={up} setStyle={setStyleT} fileRef={fileRef} />
+              </>
             ) : (
               <div className="space-y-3">
                 {stale && (
@@ -393,6 +436,21 @@ const THEMES: { name: string; style: Partial<SlideStyle> }[] = [
   { name: 'Elegant Paper', style: { background: { kind: 'design', id: 'paper' }, font: 'Lora', color: '#2A2118', bold: false, shadow: false, uppercase: false, align: 'center', valign: 'middle' } },
   { name: 'Youth Night', style: { background: { kind: 'design', id: 'rose' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle' } },
   { name: 'Livestream', style: { background: { kind: 'design', id: 'charcoal' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'bottom', maxLines: 2 } },
+  { name: 'Golden Stage · Live', style: { background: { kind: 'design', id: 'golden-stage' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle', dim: 0.15 } },
+  { name: 'Fire & Embers · Live', style: { background: { kind: 'design', id: 'embers' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Gold Rain · Live', style: { background: { kind: 'design', id: 'gold-rain' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Heaven Rays · Live', style: { background: { kind: 'design', id: 'heaven-rays' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Twinkling Night · Live', style: { background: { kind: 'design', id: 'twinkle-night' }, font: 'Lora', color: '#FFFFFF', bold: false, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Amber Cross · Live', style: { background: { kind: 'design', id: 'amber-bokeh-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Blue Bokeh Cross', style: { background: { kind: 'design', id: 'blue-bokeh-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Three Crosses', style: { background: { kind: 'design', id: 'parchment-crosses' }, font: 'Lora', color: '#3A1F0A', bold: true, shadow: false, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Light on Stone', style: { background: { kind: 'design', id: 'stone-cross' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'left', valign: 'middle', dim: 0 } },
+  { name: 'Purple Haze', style: { background: { kind: 'design', id: 'purple-haze' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Red Glory', style: { background: { kind: 'design', id: 'red-glory' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Sunset Cross', style: { background: { kind: 'design', id: 'sunset-cross' }, font: 'Lora', color: '#3A2410', bold: true, shadow: false, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Neon Youth', style: { background: { kind: 'design', id: 'neon-chevrons' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle', dim: 0.35 } },
+  { name: 'Smoke & Cross', style: { background: { kind: 'design', id: 'smoke-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'left', valign: 'middle', dim: 0.1 } },
+  { name: 'Golden Path', style: { background: { kind: 'design', id: 'golden-path' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'left', valign: 'middle', dim: 0 } },
 ];
 
 /** The user's own saved themes: stored on this device only, shareable as a .psaltertheme file. */
@@ -506,7 +564,13 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
       </section>
 
       <section id="designs" className="scroll-mt-20">
-        <h3 className="section-title mb-2">Artistic backgrounds</h3>
+        <h3 className="section-title mb-2 flex items-center gap-1.5">
+          Artistic backgrounds
+          <InfoDot label="About live backgrounds">
+            Designs marked <b className="text-red-500">LIVE</b> gently move (falling gold, rising embers, light rays) when you present
+            or go live. PowerPoint downloads get a still picture of them.
+          </InfoDot>
+        </h3>
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2">
           {DESIGNS.map((d) => {
             const on = style.background.kind === 'design' && style.background.id === d.id;
@@ -514,6 +578,7 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
               <button key={d.id} title={d.name} onClick={() => setStyle((s) => ({ ...s, background: { kind: 'design', id: d.id }, color: d.text, shadow: d.text === '#FFFFFF' }))}
                 className={designCls(on)} style={{ background: `center / cover url(${renderDesign(d.id, 320)})` }}>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-[10px] font-semibold text-white px-1.5 pt-3 pb-1 text-left">{d.name}</span>
+                {d.live && <span className="absolute top-1 left-1 rounded px-1 py-px text-[9px] font-bold bg-red-500 text-white tracking-wide">LIVE</span>}
               </button>
             );
           })}
@@ -540,12 +605,29 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
           </label>
         </div>
         <ChurchBackgrounds style={style} up={up} />
-        {style.background.kind === 'image' && (
-          <label className="block mt-3 text-sm">
-            <span className="flex justify-between"><span>Darken image</span><span className="text-muted">{Math.round(style.dim * 100)}%</span></span>
-            <input type="range" min={0} max={0.8} step={0.05} value={style.dim} onChange={(e) => up('dim', Number(e.target.value))} className="w-full accent-[rgb(var(--accent))]" />
-          </label>
-        )}
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="section-title flex items-center gap-1.5">
+          Background transparency
+          <InfoDot label="About transparency">
+            Makes the picture behind the words fainter, so the lyrics are easier to read from the back of the church.
+            0% = full picture. Higher = the picture fades away.
+          </InfoDot>
+        </h3>
+        <label className="block text-sm">
+          <span className="flex justify-between"><span>Fade the background so words stand out</span><span className="text-muted font-mono">{Math.round(style.dim * 100)}%</span></span>
+          <input type="range" min={0} max={0.9} step={0.05} value={style.dim} onChange={(e) => up('dim', Number(e.target.value))} className="w-full accent-[rgb(var(--accent))]" aria-label="Background transparency" />
+        </label>
+        <div className="flex items-center justify-between text-sm">
+          <span className="flex items-center gap-1.5">
+            Fade into
+            <InfoDot label="About fade colour">
+              <b>Black</b> darkens the picture: best with white words. <b>White</b> lightens it: best with dark words.
+            </InfoDot>
+          </span>
+          <Segmented size="sm" value={style.fade ?? 'black'} onChange={(v) => up('fade', v)} options={[{ value: 'black', label: 'Black' }, { value: 'white', label: 'White' }]} />
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -587,10 +669,11 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
           ['blankBetween', 'Blank slide between songs'],
           ['includeChords', 'Include chords (for band screens)'],
           ['credits', 'Songwriter & copyright credit'],
+          ['titleBox', 'Song title in a framed box'],
         ] as const).map(([k, label]) => (
           <div key={k} className="flex items-center justify-between py-2">
             <span className="text-sm">{label}</span>
-            <Toggle label={label} checked={style[k]} onChange={(v) => up(k, v)} />
+            <Toggle label={label} checked={!!style[k]} onChange={(v) => up(k, v)} />
           </div>
         ))}
       </section>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { cssBackground, type DeckSlide, type SlideStyle } from '../lib/sets';
+import { cssBackground, styleFor, type DeckSlide, type SlideStyle } from '../lib/sets';
+import { isLive, renderDesign } from '../lib/designs';
+import { LiveBackground } from './LiveBackground';
 
 const FONT_STACK: Record<SlideStyle['font'], string> = {
   Inter: 'Inter, system-ui, sans-serif',
@@ -9,7 +11,19 @@ const FONT_STACK: Record<SlideStyle['font'], string> = {
 };
 
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style, black, className = '' }: { slide?: DeckSlide; style: SlideStyle; black?: boolean; className?: string }) {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false }: {
+  slide?: DeckSlide;
+  style: SlideStyle;
+  black?: boolean;
+  className?: string;
+  /** Play live (moving) backgrounds. Off for thumbnails. */
+  animate?: boolean;
+}) {
+  const style = styleFor(baseStyle, slide);
+  const bg = style.background;
+  const live = animate && bg.kind === 'design' && isLive(bg.id);
+  const background = black ? '#000' : live && bg.kind === 'design' ? `center / cover no-repeat url(${renderDesign(bg.id, 1280, true)})` : cssBackground(bg);
+  const fade = style.fade === 'white' ? '255,255,255' : '0,0,0';
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(800);
   useEffect(() => {
@@ -28,10 +42,11 @@ export function SlideView({ slide, style, black, className = '' }: { slide?: Dec
     <div
       ref={ref}
       className={`relative aspect-video overflow-hidden select-none ${className}`}
-      style={{ background: black ? '#000' : cssBackground(style.background) }}
+      style={{ background }}
     >
-      {showBg && style.background.kind === 'image' && style.dim > 0 && (
-        <div className="absolute inset-0" style={{ background: `rgba(0,0,0,${style.dim})` }} />
+      {!black && live && bg.kind === 'design' && <LiveBackground id={bg.id} />}
+      {showBg && style.dim > 0 && (
+        <div className="absolute inset-0" style={{ background: `rgba(${fade},${style.dim})` }} />
       )}
       {showBg && (
         <div
@@ -41,10 +56,29 @@ export function SlideView({ slide, style, black, className = '' }: { slide?: Dec
           style={{ color: style.color, fontFamily: FONT_STACK[style.font], textShadow: shadow }}
         >
           {slide.kind === 'title' ? (
-            <>
-              <div style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: 700, lineHeight: 1.15 }}>{slide.title}</div>
-              {slide.subtitle && <div style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10) }}>{slide.subtitle}</div>}
-            </>
+            style.titleBox ? (
+              <div
+                className="text-center"
+                style={{
+                  background: 'rgba(30,30,34,0.86)',
+                  padding: `${pt(28)}px ${pt(44)}px`,
+                  outline: `${Math.max(1, pt(1.5))}px solid rgba(255,255,255,0.55)`,
+                  outlineOffset: -pt(10),
+                  maxWidth: '78%',
+                  color: '#FFFFFF',
+                  textShadow: 'none',
+                  boxShadow: `0 ${pt(10)}px ${pt(40)}px rgba(0,0,0,0.45)`,
+                }}
+              >
+                <div style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: 600, lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }}>{slide.title}</div>
+                {slide.subtitle && <div style={{ fontSize: fs(style.fontSize * 0.55), opacity: 0.9, marginTop: pt(14) }}>{slide.subtitle}</div>}
+              </div>
+            ) : (
+              <>
+                <div style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: 700, lineHeight: 1.15 }}>{slide.title}</div>
+                {slide.subtitle && <div style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10) }}>{slide.subtitle}</div>}
+              </>
+            )
           ) : slide.kind === 'note' ? (
             <>
               <div style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: 700 }}>{slide.title}</div>

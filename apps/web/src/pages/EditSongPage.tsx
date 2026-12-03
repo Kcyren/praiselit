@@ -47,7 +47,7 @@ export function EditSongPage() {
           updatedAt: new Date().toISOString(),
         },
   );
-  const [tab, setTab] = useState<'above' | 'tap' | 'code' | 'preview'>('above');
+  const [tab, setTab] = useState<'above' | 'tap' | 'code' | 'preview'>(() => (params.get('tab') === 'tap' ? 'tap' : 'above'));
   // The "chords above" text is its own editable view; regenerated from the song when you switch to it.
   const [above, setAbove] = useState(() => toChordsAboveText(parseChordPro(form.body)));
   const setBody = (body: string) => {

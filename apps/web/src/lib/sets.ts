@@ -95,8 +95,14 @@ export type SlideBackground =
 
 export interface SlideStyle {
   background: SlideBackground;
-  /** Dark overlay over images for readability, 0..0.8 */
+  /** Background transparency 0..0.9: fades the background towards `fade` colour for readability. */
   dim: number;
+  /** Colour the background fades into (transparency). */
+  fade?: 'black' | 'white';
+  /** Different look for title/cover slides (mix themes). Unset fields fall back to the main style. */
+  cover?: Partial<Omit<SlideStyle, 'cover'>>;
+  /** Title slides: put the song name in a framed dark box (like a classic presentation cover). */
+  titleBox?: boolean;
   font: 'Inter' | 'Lora' | 'Montserrat' | 'Arial';
   /** Point size on a 13.33in-wide slide. */
   fontSize: number;
@@ -123,6 +129,11 @@ export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
   { name: 'Black', bg: { kind: 'color', color: '#000000' } },
   { name: 'White', bg: { kind: 'color', color: '#FFFFFF' } },
 ];
+
+/** The style a given slide should use (title slides can have their own cover theme). */
+export function styleFor(style: SlideStyle, slide?: { kind: string }): SlideStyle {
+  return slide?.kind === 'title' && style.cover ? { ...style, ...style.cover, cover: style.cover } : style;
+}
 
 export const DEFAULT_STYLE: SlideStyle = {
   background: BG_PRESETS[0]!.bg,
