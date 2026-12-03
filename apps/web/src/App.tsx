@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { NotFound, RouteError } from './components/RouteError';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { SongPage } from './pages/SongPage';
@@ -23,6 +24,7 @@ function Redirect({ to }: { to: string }) {
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/library', element: <LibraryPage /> },
@@ -45,11 +47,12 @@ const router = createBrowserRouter([
       { path: '/about', lazy: lazy(() => import('./pages/AboutPage'), 'AboutPage') },
       { path: '/credits', lazy: lazy(() => import('./pages/CreditsPage'), 'CreditsPage') },
       { path: '/request', lazy: lazy(() => import('./pages/RequestPage'), 'RequestPage') },
+      { path: '*', element: <NotFound /> },
     ],
   },
-  { path: '/present/:id', lazy: lazy(() => import('./pages/PresentPage'), 'PresentPage') },
-  { path: '/live/:code', lazy: lazy(() => import('./pages/LivePage'), 'LiveFollowPage') },
-  { path: '/admin', lazy: lazy(() => import('./pages/AdminPage'), 'AdminPage') },
+  { path: '/present/:id', lazy: lazy(() => import('./pages/PresentPage'), 'PresentPage'), errorElement: <RouteError /> },
+  { path: '/live/:code', lazy: lazy(() => import('./pages/LivePage'), 'LiveFollowPage'), errorElement: <RouteError /> },
+  { path: '/admin', lazy: lazy(() => import('./pages/AdminPage'), 'AdminPage'), errorElement: <RouteError /> },
 ]);
 
 function useThemeAttr() {

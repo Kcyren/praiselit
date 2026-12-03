@@ -12,24 +12,24 @@ insert into public.artists (id, name) values ('john-fawcett', 'John Fawcett') on
 insert into public.artists (id, name) values ('john-newton', 'John Newton') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('charles-wesley', 'Charles Wesley') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('johann-olearius-oelschlaeger-tr-catherine-winkworth', 'Johann Olearius (Oelschlaeger) (tr. Catherine Winkworth)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('anonymous-tr-john-mason-neale', 'anonymous (tr. John Mason Neale)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('anonymous-tr-john-mason-neale', 'Anonymous (tr. John Mason Neale)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('traditional-basque-carol', 'Traditional Basque Carol') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('philip-doddridge', 'Philip Doddridge') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('godfrey-thring', 'Godfrey Thring') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('georg-weissel-tr-catherine-winkworth', 'Georg Weissel (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-cennick', 'John Cennick') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('christopher-wordsworth', 'Christopher Wordsworth') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('various-tr-john-mason-neale', 'various (tr. John Mason Neale)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('various-tr-john-mason-neale', 'Various (tr. John Mason Neale)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('charles-coffin-tr-john-chandler', 'Charles Coffin (tr. John Chandler)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('paul-gerhardt-tr-unknown', 'Paul Gerhardt (tr. unknown)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('ambrose-of-milan-tr-to-german-by-martin-luther', 'Ambrose of Milan (tr. to German by Martin Luther)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('unknown-author-tr-john-brownlie', 'Unknown author (tr. John Brownlie)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('germanus-of-constantinople-tr-john-mason-neale', 'Germanus of Constantinople (tr. John Mason Neale)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('paul-gerhardt-tr-catherine-winkworth', 'Paul Gerhardt (tr. Catherine Winkworth)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('ancient-german-martin-luther-tr-richard-massie', 'ancient German.  Martin Luther (tr. Richard Massie)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('ancient-german-martin-luther-tr-richard-massie', 'Ancient German & Martin Luther (tr. Richard Massie)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('james-montgomery', 'James Montgomery') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('french-carol-tr-james-chadwick', 'French Carol (tr. James Chadwick)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('anonymous-published-philadelphia', 'anonymous published Philadelphia') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('anonymous-published-philadelphia', 'Anonymous published Philadelphia') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('paul-gerhardt-tr-composite', 'Paul Gerhardt (tr. composite)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-m-macfarlane', 'John M. MacFarlane') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-catherine-winkworth', 'Martin Luther (tr. Catherine Winkworth)') on conflict (id) do nothing;
@@ -40,7 +40,7 @@ insert into public.artists (id, name) values ('christina-georgina-rossetti', 'Ch
 insert into public.artists (id, name) values ('edmund-h-sears', 'Edmund H. Sears') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('isaac-watts', 'Isaac Watts') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('from-the-kancional-tr-unknown', 'From the Kancional (tr. unknown)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('th-century-german-tr-theodore-baker', 'th Century German (tr. Theodore Baker)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('15th-century-german-tr-theodore-baker', '15th Century German (tr. Theodore Baker)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('coelius-sedulius-tr-to-german-by-martin-luther', 'Coelius Sedulius (tr. to German by Martin Luther)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-f-wade-tr-frederick-oakeley', 'John F. Wade (tr. Frederick Oakeley)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('aurelius-prudentius-clemens', 'Aurelius Prudentius Clemens') on conflict (id) do nothing;
@@ -1803,7 +1803,7 @@ our [C]refuge [Bm]and our [Am]Lord.
 {chorus}
 [Bm]gave [G]us [Em]Christ, His [B7]Son, to [G]save [Em]us; [G]Christ, [C]His [D]Son, to [D7]save [G]us.
 ', 'https://openhymnal.org/Mp3/Let_Our_Gladness_Have_No_End-Narodil_Se_Kristus_Pan-Salvator_Natus.mp3', 'published', 'public_domain', 'Words: From the Kancional, by Tobias Zavorka, 1602.  Translator unknown. | Music: ''Narodil se Kristus Pán'' or ''Salvator Natus'' 15th Century Bohemian. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('lo-how-a-rose-eer-blooming', 'Lo, How A Rose E''er Blooming', 'th-century-german-tr-theodore-baker', 'worship', 'F', 100, 'none', array['Christmas', 'Prayer', 'Heaven', 'Evening']::text[], 'Public Domain', 1894, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('lo-how-a-rose-eer-blooming', 'Lo, How A Rose E''er Blooming', '15th-century-german-tr-theodore-baker', 'worship', 'F', 100, 'none', array['Christmas', 'Prayer', 'Heaven', 'Evening']::text[], 'Public Domain', 1894, null, '{verse 1}
 [F]Lo, how a [Bb]Rose e''er [C]bloom[Dm]ing
 [Bb]from [F]tender [Dm]stem [C]hath [F]sprung!
 [F]Of Jesse''s lineage com[C]ing,

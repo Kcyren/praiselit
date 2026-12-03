@@ -37,7 +37,7 @@ await sleep(3500);
 const steps = evalJs ? evalJs.split('|||') : [];
 for (const [k, step] of steps.entries()) {
   const r = await send('Runtime.evaluate', { expression: step, awaitPromise: true, returnByValue: true });
-  console.log(`[eval ${k + 1}]`, JSON.stringify(r?.result?.value ?? r?.exceptionDetails?.text ?? r));
+  console.log(`[eval ${k + 1}]`, JSON.stringify(r?.result?.value ?? r?.exceptionDetails?.exception?.description ?? r?.exceptionDetails?.text ?? r));
   await sleep(1500);
   if (shot && steps.length > 1) {
     const s = await send('Page.captureScreenshot', { format: 'png' });

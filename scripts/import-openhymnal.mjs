@@ -271,11 +271,12 @@ for (const raw of tunes) {
   const praiseScore = hits(title) * 3 + hits(noChords(allVerses[0].join(' '))) + hits(allText) / 3;
   const themes = THEMES.filter(([, re]) => re.test(allText)).map(([t]) => t).slice(0, 4);
   // "verses 1-3, Tobias Clausnitzer, 1663." / "Henry F. Lyte, 1847" / "Anonymous circa 1597."
-  const w2 = words
-    .replace(/\b(verses?|stanzas?|sts?\.)\s*[\d\s,\-–&:]+(?:and\s+\d+)?[,:]?\s*/gi, '')
-    .replace(/^(by|text by)\s+/i, '');
-  const author = (/^(.+?)(?:,|;|\s+circa\b|\s+c\.\s*\d|\s*\(\d|\.\s+Translat|\.\s*$)/.exec(w2)?.[1] ?? w2).trim() || 'Traditional';
-  const translator = /Translat\w*(?:\s+by)?\s+(.+?)(?:,\s*\d{4}|\s+circa\b|,|\.\s*$)/i.exec(words)?.[1]?.trim();
+  // A verse list is numbers only: "verses 1-2, 15th Century" must keep "15th".
+  const VERSES = /\b(?:verses?|stanzas?|sts?\.|vv?\.)\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*(?:,|&|and)\s*\d+(?:\s*[-–]\s*\d+)?(?!\w))*[,:]?\s*/gi;
+  const w2 = words.replace(VERSES, '').replace(/^(by|text by)\s+/i, '');
+  const author = tidyName((/^(.+?)(?:,\s*\d|,\s*(?=[a-z])|;|\s+circa\b|\s+c\.\s*\d|\.\s+Translat|\.\s*$)/i.exec(w2)?.[1] ?? w2)) || 'Traditional';
+  const translatorRaw = /Translat\w*(?:\s+by)?\s+(.+?)(?:,\s*\d{4}|\s+circa\b|,|\.\s*$)/i.exec(words)?.[1]?.trim();
+  const translator = translatorRaw ? tidyName(translatorRaw, false) : undefined;
   const year = Number(/\b(1[0-9]{3})\b/.exec(words)?.[1]) || undefined;
   if (year && year >= 1929) { skipped.push(`${title} (words ${year}; outside our pre-1929 safety rule)`); continue; }
 
@@ -310,6 +311,22 @@ writeFileSync('scripts/.out/openhymnal.json', JSON.stringify({ songs, skipped },
 
 const q = (v) => (v === undefined || v === null ? 'null' : typeof v === 'number' ? String(v) : Array.isArray(v) ? `array[${v.map(q).join(', ')}]::text[]` : `'${String(v).replace(/'/g, "''")}'`);
 const artistSlug = (a) => slug(a).slice(0, 60) || 'traditional';
+
+/** "v. 1 ancient Latin.  v.2-3 Martin Luther" → "Ancient Latin & Martin Luther"; drops life dates and repeats. */
+function tidyName(s, capital = true) {
+  const n = s
+    .replace(/^(?:verses?|words|text)\s+by\s+/i, '')
+    .replace(/\.?\s+(?:expanded|modified|altered|adapted)\s+by\s+/gi, ' & ')
+    .replace(/\b(?:v|vv)\.\s*\d+(?:\s*[-–]\s*\d+)?\s*/gi, '')
+    .replace(/\s*\((?:circa\s*)?\d{3,4}\s*[-–]\s*\d{3,4}\)/gi, '')
+    .replace(/\.\s+(?:stanzas?\s*[\d\s,\-–]*)?translated\b.*$/i, '')
+    .replace(/\.\s+Paraphrased by\s+(.+?)(?:,\s*\d{4}.*)?$/i, ' (para. $1)')
+    .replace(/\.\s{2,}(?=\S)/g, ' & ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.,;:]$/, '');
+  return capital ? n.charAt(0).toUpperCase() + n.slice(1) : n;
+}
 const CHUNK = 90;
 const files = [];
 for (let i = 0; i < songs.length; i += CHUNK) {

@@ -16,11 +16,11 @@ insert into public.artists (id, name) values ('william-orcutt-cushing', 'William
 insert into public.artists (id, name) values ('paul-gerhardt-tr-jane-borthwick', 'Paul Gerhardt (tr. Jane Borthwick)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('christian-friedrich-heinrich-sachse-tr-jane-borthwick', 'Christian Friedrich Heinrich Sachse (tr. Jane Borthwick)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('aurelius-clemens-prudentius-tr-o-t-sanden', 'Aurelius Clemens Prudentius (tr. O. T. Sanden)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('v1-medieval-sequence-tr-richard-massie', 'v.1 Medieval sequence (tr. Richard Massie)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('medieval-sequence-tr-richard-massie', 'Medieval sequence (tr. Richard Massie)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-marriott', 'John Marriott') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('daniel-march', 'Daniel March') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('lucy-r-meyer', 'Lucy R. Meyer') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('george-w-kitchin', 'George W. Kitchin') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('george-w-kitchin-michael-r-newbolt', 'George W. Kitchin & Michael R. Newbolt') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-richard-massie', 'Martin Luther (tr. Richard Massie)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('fanny-crosby', 'Fanny Crosby') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('charles-w-everest', 'Charles W. Everest') on conflict (id) do nothing;
@@ -735,7 +735,7 @@ When it [F]shall arise [C]in perfection.
 [Bb]Thou [Dm]closest [G7]the grave''s [C]mournful story,
 And callest [F]Thine own [C]to Thy glory.
 ', 'https://openhymnal.org/Mp3/Despair_Not_O_Heart-Med_Sorgen_Og_Klagen-Despair_Not_O_Heart-Jam_Moesta-Iam_Moesta.mp3', 'published', 'public_domain', 'Words: Aurelius Clemens Prudentius (348-413). Translated by O. T. Sanden, 1909. | Music: ''Iam Moesta'' or ''Jam Moesta'' or ''Despair Not O Heart'' or ''Med Sorgen Og Klagen'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('though-in-the-midst-of-life-we-be', 'Though in the Midst of Life We Be', 'v1-medieval-sequence-tr-richard-massie', 'worship', 'C', 110, '4/4', array['Cross', 'Prayer']::text[], 'Public Domain', 1524, 'V1, C, V2, C, V3, C', '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('though-in-the-midst-of-life-we-be', 'Though in the Midst of Life We Be', 'medieval-sequence-tr-richard-massie', 'worship', 'C', 110, '4/4', array['Cross', 'Prayer']::text[], 'Public Domain', 1524, 'V1, C, V2, C, V3, C', '{verse 1}
 [Em]Though in [F]midst of [C]life we [G]be,
 Snares of [Dm]death sur[C]round [A]us;
 [Em]Where shall [F]we for [C]succor [G]flee,
@@ -959,7 +959,7 @@ Perishing, perishing! [Ab]Thou wast not [Eb]willing;
 [Cm]help us to ever [Bb]Live with
 eternity''s [F7]values in [Bb]view.
 ', 'https://openhymnal.org/Mp3/He_Was_Not_Willing-He_Was_Not_Willing.mp3', 'published', 'public_domain', 'Words: Lucy R. Meyer, 1885.  Music and Setting: ''He Was Not Willing'' Lucy R. Meyer, 1885. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('lift-high-the-cross', 'Lift High The Cross', 'george-w-kitchin', 'worship', 'C', 120, '4/4', array['Christmas', 'Cross']::text[], 'Public Domain', 1827, 'V1, C, V2, C, V3, C, V4, C, V5, C', '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('lift-high-the-cross', 'Lift High The Cross', 'george-w-kitchin-michael-r-newbolt', 'worship', 'C', 120, '4/4', array['Christmas', 'Cross']::text[], 'Public Domain', 1827, 'V1, C, V2, C, V3, C, V4, C, V5, C', '{verse 1}
 [Em]Come, [Am]brethren,
 [D]fol[Bm]low [C]where our [Em]Captain [B]trod,
 [Em]our [Am]King [D]vic[G]tor[Bm]ious,

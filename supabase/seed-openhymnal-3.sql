@@ -38,7 +38,7 @@ insert into public.artists (id, name) values ('ray-palmer', 'Ray Palmer') on con
 insert into public.artists (id, name) values ('edward-henry-bickersteth', 'Edward Henry Bickersteth') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('isaac-watts', 'Isaac Watts') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('thomas-hansen-kingo-tr-peer-olsen-strmme', 'Thomas Hansen Kingo (tr. Peer Olsen Strømme)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('attr-dorothy-ann-thrupp', 'attr. Dorothy Ann Thrupp') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('attr-dorothy-ann-thrupp', 'Attr. Dorothy Ann Thrupp') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('frances-r-havergal', 'Frances R. Havergal') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('julie-katharina-von-hausmann', 'Julie Katharina von Hausmann') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('james-nicholson', 'James Nicholson') on conflict (id) do nothing;
@@ -52,7 +52,7 @@ insert into public.artists (id, name) values ('edward-or-ernest-william-blandy',
 insert into public.artists (id, name) values ('mary-a-pepper-kidder', 'Mary A. Pepper Kidder') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('traditional', 'Traditional') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-composite', 'Martin Luther (tr. composite)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('v1-ancient-german-martin-luther-tr-composite', 'v.1 ancient German.  Martin Luther (tr. composite)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('ancient-german-martin-luther-tr-composite', 'Ancient German & Martin Luther (tr. composite)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('francis-of-assisi-tr-william-h-draper', 'Francis of Assisi (tr. William H. Draper)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('william-kethe', 'William Kethe') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('francis-pott', 'Francis Pott') on conflict (id) do nothing;
@@ -62,7 +62,7 @@ insert into public.artists (id, name) values ('luther-b-bridgers', 'Luther B. Br
 insert into public.artists (id, name) values ('walter-chalmers-smith', 'Walter Chalmers Smith') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('johann-graumann-tr-catherine-winkworth', 'Johann Graumann (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('clement-c-moore', 'Clement C. Moore') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('unknown', 'unknown') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('unknown', 'Unknown') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('joachim-neander-tr-catherine-winkworth', 'Joachim Neander (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('edward-h-plumptre', 'Edward H. Plumptre') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('clement-of-alexandria-tr-henry-martyn-dexter', 'Clement of Alexandria (tr. Henry Martyn Dexter)') on conflict (id) do nothing;
@@ -70,11 +70,11 @@ insert into public.artists (id, name) values ('daniel-ben-judah', 'Daniel ben Ju
 insert into public.artists (id, name) values ('frederick-martin-lehman', 'Frederick Martin Lehman') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('charles-wesley', 'Charles Wesley') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('folliot-s-pierpoint', 'Folliot S. Pierpoint') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('unclear-whether-anonymous-quaker-text-or-f-j-hartley-before-', 'unclear whether anonymous Quaker text or F. J. Hartley before 1869 or Robert Lowry') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('unclear-whether-anonymous-quaker-text-or-f-j-hartley-before-', 'Unclear whether anonymous Quaker text or F. J. Hartley before 1869 or Robert Lowry') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('brian-j-dumont', 'Brian J. Dumont') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-rinkart-tr-catherine-winkworth', 'Martin Rinkart (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('paul-gerhardt-tr-sarah-findlater', 'Paul Gerhardt (tr. Sarah Findlater)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('unknown-tr-catherine-winkworth', 'unknown (tr. Catherine Winkworth)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('unknown-tr-catherine-winkworth', 'Unknown (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('attr-to-king-gustavus-adolphus-of-sweden', 'Attr. to King Gustavus Adolphus of Sweden') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('ludwig-helmbold-tr-catherine-winkworth', 'Ludwig Helmbold (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('civilla-durfee-martin', 'Civilla Durfee Martin') on conflict (id) do nothing;
@@ -2384,7 +2384,7 @@ be [Cm]our De[C]fense,
 [F]Thus [Bb]in Thy [Gm]name and at [Eb]Thy word We say: Amen.
 [Cm]Oh, [G7]hear us, [Ab]Lord! Amen.
 ', 'https://openhymnal.org/Mp3/Our_Father_Thou_In_Heaven_Above-Vater_Unser_im_Himmelreich.mp3', 'published', 'public_domain', 'Words: Martin Luther, 1539. Translation composite. | Music: ''Vater Unser im Himmelreich'' attr. Martin Luther, found in Valentin Schumann''s Geistliche Lieder, Leipzig, 1539. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('we-now-implore-god-the-holy-ghost', 'We Now Implore God the Holy Ghost', 'v1-ancient-german-martin-luther-tr-composite', 'worship', 'F', 140, '4/4', array['Cross', 'Holy Spirit', 'Grace']::text[], 'Public Domain', 1524, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('we-now-implore-god-the-holy-ghost', 'We Now Implore God the Holy Ghost', 'ancient-german-martin-luther-tr-composite', 'worship', 'F', 140, '4/4', array['Cross', 'Holy Spirit', 'Grace']::text[], 'Public Domain', 1524, null, '{verse 1}
 [F]We [C]now im[F]plore [Bb]God [F]the
 Ho[Gm]ly [F]Ghost For the [Bb]true [C]faith,
 [Dm]which [F]we [Bb]need [Gm]the [F]most,

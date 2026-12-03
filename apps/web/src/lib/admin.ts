@@ -87,7 +87,7 @@ export async function saveSong(s: AdminSong, verifier: string): Promise<void> {
   const a = await sb.from('artists').upsert({ id: artistId, name: s.artist || 'Unknown' }, { onConflict: 'id' });
   if (a.error) throw a.error;
   const verifiedNow = s.rightsStatus !== 'unverified' && !s.verifiedAt;
-  const { error } = await sb.from('songs').upsert({
+  const row: Record<string, unknown> = {
     id: s.id,
     title: s.title,
     artist_id: artistId,
@@ -116,7 +116,14 @@ export async function saveSong(s: AdminSong, verifier: string): Promise<void> {
     permission_from: s.permissionFrom ?? null,
     verified_by: verifiedNow ? verifier : s.verifiedBy ?? null,
     verified_at: verifiedNow ? new Date().toISOString() : s.verifiedAt ?? null,
-  });
+  };
+  let { error } = await sb.from('songs').upsert(row);
+  // Database not yet updated with migration 0004 (no audio_url column): save everything else.
+  if (error?.code === '42703' || /audio_url/.test(error?.message ?? '')) {
+    if (s.audioUrl) throw new Error('To save a Play-along recording, first run supabase/migrations/0004_audio.sql in the Supabase SQL Editor.');
+    delete row.audio_url;
+    ({ error } = await sb.from('songs').upsert(row));
+  }
   if (error) throw error;
 }
 

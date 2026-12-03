@@ -6,40 +6,40 @@ insert into public.artists (id, name) values ('robert-lowry', 'Robert Lowry') on
 insert into public.artists (id, name) values ('martin-luther-tr-richard-massie', 'Martin Luther (tr. Richard Massie)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('charles-wesley-tr-in-lyra-davidica', 'Charles Wesley (tr. in Lyra Davidica)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('samuel-medley', 'Samuel Medley') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('14th-century-bohemian-latin-carol-translated-in-john-arnolds', '14th Century Bohemian Latin carol. translated in John Arnold''s Compleat Psalmist (tr. in John Arnold''s Compleat Psalmist)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('14th-century-bohemian-latin-carol-tr-in-john-arnolds-complea', '14th Century Bohemian Latin carol (tr. in John Arnold''s Compleat Psalmist)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-leonard-woolsey-bacon', 'Martin Luther (tr. Leonard Woolsey Bacon)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('thomas-hansen-kingo-tr-george-alfred-taylor-rygh', 'Thomas Hansen Kingo (tr. George Alfred Taylor Rygh)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('from-symphonia-sirenum-selectarum-tr-francis-pott', 'from Symphonia Sirenum Selectarum (tr. Francis Pott)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('from-symphonia-sirenum-selectarum-tr-francis-pott', 'From Symphonia Sirenum Selectarum (tr. Francis Pott)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('the-venerable-bede-tr-composite-of-elizabeth-rundle-charles', 'The Venerable Bede (tr. composite of Elizabeth Rundle Charles)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('gottfried-wilhelm-sacer-tr-frances-elizabeth-cox', 'Gottfried Wilhelm Sacer (tr. Frances Elizabeth Cox)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('thomas-kelly', 'Thomas Kelly') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('christopher-wordsworth', 'Christopher Wordsworth') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('edwin-hatch', 'Edwin Hatch') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('bianco-of-siena-d-1434-tr-richard-f-littledale', 'Bianco of Siena d. 1434 (tr. Richard F. Littledale)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('variously-ascribed-to-ambrose', 'variously ascribed to Ambrose') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('v-1-ancient-latin-v23-martin-luther-tr-arthur-tozel-russell-', 'v. 1 ancient Latin.  v.2-3 Martin Luther (tr. Arthur Tozel Russell (1806-1874))') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('variously-ascribed-to-ambrose', 'Variously ascribed to Ambrose') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('ancient-latin-martin-luther-tr-arthur-tozel-russell', 'Ancient Latin & Martin Luther (tr. Arthur Tozel Russell)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('andrew-reed', 'Andrew Reed') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('timothy-rees', 'Timothy Rees') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('frank-bottome', 'Frank Bottome') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('15th-century-litany-tr-richard-massie', '15th Century Litany (tr. Richard Massie)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('attr-ignaz-franz-tr-clarence-a-walworth', 'attr. Ignaz Franz (tr. Clarence A. Walworth)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('attr-ignaz-franz-tr-clarence-a-walworth', 'Attr. Ignaz Franz (tr. Clarence A. Walworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-composite', 'Martin Luther (tr. composite)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('medieval-text-expanded-by-martin-luther-tr-composite', 'Medieval text expanded by Martin Luther (tr. composite)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('medieval-text-martin-luther-tr-composite', 'Medieval text & Martin Luther (tr. composite)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-frederic-henry-hedge', 'Martin Luther (tr. Frederic Henry Hedge)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-frances-elizabeth-cox', 'Martin Luther (tr. Frances Elizabeth Cox)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('martin-luther-tr-catherine-winkworth', 'Martin Luther (tr. Catherine Winkworth)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('johann-jakob-rambach-tr-catherine-winkworth', 'Johann Jakob Rambach (tr. Catherine Winkworth)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('attributed-to-patrick-of-ireland-circa-387466-paraphrased-by', 'attributed to Patrick of Ireland (circa 387-466). Paraphrased by Cecil F. Alexander') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('attributed-to-st-patrick-of-ireland-para-cecil-f-alexander', 'Attributed to St. Patrick of Ireland (para. Cecil F. Alexander)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('erdmann-neumeister-tr-henry-mills', 'Erdmann Neumeister (tr. Henry Mills)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('synesius-of-cyrene-tr-allen-w-chatfield', 'Synesius of Cyrene (tr. Allen W. Chatfield)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('james-maxwell', 'James Maxwell') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('martin-luther-tr-arthur-tozer-russell-18061874', 'Martin Luther (tr. Arthur Tozer Russell (1806-1874))') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('martin-luther-tr-arthur-tozer-russell', 'Martin Luther (tr. Arthur Tozer Russell)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('samuel-davies', 'Samuel Davies') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('latin-tr-robert-campbell', 'Latin (tr. Robert Campbell)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('friedrich-c-heyder', 'Friedrich C. Heyder') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('john-hus', 'John Hus') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('from-liturgy-of-james-tr-gerard-moultrie', 'from Liturgy of James (tr. Gerard Moultrie)') on conflict (id) do nothing;
-insert into public.artists (id, name) values ('from-landshuter-gesangbuch-tr-unknown', 'from Landshuter Gesangbuch (tr. unknown)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('john-hus-martin-luther', 'John Hus & Martin Luther') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('from-liturgy-of-st-james-tr-gerard-moultrie', 'From Liturgy of St. James (tr. Gerard Moultrie)') on conflict (id) do nothing;
+insert into public.artists (id, name) values ('from-landshuter-gesangbuch-tr-unknown', 'From Landshuter Gesangbuch (tr. unknown)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('william-h-turton', 'William H. Turton') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('latin-tr-christian-ignatius-latrobe', 'Latin (tr. Christian Ignatius Latrobe)') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-cawood', 'John Cawood') on conflict (id) do nothing;
@@ -336,7 +336,7 @@ my soul''s [A7]com[D]plaint.
 [Em][D]the [A]sweet joy this sentence gives,
 [D]I know that my Redeemer [G]lives! [A]
 ', 'https://openhymnal.org/Mp3/I_Know_That_My_Redeemer_Lives-Duke_Street.mp3', 'published', 'public_domain', 'Words: Samuel Medley, 1775.  Music: ''Duke Street'' John Hatton, 1793. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-is-risen-today', 'Jesus Christ Is Risen Today', '14th-century-bohemian-latin-carol-translated-in-john-arnolds', 'praise', 'C', 120, '4/4', array['Easter', 'Cross', 'Holy Spirit', 'Trinity']::text[], 'Public Domain', 1749, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-is-risen-today', 'Jesus Christ Is Risen Today', '14th-century-bohemian-latin-carol-tr-in-john-arnolds-complea', 'praise', 'C', 120, '4/4', array['Easter', 'Cross', 'Holy Spirit', 'Trinity']::text[], 'Public Domain', 1749, null, '{verse 1}
 [C]Jesus Christ is [F]ris''n to[C]day,
 Al[Dm]le[G]lu[C]ia! [Am]Our
 tri[F]umphant [D7]holy [G]day,
@@ -813,7 +813,7 @@ and the [Em]Son Who [C]from the [G]dead is risen again;
 [G]Praise [C]to the [F]Comforter be done Both now and ever.
 [Dm]Amen. [G]
 ', 'https://openhymnal.org/Mp3/Come_God_Creator_Holy_Ghost-Komm_Gott_Schoepfer.mp3', 'published', 'public_domain', 'Words: variously ascribed to Ambrose, Gregory the Great, Charlemagne, or Rhabanus Maurus. | Music: ''Komm, Gott Schoepfer Heiliger Geist'' ancient Latin found in Erfurt Enchiridion, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('come-holy-spirit-lord-our-god', 'Come Holy Spirit, Lord Our God', 'v-1-ancient-latin-v23-martin-luther-tr-arthur-tozel-russell-', 'worship', 'G', 120, '4/4', array['Holy Spirit', 'Grace']::text[], 'Public Domain', 1524, 'V1, C, V2, C, V3, C', '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('come-holy-spirit-lord-our-god', 'Come Holy Spirit, Lord Our God', 'ancient-latin-martin-luther-tr-arthur-tozel-russell', 'worship', 'G', 120, '4/4', array['Holy Spirit', 'Grace']::text[], 'Public Domain', 1524, 'V1, C, V2, C, V3, C', '{verse 1}
 [G]Come, [C]Holy [G]Spi[D]rit,
 [G]Lord our [D]God,
 [G]And [C]pour [G]Thy [D]gifts
@@ -1110,7 +1110,7 @@ His [Bb]glory [Eb7]filleth [Bb7]all the [Eb]earth!" [Cm]The
 [Eb]And [Ab]clouds of [Fm]smoke
 en[Eb]wrapped the [Bb]throne on [Eb]high.
 ', 'https://openhymnal.org/Mp3/Isaiah_Mighty_Seer_In_Days_Of_Old-Jesaia_Dem_Propheten_das_Geschah.mp3', 'published', 'public_domain', 'Words: Martin Luther, 1526 as the Sanctus of the German Mass, after Is 6:1-4.  Translation composite. | Music: ''Jesaia Dem Propheten das Geschah'' Martin Luther, 1526 in the German Mass.  Setting: Erythraeus, 1608. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('we-all-believe-in-one-true-god', 'We All Believe in One True God', 'medieval-text-expanded-by-martin-luther-tr-composite', 'worship', 'C', 120, 'none', array['Cross', 'Holy Spirit', 'Grace', 'Heaven']::text[], 'Public Domain', 1524, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('we-all-believe-in-one-true-god', 'We All Believe in One True God', 'medieval-text-martin-luther-tr-composite', 'worship', 'C', 120, 'none', array['Cross', 'Holy Spirit', 'Grace', 'Heaven']::text[], 'Public Domain', 1524, null, '{verse 1}
 [Dm]We all [D7]be[F]lieve
 [Dm]in one [A7]true [Dm]God,
 Who cre[G]ated [Dm]earth and [Am]hea[F]ven,
@@ -1572,7 +1572,7 @@ Restore Thy [Gm]child, Lord, [C]by Thy [F]Grace.
 Let naught with[F]in me, [Gm]naught I [C]own,
 Serve any [Gm]will save [C]Thine a[F]lone.
 ', null, 'published', 'public_domain', 'Words: Johann Jakob Rambach, 1734.  Translated by Catherine Winkworth, 1863 and August Crull, 1884. | Music: ''O Dass Ich Tausend Zungen Hätte (Dretzel)'' Kornelius Heinrich Dretzel, 1731. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('i-bind-unto-myself-today', 'I Bind Unto Myself Today', 'attributed-to-patrick-of-ireland-circa-387466-paraphrased-by', 'worship', 'Bb', 120, '3/4', array['Easter', 'Cross', 'Trinity', 'Heaven']::text[], 'Public Domain', 1889, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('i-bind-unto-myself-today', 'I Bind Unto Myself Today', 'attributed-to-st-patrick-of-ireland-para-cecil-f-alexander', 'worship', 'Bb', 120, '3/4', array['Easter', 'Cross', 'Trinity', 'Heaven']::text[], 'Public Domain', 1889, null, '{verse 1}
 I bind unto myself today The
 strong Name of the Trinity,
 By invocation of the same The
@@ -1801,7 +1801,7 @@ Do Thou, [Dm]O Lord,
 [Em]my faith [C]increase To love
 [F]and trust [Am]Thy plan [C]of grace.
 ', 'https://openhymnal.org/Mp3/O_Lord_My_Soul_Convicted-Winchester_New.mp3', 'published', 'public_domain', 'Words: James Maxwell, 1759. | Music: ''Winchester New'' from "Musikalisches Handbuch", Hamburg, 1690.  Setting: Charles Lewis Hutchins, 1896. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('out-of-the-deep-i-cry-to-thee', 'Out of the Deep I Cry to Thee', 'martin-luther-tr-arthur-tozer-russell-18061874', 'worship', 'C', 110, '4/4', array['Grace', 'Prayer', 'Evening']::text[], 'Public Domain', 1524, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('out-of-the-deep-i-cry-to-thee', 'Out of the Deep I Cry to Thee', 'martin-luther-tr-arthur-tozer-russell', 'worship', 'C', 110, '4/4', array['Grace', 'Prayer', 'Evening']::text[], 'Public Domain', 1524, null, '{verse 1}
 [E]Out [C]of the [Am]deep I [C]cry to [E]Thee;
 O [Am]Lord God, [C]hear my cry[E]ing:
 In[C]cline Thy [Am]gracious [C]ear to [E]me,
@@ -1850,7 +1850,7 @@ Where [Am]evil [C]most obtain[E]eth.
 Who [Em]Israel [G]will re[Dm]deem and [G]own,
 [C]For[Am]giving [F]all trans[A#]gres[Am]sion.
 ', 'https://openhymnal.org/Mp3/Out_Of_The_Deep_I_Cry_To_Thee-Aus_Tiefer_Not_Luther.mp3', 'published', 'public_domain', 'Words: Martin Luther, 1524. Translated by Arthur Tozer Russell (1806-1874). | Music: ''Aus Tiefer Not (Luther)'' or ''Af Dybsens Nød'' Martin Luther from Erfurt Enchiridion, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('out-of-the-deep-i-cry-to-thee-2', 'Out of the Deep I Cry to Thee', 'martin-luther-tr-arthur-tozer-russell-18061874', 'worship', 'C', 110, '4/4', array['Grace', 'Prayer', 'Evening']::text[], 'Public Domain', 1524, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('out-of-the-deep-i-cry-to-thee-2', 'Out of the Deep I Cry to Thee', 'martin-luther-tr-arthur-tozer-russell', 'worship', 'C', 110, '4/4', array['Grace', 'Prayer', 'Evening']::text[], 'Public Domain', 1524, null, '{verse 1}
 [G]Out of the deep [Dm]I cry to Thee;
 [C]O Lord [Dm]God, hear [G]my crying:
 [G]Incline Thy gra[Dm]cious ear to me,
@@ -2024,7 +2024,7 @@ So [G]I, a [D7]sinner, [G]come to Thee.
 {chorus}
 [G]Lord, [C]may Thy [F]body [D]and Thy [G]blood Be [Dm]for my [G]soul the [G7]highest [C]good!
 ', 'https://openhymnal.org/Mp3/I_Come_O_Savior_To_Thy_Table-Ich_Sterbe_Taglich.mp3', 'published', 'public_domain', 'Words: Friedrich C. Heyder, 1710.  Translation composite. Music: ''Ich Sterbe Täglich'' from | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-our-blessed-savior', 'Jesus Christ, Our Blessed Savior', 'john-hus', 'worship', 'C', 140, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1369, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-our-blessed-savior', 'Jesus Christ, Our Blessed Savior', 'john-hus-martin-luther', 'worship', 'C', 140, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1369, null, '{verse 1}
 Je[A]sus [Dm]Christ, our Blessed Savior,
 Turned a[A#]way God''s [Gm]wrath [C]for[F]ev[Dm]er;
 Suff''ring [F]pains no [Gm]tongue [C]can [F]tell,
@@ -2089,7 +2089,7 @@ Love [A#]thy neighbor [Gm]without [C][F][Dm]ceasing,
 That [F]true love [Gm]let [C]him [F]receive,
 [F]Which here [C]to [Dm]thee thy God doth give.
 ', 'https://openhymnal.org/Mp3/Jesus_Christ_Our_Blessed_Savior-Jesus_Christus_Unser_Heiland_Der_Von_Uns_1524.mp3', 'published', 'public_domain', 'Words: John Hus (1369-1415). Expanded by Martin Luther, 1524. | Music: ''Jesus Christus Unser Heiland, Der Von Uns (Walter)'' from Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-our-blessed-savior-2', 'Jesus Christ, Our Blessed Savior', 'john-hus', 'worship', 'F', 140, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1369, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-christ-our-blessed-savior-2', 'Jesus Christ, Our Blessed Savior', 'john-hus-martin-luther', 'worship', 'F', 140, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1369, null, '{verse 1}
 Je[C]sus [F]Christ,
 our [Bb]Blessed Sav[F]ior,
 Turned a[Dm]way God''s [F]wrath for[C]ev[F]er;
@@ -2155,7 +2155,7 @@ Love [Bb]thy [F]neighbor without ceasing,
 That [Dm]true love [F]let [C][F]him receive,
 [F]Which [Dm]here to [Am]thee thy [Dm]God doth give.
 ', 'https://openhymnal.org/Mp3/Jesus_Christ_Our_Blessed_Savior-Jesus_Christus_Unser_Heiland_Der_Von_Uns_1524.mp3', 'published', 'public_domain', 'Words: John Hus (1369-1415) expanded by Martin Luther, 1524. | Music: ''Jesus Christus Unser Heiland, Der Von Uns (Klug)'' from Klug''s Geistliche Lieder, Wittenberg, 1533. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
-insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('let-all-mortal-flesh-keep-silence', 'Let All Mortal Flesh Keep Silence', 'from-liturgy-of-james-tr-gerard-moultrie', 'worship', 'F', 120, '4/4', array['Cross', 'Heaven']::text[], 'Public Domain', 1864, null, '{verse 1}
+insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, audio_url, status, rights_status, rights_note, verified_by, verified_at) values ('let-all-mortal-flesh-keep-silence', 'Let All Mortal Flesh Keep Silence', 'from-liturgy-of-st-james-tr-gerard-moultrie', 'worship', 'F', 120, '4/4', array['Cross', 'Heaven']::text[], 'Public Domain', 1864, null, '{verse 1}
 [Dm]Let all mortal flesh [Bb]keep [Dm]silence,
 And with [F]fear and [Gm]trem[C]bling [F]stand;
 [Bb]Ponder nothing [Dm]earth[Gm]ly [Dm]minded,
