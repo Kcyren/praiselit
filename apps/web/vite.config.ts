@@ -1,6 +1,34 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { cpSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+
+/**
+ * On Vercel, also copy the finished site to <repo>/dist, so the deploy works whether the
+ * project's Root Directory is the repo root or apps/web (both then have a "dist" folder).
+ */
+function copyToRepoRoot(): Plugin {
+  return {
+    name: 'psalter-copy-dist',
+    apply: 'build',
+    enforce: 'post',
+    closeBundle: {
+      sequential: true,
+      order: 'post',
+      handler() {
+        if (!process.env.VERCEL) return;
+        const from = `${here}dist`;
+        const to = `${here}../../dist`;
+        rmSync(to, { recursive: true, force: true });
+        cpSync(from, to, { recursive: true });
+        console.log(`Copied build to ${to}`);
+      },
+    },
+  };
+}
 
 export default defineConfig({
   // Read .env.local from the repo root (one settings file for the whole project).
@@ -42,6 +70,8 @@ export default defineConfig({
         ],
       },
     }),
+    // Must stay last: runs after the PWA plugin has written sw.js.
+    copyToRepoRoot(),
   ],
   server: { host: true, port: 5173 },
 });
