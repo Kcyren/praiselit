@@ -1,0 +1,241 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Search, Smartphone, Music, ListMusic, Presentation, Radio, AudioWaveform, Share2, PenLine, WifiOff, Keyboard,
+  ChevronDown, Sparkles, Lightbulb,
+} from 'lucide-react';
+import { PageHeader } from '../components/ui';
+import { useSettings } from '../lib/settings';
+
+interface Topic {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  summary: string;
+  steps: ReactNode[];
+  link?: { to: string; label: string };
+  keywords: string;
+}
+
+const TOPICS: Topic[] = [
+  {
+    id: 'install',
+    icon: <Smartphone size={20} />,
+    title: 'Install Psalter on your phone',
+    summary: 'Get an app icon and use it offline.',
+    keywords: 'install home screen app download offline android iphone',
+    steps: [
+      <><b>Android (Chrome):</b> open Psalter, tap the <b>⋮</b> menu, then <b>Install app</b>.</>,
+      <><b>iPhone (Safari):</b> tap <b>Share</b> (□↑), then <b>Add to Home Screen</b>.</>,
+      <><b>Laptop (Chrome / Edge):</b> click the install icon in the address bar.</>,
+      <>Open it once while online. After that, songs, lineups and tools work <b>without internet</b>.</>,
+    ],
+  },
+  {
+    id: 'songs',
+    icon: <Music size={20} />,
+    title: 'Find and play a song',
+    summary: 'Search, transpose, chords or lyrics, auto-scroll.',
+    keywords: 'search lyrics transpose key capo chords nashville auto scroll font size chord diagram',
+    link: { to: '/library', label: 'Open Library' },
+    steps: [
+      <>In <b>Library</b>, search by <b>title, artist or any line of the lyrics</b>, e.g. “wretch like me”.</>,
+      <>Use <b>− key +</b> at the bottom to transpose. Tap the key to go back to the original.</>,
+      <>Switch between <b>Chords</b>, <b>1·4·5</b> (Nashville numbers) and <b>Lyrics</b> only.</>,
+      <><b>Tap any chord</b> to see how to play it on guitar or piano.</>,
+      <>Press <b>▶</b> to auto-scroll at the song's tempo. Use <b>A− A+</b> for text size.</>,
+      <>The pills at the bottom (<b>V1 C V2 B</b>) jump straight to a section.</>,
+    ],
+  },
+  {
+    id: 'lineups',
+    icon: <ListMusic size={20} />,
+    title: 'Plan a lineup (3 praise + 1 worship)',
+    summary: 'Build Sunday’s songs in order, with keys and notes.',
+    keywords: 'lineup set list folder sunday order drag reorder key transition flow schedule',
+    link: { to: '/lineups', label: 'Open Lineups' },
+    steps: [
+      <>Go to <b>Lineups → New lineup</b>. Give it a name and (optionally) a date and time.</>,
+      <>Tap the <b>Praise 1, 2, 3</b> and <b>Worship</b> slots, or <b>Add song</b> for any order.</>,
+      <><b>Hold and drag ⋮⋮</b> to reorder. Set each song’s key with <b>− +</b>, and turn chords on/off with the guitar button.</>,
+      <>An <span className="text-praise font-semibold">amber</span> or <span className="text-danger font-semibold">red</span> line between songs warns about a big key or tempo jump, and suggests a better key or a bridge chord.</>,
+      <>Tap <b>Add transition note</b> for things like “Hold G pad, drums build in”.</>,
+      <>Add <b>Service items</b> (Welcome, Offering, Sermon…) to plan the whole service.</>,
+    ],
+  },
+  {
+    id: 'slides',
+    icon: <Presentation size={20} />,
+    title: 'Make slides & PowerPoint',
+    summary: 'Turn a lineup into slides in seconds.',
+    keywords: 'ppt powerpoint slides background font present projector edit split',
+    steps: [
+      <>Open a lineup and tap <b>Slides</b>.</>,
+      <><b>Design</b> tab: pick a background (or upload your own photo), font, size and colours.</>,
+      <><b>Edit text</b> tab: change words on any slide. Put the cursor where you want to cut, then tap <b>✂</b> to split. You can also merge, add, move or delete slides, or make one slide’s text bigger.</>,
+      <>A <span className="text-amber-500 font-semibold">yellow dot</span> means too much text. Tap <b>Auto-fit</b>.</>,
+      <>Tap <b>PowerPoint</b> to download a .pptx, or <b>Present</b> to show it straight from Psalter.</>,
+      <>When presenting from a laptop: <b>← →</b> or a clicker changes slides, <b>B</b> blacks the screen, <b>F</b> goes full screen, and <b>Projector window</b> opens a clean screen for the projector.</>,
+    ],
+  },
+  {
+    id: 'live',
+    icon: <Radio size={20} />,
+    title: 'Go Live: everyone follows one leader',
+    summary: 'The leader moves the song; every phone and screen follows.',
+    keywords: 'live sync leader follow musicians audience stage monitor code qr cue chorus timer',
+    link: { to: '/live', label: 'Open Live' },
+    steps: [
+      <>Leader: open a lineup and tap <b>Go Live</b>. A <b>4-digit code</b> and QR code appear.</>,
+      <>Everyone else: <b>Live → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
+      <>The leader taps a section (Verse, Chorus…) and every screen jumps there.</>,
+      <><b>Repeat chorus</b> flashes “↺ CHORUS” on every screen. <b>Wrap up</b> (yellow) and <b>Transition</b> (red) are silent cues for the band.</>,
+      <>Musicians can tap <b>Following leader</b> to scroll on their own, and tap again to follow.</>,
+      <>Online, it works across any networks. Offline, it works between windows on the same device. Wi-Fi sync without internet comes with the Psalter mobile app.</>,
+    ],
+  },
+  {
+    id: 'studio',
+    icon: <AudioWaveform size={20} />,
+    title: 'Studio: tuner, metronome, pads',
+    summary: 'Everything the band needs before and during worship.',
+    keywords: 'tuner guitar bass ukulele violin drums metronome bpm tap tempo pads pitch pipe',
+    link: { to: '/studio', label: 'Open Studio' },
+    steps: [
+      <><b>Tuner</b> starts listening right away. Just pluck a string. It finds the string by itself and lights it up. When the circle turns green, the string gets a ✓.</>,
+      <>Tap a peg to <b>lock</b> onto one string and hear its note. Tap <b>Auto</b> to go back.</>,
+      <><b>Metronome</b>: set BPM, or tap <b>Tap tempo</b> along with the song.</>,
+      <><b>Pads</b>: a soft background sound in any key for prayer and transitions. It keeps playing while you browse songs.</>,
+      <><b>Pitch pipe</b>: plays a starting note for singing without instruments.</>,
+    ],
+  },
+  {
+    id: 'share',
+    icon: <Share2 size={20} />,
+    title: 'Share with your team (no internet needed)',
+    summary: 'QR codes and files carry songs and lineups phone to phone.',
+    keywords: 'share qr code file bluetooth messenger team import offline',
+    steps: [
+      <>In a lineup, tap <b>⋯ → Share with the team</b>. In a song, tap <b>⋯ → Share this song</b>.</>,
+      <>Teammates <b>scan the QR</b> with their phone camera to import the songs, keys, order and notes.</>,
+      <>Big lineups can be shared as a <b>.psalterset file</b> through Messenger, Bluetooth or email.</>,
+      <>Personal songs travel inside the share, so teammates get them too.</>,
+    ],
+  },
+  {
+    id: 'own',
+    icon: <PenLine size={20} />,
+    title: 'Add or edit your own songs',
+    summary: 'Type it like a chord sheet: chords above the words.',
+    keywords: 'add song edit chords above tap chords paste import format copyright',
+    link: { to: '/song/new/edit', label: 'Add a song' },
+    steps: [
+      <>Tap <b>Add song</b> in the Library, or <b>⋯ → Edit</b> on any song (the original stays unchanged and your copy goes to <b>My Songs</b>).</>,
+      <><b>Chords above</b>: type the chord line above the words, like a normal chord sheet.</>,
+      <><b>Tap chords</b>: tap any word and pick its chord from the song’s key.</>,
+      <><b>Paste & auto-format</b> cleans up lyrics copied from websites.</>,
+      <>Start sections with <b>[Verse 1]</b>, <b>[Chorus]</b> or <b>[Bridge]</b>. <b>Copy chords to other verses</b> saves typing.</>,
+      <>Songs you add stay on your device. Please make sure your church has a licence (e.g. CCLI) for copyrighted songs.</>,
+    ],
+  },
+  {
+    id: 'offline',
+    icon: <WifiOff size={20} />,
+    title: 'Offline & privacy',
+    summary: 'No account. Your data stays on your device.',
+    keywords: 'offline privacy account data backup storage',
+    steps: [
+      <>There is <b>no login</b>. Your songs, lineups, favorites and settings live on this device.</>,
+      <>Everything except Live (online), song requests and YouTube works without internet.</>,
+      <>Use sharing (QR or file) to copy your lineups to another phone.</>,
+    ],
+  },
+];
+
+const SHORTCUTS: [string, string][] = [
+  ['→ / ↓ / Page Down', 'Next section or slide (foot pedals too)'],
+  ['← / ↑ / Page Up', 'Previous section or slide'],
+  ['Space', 'Start / pause auto-scroll'],
+  ['B', 'Black screen (when presenting)'],
+  ['F', 'Full screen (when presenting)'],
+  ['Esc', 'Leave the presenter'],
+];
+
+export function HelpPage() {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>('install');
+  const setSettings = useSettings((s) => s.set);
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? TOPICS.filter((x) => `${x.title} ${x.summary} ${x.keywords}`.toLowerCase().includes(t)) : TOPICS;
+  }, [q]);
+
+  return (
+    <div className="max-w-3xl mx-auto pb-12">
+      <PageHeader title="Help & Guide" subtitle="Everything you need, step by step" />
+      <div className="px-4 md:px-8 space-y-5">
+        <div className="relative">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input className="input pl-11" placeholder="What do you want to do? e.g. transpose, slides, tuner" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button className="card p-4 text-left hover:border-accent/50" onClick={() => setSettings({ onboarded: false })}>
+            <Sparkles size={18} className="text-accent" />
+            <div className="font-semibold mt-2">Replay the welcome tour</div>
+            <div className="text-xs text-muted">A 1-minute introduction</div>
+          </button>
+          <button className="card p-4 text-left hover:border-accent/50" onClick={() => setSettings({ showTips: true, dismissedTips: [] })}>
+            <Lightbulb size={18} className="text-accent" />
+            <div className="font-semibold mt-2">Show all tips again</div>
+            <div className="text-xs text-muted">Bring back hidden tips</div>
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {shown.map((t) => {
+            const isOpen = open === t.id || !!q.trim();
+            return (
+              <section key={t.id} className={`card overflow-hidden transition ${isOpen ? 'border-accent/40' : ''}`}>
+                <button className="w-full flex items-center gap-4 p-4 text-left" onClick={() => setOpen(isOpen && !q ? null : t.id)} aria-expanded={isOpen}>
+                  <div className="h-11 w-11 icon-tile shrink-0">{t.icon}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold">{t.title}</div>
+                    <div className="text-sm text-muted">{t.summary}</div>
+                  </div>
+                  <ChevronDown size={20} className={`text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-5 pl-[4.75rem] -mt-1">
+                    <ol className="space-y-2.5">
+                      {t.steps.map((s, i) => (
+                        <li key={i} className="flex gap-3 text-sm leading-relaxed">
+                          <span className="h-6 w-6 shrink-0 rounded-full bg-raised text-xs font-bold grid place-items-center">{i + 1}</span>
+                          <span className="pt-0.5">{s}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {t.link && <Link to={t.link.to} className="btn-soft h-9 text-sm mt-4">{t.link.label} →</Link>}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+          {shown.length === 0 && <p className="text-muted text-center py-8">No guide matches “{q}”. Try another word.</p>}
+        </div>
+
+        <section className="card p-5">
+          <h2 className="font-semibold flex items-center gap-2 mb-3"><Keyboard size={18} className="text-accent" /> Keyboard, clicker & foot pedal</h2>
+          <div className="divide-y divide-line/50 text-sm">
+            {SHORTCUTS.map(([k, d]) => (
+              <div key={k} className="flex items-center gap-4 py-2">
+                <kbd className="min-w-[9rem] font-mono text-xs font-semibold px-2 py-1 rounded-md bg-raised border border-line text-center">{k}</kbd>
+                <span className="text-muted">{d}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

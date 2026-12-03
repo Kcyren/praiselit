@@ -1,0 +1,333 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  GripVertical, Plus, Minus, Trash2, Presentation, BookOpen, Radio, MoreHorizontal, Printer, Copy, CheckCheck,
+  Music, MessageSquareText, AlertTriangle, CheckCircle2, Info, CalendarDays, Link2, X, Guitar, Download, QrCode,
+} from 'lucide-react';
+import { checkFlow, transposeKey } from '@psalter/core';
+import type { FolderItem } from '../lib/db';
+import { useSets, songItem, noteItem, NOTE_PRESETS } from '../lib/sets';
+import { useLibrary } from '../lib/library';
+import { useUserData } from '../lib/userdata';
+import { PageHeader, TypeBadge, EmptyState } from '../components/ui';
+import { SongPicker } from '../components/SongPicker';
+import { SlideDesigner } from '../components/SlideDesigner';
+import { ShareSetSheet } from '../components/ShareSet';
+import { MenuItem, Sheet } from './SongPage';
+import { Tip } from '../components/Tip';
+
+export function SetPage() {
+  const { id = '' } = useParams();
+  const nav = useNavigate();
+  const { sets, loaded, load, update, updateItems, remove, duplicate } = useSets();
+  const byId = useLibrary((s) => s.byId);
+  const logPlayed = useUserData((s) => s.logPlayed);
+  const folder = sets.find((s) => s.id === id);
+  const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship' }>(null);
+  const [notePicker, setNotePicker] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [designer, setDesigner] = useState(false);
+  const [share, setShare] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const items = folder?.items ?? [];
+  const songCount = items.filter((i) => i.kind === 'song').length;
+  const totals = useMemo(() => {
+    let praise = 0, worship = 0;
+    for (const i of items) {
+      const s = i.songId ? byId.get(i.songId) : undefined;
+      if (s?.type === 'praise') praise++;
+      else if (s?.type === 'worship') worship++;
+    }
+    return { praise, worship };
+  }, [items, byId]);
+
+  if (!loaded) return null;
+  if (!folder)
+    return (
+      <div className="p-8 text-center">
+        <p className="text-muted">Lineup not found.</p>
+        <Link to="/lineups" className="btn-soft mt-4">All lineups</Link>
+      </div>
+    );
+
+  const setItem = (uid: string, patch: Partial<FolderItem>) =>
+    updateItems(folder.id, (list) => list.map((i) => (i.uid === uid ? { ...i, ...patch } : i)));
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    void updateItems(folder.id, (list) => {
+      const from = list.findIndex((i) => i.uid === e.active.id);
+      const to = list.findIndex((i) => i.uid === e.over!.id);
+      return arrayMove(list, from, to);
+    });
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto pb-32">
+      <PageHeader
+        back="/lineups"
+        title={
+          <input
+            className="bg-transparent outline-none w-full font-serif focus:bg-raised rounded-lg -mx-1 px-1"
+            value={folder.name}
+            onChange={(e) => void update(folder.id, { name: e.target.value })}
+            aria-label="Set name"
+          />
+        }
+        subtitle={
+          <span className="flex items-center gap-2 flex-wrap text-sm">
+            <CalendarDays size={14} />
+            <input
+              type="datetime-local"
+              className="bg-transparent text-muted outline-none focus:text-ink"
+              value={folder.scheduledAt ?? ''}
+              onChange={(e) => void update(folder.id, { scheduledAt: e.target.value || undefined })}
+              aria-label="Scheduled date and time"
+            />
+            <span>· {totals.praise} praise · {totals.worship} worship</span>
+          </span>
+        }
+        actions={<button className="icon-btn" aria-label="More" onClick={() => setMenu(true)}><MoreHorizontal size={22} /></button>}
+      />
+
+      <div className="px-4 md:px-8">
+        {items.length > 0 && (
+          <Tip id="lineup-edit" title="Arrange your lineup" className="mb-4">
+            <b>Hold and drag ⋮⋮</b> to reorder. Change each song's key with <b>− +</b>. A coloured line between songs means a big
+            key or tempo jump; tap <b>try …</b> for a smoother key. Add notes like “drums build in” between songs.
+          </Tip>
+        )}
+        {items.length === 0 ? (
+          <div className="card p-2">
+            <EmptyState
+              icon={<Music size={28} />}
+              title="Build your lineup"
+              body="A common flow is 3 praise songs to lift up, then 1 worship song to go deeper. Tap a slot to fill it."
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 pt-0">
+              {(['praise', 'praise', 'praise', 'worship'] as const).map((t, i) => (
+                <button key={i} onClick={() => setPicker({ type: t })} className="h-20 rounded-xl border-2 border-dashed border-line hover:border-accent/60 text-muted hover:text-ink transition flex flex-col items-center justify-center gap-1">
+                  <Plus size={18} />
+                  <span className="text-sm font-medium">{t === 'praise' ? `Praise ${i + 1}` : 'Worship'}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={items.map((i) => i.uid)} strategy={verticalListSortingStrategy}>
+              <ol className="space-y-0">
+                {items.map((item, idx) => {
+                  const next = items[idx + 1];
+                  return (
+                    <li key={item.uid}>
+                      <SortableItem item={item} index={idx} onChange={(p) => setItem(item.uid, p)} onRemove={() => updateItems(folder.id, (l) => l.filter((i) => i.uid !== item.uid))} />
+                      {next && <Connector a={item} b={next} onNote={(t) => setItem(item.uid, { transition: t })} onUseKey={(k) => {
+                        const s = next.songId ? byId.get(next.songId) : undefined;
+                        if (!s) return;
+                        let t = 0;
+                        while (transposeKey(s.key, t) !== k && t < 12) t++;
+                        setItem(next.uid, { transpose: t > 6 ? t - 12 : t });
+                      }} />}
+                    </li>
+                  );
+                })}
+              </ol>
+            </SortableContext>
+          </DndContext>
+        )}
+
+        <div className="flex gap-2 mt-4">
+          <button className="btn-soft flex-1" onClick={() => setPicker({})}><Plus size={18} /> Add song</button>
+          <button className="btn-soft flex-1" onClick={() => setNotePicker(true)}><MessageSquareText size={18} /> Service item</button>
+        </div>
+      </div>
+
+      {/* Primary actions */}
+      {songCount > 0 && (
+        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60">
+          <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-4 gap-2">
+            <ActionBtn icon={<Presentation size={20} />} label="Present" onClick={() => nav(`/present/${folder.id}`)} primary />
+            <ActionBtn icon={<BookOpen size={20} />} label="Guide" onClick={() => nav(`/guide/${folder.id}`)} />
+            <ActionBtn icon={<Download size={20} />} label="Slides" onClick={() => setDesigner(true)} />
+            <ActionBtn icon={<Radio size={20} />} label="Go Live" onClick={() => nav(`/live?set=${folder.id}`)} />
+          </div>
+        </div>
+      )}
+
+      {picker && (
+        <SongPicker
+          type={picker.type}
+          onClose={() => setPicker(null)}
+          onPick={(s) => updateItems(folder.id, (l) => [...l, songItem(s.id)])}
+        />
+      )}
+
+      {notePicker && (
+        <Sheet title="Add a service item" onClose={() => setNotePicker(false)}>
+          <div className="grid grid-cols-2 gap-2 px-2">
+            {NOTE_PRESETS.map((p) => (
+              <button key={p} className="btn-soft justify-start" onClick={() => { void updateItems(folder.id, (l) => [...l, noteItem(p)]); setNotePicker(false); }}>
+                {p}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {menu && (
+        <Sheet title={folder.name} onClose={() => setMenu(false)}>
+          <MenuItem icon={<QrCode size={18} />} label="Share with the team (QR / file)" onClick={() => { setMenu(false); setShare(true); }} />
+          <MenuItem icon={<CheckCheck size={18} />} label="Mark as used today (rotation tracker)" onClick={async () => {
+            await logPlayed(items.filter((i) => i.songId).map((i) => i.songId!));
+            setMenu(false);
+            setToast('Logged. These songs now show as played today.');
+          }} />
+          <MenuItem icon={<Printer size={18} />} label="Print chord sheets" onClick={() => nav(`/guide/${folder.id}?print=1`)} />
+          <MenuItem icon={<Copy size={18} />} label="Duplicate lineup" onClick={async () => { const c = await duplicate(folder.id); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
+          <MenuItem icon={<Trash2 size={18} />} label="Delete lineup" danger onClick={async () => { if (confirm(`Delete “${folder.name}”?`)) { await remove(folder.id); nav('/lineups', { replace: true }); } }} />
+        </Sheet>
+      )}
+
+      {designer && <SlideDesigner folder={folder} onClose={() => setDesigner(false)} />}
+      {share && <ShareSetSheet folder={folder} onClose={() => setShare(false)} />}
+
+      {toast && (
+        <div className="fixed bottom-36 md:bottom-24 left-1/2 -translate-x-1/2 z-50 card px-4 py-3 text-sm flex items-center gap-2" role="status">
+          <CheckCircle2 size={18} className="text-ok" /> {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ActionBtn({ icon, label, onClick, primary }: { icon: React.ReactNode; label: string; onClick: () => void; primary?: boolean }) {
+  return (
+    <button onClick={onClick} className={`h-14 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition active:scale-95 ${primary ? 'bg-accent text-accent-ink' : 'bg-raised text-ink hover:bg-line/60'}`}>
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function SortableItem({ item, index, onChange, onRemove }: { item: FolderItem; index: number; onChange: (p: Partial<FolderItem>) => void; onRemove: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid });
+  const song = useLibrary((s) => (item.songId ? s.byId.get(item.songId) : undefined));
+  const style = { transform: CSS.Transform.toString(transform), transition };
+  const t = item.transpose ?? 0;
+  const key = song ? transposeKey(song.key, t) : undefined;
+
+  return (
+    <div ref={setNodeRef} style={style} className={`card flex items-center gap-2 p-2 pr-3 ${isDragging ? 'z-10 relative ring-2 ring-accent shadow-2xl' : ''}`}>
+      <button className="h-11 w-8 grid place-items-center text-muted cursor-grab active:cursor-grabbing touch-none" aria-label="Drag to reorder" {...attributes} {...listeners}>
+        <GripVertical size={20} />
+      </button>
+      <span className="w-6 text-center text-sm font-semibold text-muted">{index + 1}</span>
+      {item.kind === 'note' ? (
+        <div className="flex-1 min-w-0 py-1">
+          <input className="bg-transparent font-medium outline-none w-full" value={item.title ?? ''} onChange={(e) => onChange({ title: e.target.value })} aria-label="Item title" />
+          <input className="bg-transparent text-sm text-muted outline-none w-full" value={item.text ?? ''} placeholder="Slide text (optional)" onChange={(e) => onChange({ text: e.target.value })} aria-label="Item text" />
+        </div>
+      ) : song ? (
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 py-1">
+          <Link to={`/song/${song.id}`} className="flex-1 min-w-0">
+            <div className="font-medium leading-snug line-clamp-2 sm:truncate">{song.title}</div>
+            <div className="flex items-center gap-2 text-xs text-muted mt-0.5">
+              <TypeBadge type={song.type} />
+              <span className="truncate">{song.artist}</span>
+              {song.tempo && <span className="shrink-0">· {song.tempo} bpm</span>}
+            </div>
+          </Link>
+          <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg bg-raised">
+            <button className="h-9 w-8 grid place-items-center text-muted hover:text-ink" aria-label="Key down" onClick={() => onChange({ transpose: ((t - 1 + 18) % 12) - 6 })}><Minus size={14} /></button>
+            <span className="font-mono font-bold text-sm min-w-[2.25rem] text-center">{key}</span>
+            <button className="h-9 w-8 grid place-items-center text-muted hover:text-ink" aria-label="Key up" onClick={() => onChange({ transpose: ((t + 1 + 18) % 12) - 6 })}><Plus size={14} /></button>
+          </div>
+          <button
+            className={`h-9 w-9 rounded-lg grid place-items-center ${item.showChords !== false ? 'text-accent bg-accent/10' : 'text-muted bg-raised'}`}
+            aria-label={item.showChords !== false ? 'Chords on' : 'Chords off'}
+            title="Chords on/off for this song"
+            onClick={() => onChange({ showChords: item.showChords === false })}
+          >
+            <Guitar size={16} />
+          </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 text-muted text-sm">Song not available</div>
+      )}
+      <button className="h-9 w-9 rounded-lg grid place-items-center text-muted hover:text-danger" aria-label="Remove" onClick={onRemove}>
+        <X size={18} />
+      </button>
+    </div>
+  );
+}
+
+function Connector({ a, b, onNote, onUseKey }: { a: FolderItem; b: FolderItem; onNote: (t: string) => void; onUseKey: (k: string) => void }) {
+  const byId = useLibrary((s) => s.byId);
+  const [editing, setEditing] = useState(false);
+  const sa = a.songId ? byId.get(a.songId) : undefined;
+  const sb = b.songId ? byId.get(b.songId) : undefined;
+  const advice = sa && sb ? checkFlow({ key: transposeKey(sa.key, a.transpose ?? 0), tempo: sa.tempo }, { key: transposeKey(sb.key, b.transpose ?? 0), tempo: sb.tempo }) : null;
+  const color = advice?.level === 'rough' ? 'text-danger' : advice?.level === 'ok' ? 'text-praise' : 'text-ok';
+  const line = advice?.level === 'rough' ? 'bg-danger/50' : advice?.level === 'ok' ? 'bg-praise/50' : 'bg-line';
+
+  return (
+    <div className="flex gap-3 pl-[3.25rem] py-1.5 min-h-[2.25rem]">
+      <div className={`w-0.5 rounded-full ${line}`} />
+      <div className="flex-1 text-xs space-y-1 py-0.5">
+        {advice && advice.level !== 'smooth' && (
+          <div className={`flex items-start gap-1.5 ${color}`}>
+            {advice.level === 'rough' ? <AlertTriangle size={14} className="shrink-0 mt-px" /> : <Info size={14} className="shrink-0 mt-px" />}
+            <span>
+              {advice.message}
+              {advice.pivot && <> · bridge with <b className="font-mono">{advice.pivot[0]}</b></>}
+              {advice.suggestKey && (
+                <> · <button className="underline font-semibold" onClick={() => onUseKey(advice.suggestKey!)}>try {advice.suggestKey}</button></>
+              )}
+            </span>
+          </div>
+        )}
+        {editing ? (
+          <input
+            autoFocus
+            className="w-full bg-raised rounded-lg px-2 h-8 outline-none text-sm"
+            defaultValue={a.transition ?? ''}
+            placeholder="e.g. Hold G pad 4 bars, drums build into next song"
+            onBlur={(e) => { onNote(e.target.value); setEditing(false); }}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        ) : a.transition ? (
+          <button className="flex items-center gap-1.5 text-accent text-left" onClick={() => setEditing(true)}>
+            <Link2 size={13} /> {a.transition}
+          </button>
+        ) : (
+          <button className="flex items-center gap-1.5 text-muted hover:text-ink" onClick={() => setEditing(true)}>
+            <Link2 size={13} /> Add transition note
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

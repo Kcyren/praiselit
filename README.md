@@ -1,0 +1,56 @@
+# Psalter
+
+Worship & praise songs with lyrics, chords, set lists, slides and live team sync. No login needed, and it works offline.
+
+## Project layout
+
+```
+packages/core   Shared TypeScript: ChordPro parser, transpose, Nashville numbers, search,
+                slide builder, flow checker, chord diagrams, tuner math (+ tests)
+apps/web        Website + installable offline app (PWA) + /admin
+supabase        Database migrations and seed (public-domain hymns)
+scripts         Seed generator, icon generator, headless browser checks
+```
+
+## Run it
+
+```bash
+npm install
+npm run dev -w @psalter/web        # http://localhost:5173
+npm test                           # core unit tests
+npm run build -w @psalter/web      # production build in apps/web/dist
+```
+
+The app works straight away with 12 bundled public-domain hymns. Supabase is optional and needed only for the
+shared official library, song requests, the admin site and online live sync.
+
+## Connect Supabase (free plan)
+
+1. Create a project at supabase.com.
+2. In SQL Editor, run `supabase/migrations/0001_init.sql`, then `0002_rights_and_packs.sql`, then `supabase/seed.sql`.
+3. Authentication → Users → add your admin user, then run
+   `insert into public.admins (user_id) values ('<user uid>');`
+4. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the URL and anon key.
+5. Open `/admin`.
+
+Free projects pause after about a week of inactivity. `.github/workflows/supabase-keepalive.yml` pings the API twice a week
+(add `SUPABASE_URL` and `SUPABASE_ANON_KEY` as repository secrets).
+
+## Installing on phones
+
+The website is a PWA. On Android Chrome use **Install app**; on iPhone Safari use **Share → Add to Home Screen**.
+It then opens full-screen and works offline.
+
+## Copyright approach
+
+- The official library contains only songs whose rights are **verified** (public domain or written permission).
+  Unverified songs are hidden from the public by database policy.
+- Users' own songs stay **on their device**. Sharing happens person-to-person (QR / file), and users are reminded
+  that they need their own licence (e.g. CCLI) for copyrighted songs.
+- Recordings are linked using YouTube's own embedded player, never hosted or downloaded.
+- Every song and slide shows the songwriter credit. See `/credits` and `/terms` in the app.
+
+## Windows note
+
+This machine's Smart App Control blocks unsigned native Node binaries, so Rollup is overridden to
+`@rollup/wasm-node` in the root `package.json`, and Tailwind v3 (pure JS) is used.

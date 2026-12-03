@@ -1,0 +1,235 @@
+/** Set lists ("folders"): stored on-device in IndexedDB. */
+import { create } from 'zustand';
+import {
+  buildSlides, parseChordPro, transposeKey, transposeSong, type ParsedSong, type SongRecord,
+} from '@psalter/core';
+import { db, uid, type Folder, type FolderItem } from './db';
+
+interface SetsState {
+  loaded: boolean;
+  sets: Folder[];
+  load: () => Promise<void>;
+  create: (name: string, opts?: { scheduledAt?: string; items?: FolderItem[] }) => Promise<Folder>;
+  update: (id: string, patch: Partial<Folder>) => Promise<void>;
+  updateItems: (id: string, fn: (items: FolderItem[]) => FolderItem[]) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  duplicate: (id: string) => Promise<Folder | undefined>;
+}
+
+export const useSets = create<SetsState>()((set, get) => ({
+  loaded: false,
+  sets: [],
+  load: async () => {
+    const sets = await db.folders.orderBy('updatedAt').reverse().toArray();
+    set({ sets, loaded: true });
+  },
+  create: async (name, opts) => {
+    const now = new Date().toISOString();
+    const folder: Folder = { id: uid(), name, scheduledAt: opts?.scheduledAt, items: opts?.items ?? [], createdAt: now, updatedAt: now };
+    await db.folders.put(folder);
+    set({ sets: [folder, ...get().sets] });
+    return folder;
+  },
+  update: async (id, patch) => {
+    const cur = get().sets.find((s) => s.id === id);
+    if (!cur) return;
+    const next = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+    await db.folders.put(next);
+    set({ sets: get().sets.map((s) => (s.id === id ? next : s)) });
+  },
+  updateItems: async (id, fn) => {
+    const cur = get().sets.find((s) => s.id === id);
+    if (cur) await get().update(id, { items: fn(cur.items) });
+  },
+  remove: async (id) => {
+    await db.folders.delete(id);
+    set({ sets: get().sets.filter((s) => s.id !== id) });
+  },
+  duplicate: async (id) => {
+    const cur = get().sets.find((s) => s.id === id);
+    if (!cur) return undefined;
+    return get().create(`${cur.name} (copy)`, { items: cur.items.map((i) => ({ ...i, uid: uid() })) });
+  },
+}));
+
+export function songItem(songId: string): FolderItem {
+  return { uid: uid(), kind: 'song', songId, transpose: 0, showChords: true };
+}
+
+export function noteItem(title: string, text = '', minutes?: number): FolderItem {
+  return { uid: uid(), kind: 'note', title, text, minutes };
+}
+
+export const NOTE_PRESETS = ['Welcome', 'Opening Prayer', 'Scripture Reading', 'Announcements', 'Offering', 'Sermon', 'Communion', 'Altar Call', 'Benediction'];
+
+export interface ResolvedItem {
+  item: FolderItem;
+  song?: SongRecord;
+  parsed?: ParsedSong;
+  key?: string;
+}
+
+/** Song items with their transposed, parsed content. */
+export function resolveItems(items: FolderItem[], byId: Map<string, SongRecord>): ResolvedItem[] {
+  return items.map((item) => {
+    if (item.kind !== 'song' || !item.songId) return { item };
+    const song = byId.get(item.songId);
+    if (!song) return { item };
+    const p = parseChordPro(song.body);
+    p.meta.key ??= song.key;
+    p.meta.arrangement ??= song.arrangement;
+    const t = item.transpose ?? 0;
+    return { item, song, parsed: transposeSong(p, t), key: transposeKey(song.key, t) };
+  });
+}
+
+// ---------------- Slides ----------------
+
+export type SlideBackground =
+  | { kind: 'color'; color: string }
+  | { kind: 'gradient'; from: string; to: string; angle: number }
+  | { kind: 'image'; dataUrl: string };
+
+export interface SlideStyle {
+  background: SlideBackground;
+  /** Dark overlay over images for readability, 0..0.8 */
+  dim: number;
+  font: 'Inter' | 'Lora' | 'Montserrat' | 'Arial';
+  /** Point size on a 13.33in-wide slide. */
+  fontSize: number;
+  color: string;
+  bold: boolean;
+  shadow: boolean;
+  uppercase: boolean;
+  align: 'center' | 'left';
+  valign: 'middle' | 'bottom';
+  maxLines: number;
+  titleSlides: boolean;
+  blankBetween: boolean;
+  includeChords: boolean;
+  credits: boolean;
+}
+
+export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
+  { name: 'Midnight', bg: { kind: 'gradient', from: '#0E1726', to: '#24324D', angle: 135 } },
+  { name: 'Sunrise', bg: { kind: 'gradient', from: '#3B1E54', to: '#D97B3F', angle: 160 } },
+  { name: 'Ocean', bg: { kind: 'gradient', from: '#022C43', to: '#0F7C8C', angle: 135 } },
+  { name: 'Forest', bg: { kind: 'gradient', from: '#0B2318', to: '#2F5D45', angle: 135 } },
+  { name: 'Royal', bg: { kind: 'gradient', from: '#1A1240', to: '#5B3FA8', angle: 135 } },
+  { name: 'Gold', bg: { kind: 'gradient', from: '#3A2A0A', to: '#A9812F', angle: 135 } },
+  { name: 'Black', bg: { kind: 'color', color: '#000000' } },
+  { name: 'White', bg: { kind: 'color', color: '#FFFFFF' } },
+];
+
+export const DEFAULT_STYLE: SlideStyle = {
+  background: BG_PRESETS[0]!.bg,
+  dim: 0.35,
+  font: 'Inter',
+  fontSize: 40,
+  color: '#FFFFFF',
+  bold: true,
+  shadow: true,
+  uppercase: false,
+  align: 'center',
+  valign: 'middle',
+  maxLines: 4,
+  titleSlides: true,
+  blankBetween: false,
+  includeChords: false,
+  credits: true,
+};
+
+export async function loadSlideStyle(): Promise<SlideStyle> {
+  const saved = (await db.meta.get('slideStyle'))?.value as Partial<SlideStyle> | undefined;
+  return { ...DEFAULT_STYLE, ...saved };
+}
+
+export async function saveSlideStyle(style: SlideStyle): Promise<void> {
+  await db.meta.put({ key: 'slideStyle', value: style });
+}
+
+export interface DeckSlide {
+  kind: 'title' | 'lyrics' | 'note' | 'blank';
+  lines: string[];
+  title?: string;
+  subtitle?: string;
+  credit?: string;
+  label?: string;
+  /** Index into the set's items, for navigation / live sync. */
+  itemIndex: number;
+  sectionCode?: string;
+  /** Per-slide text size multiplier (hand edits). */
+  fontScale?: number;
+}
+
+/** Changes when songs/keys/order change, so we can warn that hand-edited slides are out of date. */
+export function itemsSignature(items: FolderItem[]): string {
+  return items.map((i) => `${i.songId ?? i.title}:${i.transpose ?? 0}:${i.showChords !== false}`).join('|');
+}
+
+/** The deck to show/export: hand-edited if present, otherwise automatic. */
+export function effectiveDeck(folder: { deck?: DeckSlide[] }, auto: DeckSlide[]): DeckSlide[] {
+  return folder.deck?.length ? folder.deck : auto;
+}
+
+/** Too much text for comfortable reading from the back row. */
+export function slideTooFull(s: DeckSlide, style: SlideStyle): boolean {
+  if (s.kind !== 'lyrics') return false;
+  const scale = s.fontScale ?? 1;
+  const maxChars = Math.round(44 / scale);
+  return s.lines.length > Math.max(style.maxLines, Math.floor(5 / scale)) || s.lines.some((l) => !l.includes('\n') && l.length > maxChars);
+}
+
+export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (s: SongRecord) => string): DeckSlide[] {
+  const deck: DeckSlide[] = [];
+  resolved.forEach((r, itemIndex) => {
+    if (r.item.kind === 'note') {
+      deck.push({ kind: 'note', title: r.item.title, lines: (r.item.text ?? '').split('\n').filter(Boolean), itemIndex });
+      return;
+    }
+    if (!r.song || !r.parsed) return;
+    if (style.titleSlides)
+      deck.push({ kind: 'title', title: r.song.title, subtitle: r.song.artist, credit: style.credits ? credit(r.song) : undefined, lines: [], itemIndex });
+    const slides = buildSlides(r.parsed, { maxLines: style.maxLines, followArrangement: !!r.parsed.meta.arrangement, includeChords: style.includeChords && r.item.showChords !== false });
+    slides.forEach((s, i) =>
+      deck.push({
+        kind: 'lyrics',
+        lines: style.uppercase ? s.lines.map((l) => l.toUpperCase()) : s.lines,
+        label: s.sectionLabel,
+        sectionCode: s.sectionCode,
+        credit: !style.titleSlides && i === 0 && style.credits ? credit(r.song!) : undefined,
+        itemIndex,
+      }),
+    );
+    if (style.blankBetween && itemIndex < resolved.length - 1) deck.push({ kind: 'blank', lines: [], itemIndex });
+  });
+  return deck;
+}
+
+/** Downscale + JPEG-compress an uploaded background so it stays light on storage. */
+export async function compressImage(file: File, max = 1920): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** CSS background for on-screen slides. */
+export function cssBackground(bg: SlideBackground): string {
+  if (bg.kind === 'color') return bg.color;
+  if (bg.kind === 'gradient') return `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
+  return `center / cover no-repeat url(${bg.dataUrl})`;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "psalter",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "seed:sql": "esbuild scripts/gen-seed-sql.ts --bundle --platform=node --format=esm --outfile=scripts/.out/gen-seed-sql.mjs && node scripts/.out/gen-seed-sql.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "esbuild": "^0.21.5"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.27.4"
+  }
+}

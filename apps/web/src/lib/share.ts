@@ -1,0 +1,60 @@
+/** Offline set sharing: the whole set (incl. personal songs) compressed into a link / QR / file. */
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import type { SongRecord } from '@psalter/core';
+import type { Folder, FolderItem } from './db';
+
+export interface SharedSet {
+  v: 1;
+  name: string;
+  scheduledAt?: string;
+  items: Omit<FolderItem, 'uid'>[];
+  /** Personal songs embedded so teammates get them too. */
+  songs: SongRecord[];
+  /** A single shared song (not a set): import adds the song only. */
+  single?: boolean;
+}
+
+/** Share one song: personal songs travel in full, official ones by reference. */
+export function packSong(song: SongRecord): SharedSet {
+  return {
+    v: 1,
+    name: song.title,
+    items: [{ kind: 'song', songId: song.id, transpose: 0, showChords: true }],
+    songs: song.source === 'mine' ? [song] : [],
+    single: true,
+  };
+}
+
+export function packSet(folder: Folder, byId: Map<string, SongRecord>): SharedSet {
+  const songs = folder.items
+    .map((i) => (i.songId ? byId.get(i.songId) : undefined))
+    .filter((s): s is SongRecord => !!s && s.source === 'mine');
+  return {
+    v: 1,
+    name: folder.name,
+    scheduledAt: folder.scheduledAt,
+    items: folder.items.map(({ uid: _uid, ...rest }) => rest),
+    songs,
+  };
+}
+
+export function encodeSet(set: SharedSet): string {
+  return compressToEncodedURIComponent(JSON.stringify(set));
+}
+
+export function decodeSet(data: string): SharedSet | null {
+  try {
+    const json = decompressFromEncodedURIComponent(data);
+    const parsed = json ? (JSON.parse(json) as SharedSet) : null;
+    return parsed?.v === 1 && Array.isArray(parsed.items) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function shareUrl(encoded: string): string {
+  return `${location.origin}/import#${encoded}`;
+}
+
+/** QR codes reliably hold ~2,300 characters at medium error correction. */
+export const QR_LIMIT = 2300;

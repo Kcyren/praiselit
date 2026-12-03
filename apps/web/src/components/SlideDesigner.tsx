@@ -1,0 +1,452 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  X, Upload, Download, ChevronLeft, ChevronRight, Loader2, Palette, Type, Scissors, Merge, Plus, Copy, Trash2,
+  ArrowUp, ArrowDown, AlertTriangle, Wand2, RotateCcw, Minus, Presentation,
+} from 'lucide-react';
+import { balancedChunks, breakLongLine } from '@psalter/core';
+import type { Folder } from '../lib/db';
+import { useLibrary } from '../lib/library';
+import { creditLine } from '../lib/credits';
+import {
+  BG_PRESETS, DEFAULT_STYLE, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
+  resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
+} from '../lib/sets';
+import { SlideView } from './SlideView';
+import { Tip } from './Tip';
+import { fetchBackgrounds, type PublicBackground } from '../lib/supabase';
+import { Segmented, Toggle } from './ui';
+import { useNavigate } from 'react-router-dom';
+
+/** Slide designer: style the deck, then preview and hand-edit every slide before exporting. */
+export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: () => void }) {
+  const byId = useLibrary((s) => s.byId);
+  const update = useSets((s) => s.update);
+  const nav = useNavigate();
+  const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState<'design' | 'edit'>('design');
+  const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void loadSlideStyle().then((s) => {
+      setStyle(s);
+      setLoaded(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (loaded) void saveSlideStyle(style);
+  }, [style, loaded]);
+
+  const auto = useMemo(() => buildDeck(resolveItems(folder.items, byId), style, creditLine), [folder.items, byId, style]);
+  const deck = effectiveDeck(folder, auto);
+  const pendingRef = useRef<DeckSlide[] | null>(null);
+  // Once the store has caught up with our latest edit, drop the pending copy.
+  if (pendingRef.current && folder.deck === pendingRef.current) pendingRef.current = null;
+  const edited = !!folder.deck?.length;
+  const stale = edited && folder.deckSig !== itemsSignature(folder.items);
+  const idx = Math.min(i, Math.max(0, deck.length - 1));
+  const slide = deck[idx];
+  const tooFull = deck.map((d) => slideTooFull(d, style));
+  const fullCount = tooFull.filter(Boolean).length;
+
+  const up = <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => setStyle((s) => ({ ...s, [k]: v }));
+  const saveDeck = (next: DeckSlide[]) => void update(folder.id, { deck: next, deckSig: itemsSignature(folder.items) });
+  const reset = () => {
+    pendingRef.current = null;
+    void update(folder.id, { deck: undefined, deckSig: undefined });
+  };
+
+  useEffect(() => {
+    const first = deck.findIndex((d) => d.kind === 'lyrics');
+    if (first >= 0) setI(first);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- slide edit operations (always on a copy of the current deck) ----
+  // Keep the latest deck in a ref so rapid edits build on each other before the store re-renders.
+  const deckRef = useRef(deck);
+  deckRef.current = pendingRef.current ?? deck;
+  const edit = (fn: (d: DeckSlide[]) => DeckSlide[], select?: number) => {
+    const next = fn(deckRef.current.map((s) => ({ ...s, lines: [...s.lines] })));
+    pendingRef.current = next;
+    deckRef.current = next;
+    saveDeck(next);
+    if (select !== undefined) setI(select);
+  };
+  const fit = (s: DeckSlide): DeckSlide[] => {
+    const lines = s.lines.flatMap((l) => (l.includes('\n') ? [l] : breakLongLine(l, 42)));
+    return balancedChunks(lines, style.maxLines).map((chunk, k) => ({ ...s, lines: chunk, credit: k === 0 ? s.credit : undefined, fontScale: undefined }));
+  };
+  const ops = {
+    setLines: (k: number, text: string) => edit((d) => { d[k] = { ...d[k]!, lines: text.split('\n') }; return d; }),
+    setTitle: (k: number, patch: Partial<DeckSlide>) => edit((d) => { d[k] = { ...d[k]!, ...patch }; return d; }),
+    split: (k: number, at: number, current?: string[]) =>
+      edit((d) => {
+        const s = { ...d[k]!, lines: current ?? d[k]!.lines };
+        const cut = Math.max(1, Math.min(at, s.lines.length - 1));
+        d.splice(k, 1, { ...s, lines: s.lines.slice(0, cut) }, { ...s, lines: s.lines.slice(cut), credit: undefined });
+        return d;
+      }, k + 1),
+    merge: (k: number) =>
+      edit((d) => {
+        const a = d[k]!, b = d[k + 1];
+        if (!b) return d;
+        d.splice(k, 2, { ...a, lines: [...a.lines, ...b.lines] });
+        return d;
+      }, k),
+    add: (k: number) =>
+      edit((d) => {
+        const s = d[k]!;
+        d.splice(k + 1, 0, { kind: 'lyrics', lines: ['New lyrics'], itemIndex: s.itemIndex, label: 'Custom', sectionCode: '+' });
+        return d;
+      }, k + 1),
+    duplicate: (k: number) => edit((d) => { d.splice(k + 1, 0, { ...d[k]!, lines: [...d[k]!.lines] }); return d; }, k + 1),
+    remove: (k: number) => edit((d) => { d.splice(k, 1); return d; }, Math.max(0, k - 1)),
+    move: (k: number, dir: -1 | 1) =>
+      edit((d) => {
+        const j = k + dir;
+        if (j < 0 || j >= d.length) return d;
+        [d[k], d[j]] = [d[j]!, d[k]!];
+        return d;
+      }, k + dir),
+    scale: (k: number, delta: number) =>
+      edit((d) => {
+        const cur = d[k]!.fontScale ?? 1;
+        d[k] = { ...d[k]!, fontScale: Math.round(Math.min(1.6, Math.max(0.6, cur + delta)) * 10) / 10 };
+        return d;
+      }),
+    fit: (k: number) => edit((d) => { d.splice(k, 1, ...fit(d[k]!)); return d; }, k),
+    fitAll: () => edit((d) => d.flatMap((s) => (slideTooFull(s, style) ? fit(s) : [s]))),
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-bg flex flex-col">
+      <header className="h-14 px-3 flex items-center gap-2 border-b border-line/60 shrink-0">
+        <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={22} /></button>
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold truncate">Slides · {folder.name}</div>
+          <div className="text-xs text-muted">{deck.length} slides{edited ? ' · edited by hand' : ''}</div>
+        </div>
+        <button className="btn-soft h-10 hidden sm:inline-flex" onClick={() => nav(`/present/${folder.id}`)}><Presentation size={18} /> Present</button>
+        <button
+          className="btn-primary h-10"
+          disabled={busy || deck.length === 0}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const { exportPptx } = await import('../lib/ppt');
+              await exportPptx(deck, style, folder.name);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} <span className="hidden sm:inline">PowerPoint</span><span className="sm:hidden">.pptx</span>
+        </button>
+      </header>
+
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+        {/* Preview */}
+        <div className="shrink-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto p-3 lg:p-8 bg-raised/40 border-b lg:border-b-0 border-line/60">
+          <div className="max-w-3xl mx-auto">
+            <div className="relative">
+              <SlideView slide={slide} style={style} className="rounded-xl shadow-2xl" />
+              {tooFull[idx] && (
+                <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-lg bg-black/70 text-amber-300 text-xs font-semibold px-2 py-1">
+                  <AlertTriangle size={14} /> Too much text
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between mt-2 text-sm text-muted">
+              <button className="icon-btn" onClick={() => setI(Math.max(0, idx - 1))} aria-label="Previous slide"><ChevronLeft size={20} /></button>
+              <span>Slide {deck.length ? idx + 1 : 0} of {deck.length}{slide?.label ? ` · ${slide.label}` : ''}</span>
+              <button className="icon-btn" onClick={() => setI(Math.min(deck.length - 1, idx + 1))} aria-label="Next slide"><ChevronRight size={20} /></button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {deck.map((d, k) => (
+                <button key={k} onClick={() => setI(k)} className={`relative shrink-0 w-24 sm:w-28 rounded-md overflow-hidden ring-2 transition ${k === idx ? 'ring-accent' : 'ring-transparent opacity-80 hover:opacity-100'}`} aria-label={`Slide ${k + 1}`}>
+                  <SlideView slide={d} style={style} />
+                  {tooFull[k] && <span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-black/40" />}
+                  <span className="absolute bottom-0.5 left-1 text-[10px] font-semibold text-white/80 drop-shadow">{k + 1}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Panel */}
+        <aside className="flex-1 min-h-0 lg:flex-none lg:w-[420px] lg:border-l border-line/60 flex flex-col">
+          <div className="p-3 border-b border-line/60 flex items-center gap-2">
+            <Segmented
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'design', label: <span className="flex items-center gap-1.5"><Palette size={15} />Design</span> },
+                { value: 'edit', label: <span className="flex items-center gap-1.5"><Type size={15} />Edit text{fullCount ? <span className="h-5 min-w-5 px-1 rounded-full bg-amber-400 text-black text-[11px] grid place-items-center">{fullCount}</span> : null}</span> },
+              ]}
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+            {tab === 'design' ? (
+              <DesignPanel style={style} up={up} setStyle={setStyle} fileRef={fileRef} />
+            ) : (
+              <div className="space-y-3">
+                {stale && (
+                  <div className="card p-3 text-sm flex gap-2 border-amber-400/50">
+                    <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                    <div className="flex-1">The songs in this set changed after you edited the slides. <button className="underline font-semibold" onClick={reset}>Rebuild slides</button> to include the changes.</div>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <button className="btn-soft h-10 text-sm flex-1" disabled={!fullCount} onClick={ops.fitAll}><Wand2 size={16} /> Auto-fit {fullCount || ''} crowded</button>
+                  <button className="btn-soft h-10 text-sm" disabled={!edited} onClick={() => confirm('Discard your slide edits and rebuild automatically?') && reset()} title="Reset to automatic slides">
+                    <RotateCcw size={16} /> Reset
+                  </button>
+                </div>
+                <Tip id="slides-edit" title="Edit any slide">
+                  Change the words right in the box. To <b>cut a slide in two</b>, click where the new slide should start and tap ✂.
+                  Use <b>− +</b> to make one slide's text bigger or smaller. A <span className="text-amber-500 font-semibold">yellow dot</span> means too much text.
+                </Tip>
+                {deck.map((s, k) => (
+                  <SlideEditorCard key={k} index={k} slide={s} style={style} selected={k === idx} tooFull={tooFull[k]!} isLast={k === deck.length - 1}
+                    onSelect={() => setI(k)} ops={ops} />
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) up('background', { kind: 'image', dataUrl: await compressImage(f) });
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
+type Ops = {
+  setLines: (k: number, text: string) => void;
+  setTitle: (k: number, patch: Partial<DeckSlide>) => void;
+  split: (k: number, at: number, current?: string[]) => void;
+  merge: (k: number) => void;
+  add: (k: number) => void;
+  duplicate: (k: number) => void;
+  remove: (k: number) => void;
+  move: (k: number, dir: -1 | 1) => void;
+  scale: (k: number, d: number) => void;
+  fit: (k: number) => void;
+};
+
+function SlideEditorCard({ index, slide, style, selected, tooFull, isLast, onSelect, ops }: {
+  index: number; slide: DeckSlide; style: SlideStyle; selected: boolean; tooFull: boolean; isLast: boolean; onSelect: () => void; ops: Ops;
+}) {
+  const caretLine = useRef(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState(slide.lines.join('\n'));
+  useEffect(() => setText(slide.lines.join('\n')), [slide.lines]);
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selected]);
+  const hasChords = slide.lines.some((l) => l.includes('\n'));
+  const scale = slide.fontScale ?? 1;
+
+  return (
+    <div ref={ref} onClick={onSelect} className={`rounded-2xl border transition ${selected ? 'border-accent bg-accent/5 shadow-card' : 'border-line/60 bg-surface'}`}>
+      <div className="flex items-center gap-2 px-3 pt-2.5">
+        <span className={`h-6 min-w-6 px-1.5 rounded-md text-xs font-bold grid place-items-center ${selected ? 'bg-accent text-accent-ink' : 'bg-raised text-muted'}`}>{index + 1}</span>
+        <span className="text-sm font-semibold truncate flex-1">
+          {slide.kind === 'title' ? 'Title slide' : slide.kind === 'blank' ? 'Blank' : slide.kind === 'note' ? slide.title : slide.label ?? 'Lyrics'}
+        </span>
+        {tooFull && (
+          <button className="h-7 px-2 rounded-lg bg-amber-400/15 text-amber-400 text-xs font-semibold flex items-center gap-1" onClick={(e) => { e.stopPropagation(); ops.fit(index); }} title="Split into readable slides">
+            <Wand2 size={13} /> Auto-fit
+          </button>
+        )}
+      </div>
+
+      <div className="p-3 pt-2">
+        {slide.kind === 'title' ? (
+          <div className="space-y-2">
+            <input className="input h-10 text-sm" value={slide.title ?? ''} onChange={(e) => ops.setTitle(index, { title: e.target.value })} placeholder="Title" />
+            <input className="input h-10 text-sm" value={slide.subtitle ?? ''} onChange={(e) => ops.setTitle(index, { subtitle: e.target.value })} placeholder="Subtitle" />
+          </div>
+        ) : slide.kind === 'note' ? (
+          <div className="space-y-2">
+            <input className="input h-10 text-sm" value={slide.title ?? ''} onChange={(e) => ops.setTitle(index, { title: e.target.value })} placeholder="Heading" />
+            <textarea className="w-full rounded-xl bg-raised px-3 py-2 text-sm outline-none border border-transparent focus:border-accent/60 resize-none" rows={Math.max(2, slide.lines.length)}
+              value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== slide.lines.join('\n') && ops.setLines(index, text)} />
+          </div>
+        ) : slide.kind === 'blank' ? (
+          <p className="text-sm text-muted">A black slide between songs.</p>
+        ) : hasChords ? (
+          <p className="text-sm text-muted">This slide shows chords. Turn off “Include chords” in Design to edit its words.</p>
+        ) : (
+          <textarea
+            className="w-full rounded-xl bg-raised px-3 py-2 text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-none"
+            rows={Math.max(2, text.split('\n').length)}
+            value={text}
+            spellCheck={false}
+            onChange={(e) => setText(e.target.value)}
+            onSelect={(e) => {
+              // Cursor at the start of a line → that line begins the new slide; anywhere else → cut after it.
+              const t = e.currentTarget;
+              const before = t.value.slice(0, t.selectionStart);
+              const line = before.split('\n').length - 1;
+              caretLine.current = before.length === 0 || before.endsWith('\n') ? line : line + 1;
+            }}
+            onBlur={() => text !== slide.lines.join('\n') && ops.setLines(index, text.replace(/\n+$/, ''))}
+            aria-label={`Slide ${index + 1} text`}
+          />
+        )}
+
+        {/* Toolbar */}
+        <div className="flex items-center gap-0.5 mt-2 -mx-1 overflow-x-auto no-scrollbar" onClick={(e) => e.stopPropagation()}>
+          {slide.kind === 'lyrics' && !hasChords && (
+            <>
+              <Tool label="Split at cursor (cut to a new slide)" onClick={() => {
+                const lines = text.replace(/\n+$/, '').split('\n');
+                ops.split(index, caretLine.current || Math.ceil(lines.length / 2), lines);
+              }} disabled={text.split('\n').length < 2}><Scissors size={16} /></Tool>
+              <Tool label="Merge with next slide" onClick={() => ops.merge(index)} disabled={isLast}><Merge size={16} /></Tool>
+            </>
+          )}
+          <Tool label="Add a new slide after" onClick={() => ops.add(index)}><Plus size={16} /></Tool>
+          <Tool label="Duplicate" onClick={() => ops.duplicate(index)}><Copy size={16} /></Tool>
+          <Tool label="Move up" onClick={() => ops.move(index, -1)} disabled={index === 0}><ArrowUp size={16} /></Tool>
+          <Tool label="Move down" onClick={() => ops.move(index, 1)} disabled={isLast}><ArrowDown size={16} /></Tool>
+          <span className="w-px h-6 bg-line mx-1 shrink-0" />
+          <Tool label="Smaller text on this slide" onClick={() => ops.scale(index, -0.1)}><Minus size={14} /></Tool>
+          <span className="text-xs font-mono text-muted w-10 text-center shrink-0">{Math.round(scale * style.fontSize)}pt</span>
+          <Tool label="Bigger text on this slide" onClick={() => ops.scale(index, 0.1)}><Plus size={14} /></Tool>
+          <span className="flex-1" />
+          <Tool label="Delete slide" onClick={() => ops.remove(index)} danger><Trash2 size={16} /></Tool>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tool({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
+      className={`h-9 w-9 shrink-0 rounded-lg grid place-items-center transition disabled:opacity-30 ${danger ? 'text-muted hover:text-danger hover:bg-danger/10' : 'text-muted hover:text-ink hover:bg-raised'}`}>
+      {children}
+    </button>
+  );
+}
+
+function ChurchBackgrounds({ style, up }: { style: SlideStyle; up: <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => void }) {
+  const [list, setList] = useState<PublicBackground[]>([]);
+  useEffect(() => {
+    void fetchBackgrounds().then(setList);
+  }, []);
+  if (!list.length) return null;
+  return (
+    <div className="mt-3">
+      <div className="text-xs text-muted mb-1.5">Psalter gallery</div>
+      <div className="grid grid-cols-4 gap-2">
+        {list.map((b) => (
+          <button key={b.id} title={b.name} onClick={() => up('background', { kind: 'image', dataUrl: b.url })}
+            className={`aspect-video rounded-lg ring-2 bg-cover bg-center ${style.background.kind === 'image' && style.background.dataUrl === b.url ? 'ring-accent' : 'ring-line/60'}`}
+            style={{ backgroundImage: `url(${b.thumb_url ?? b.url})` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DesignPanel({ style, up, setStyle, fileRef }: {
+  style: SlideStyle;
+  up: <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => void;
+  setStyle: React.Dispatch<React.SetStateAction<SlideStyle>>;
+  fileRef: React.RefObject<HTMLInputElement>;
+}) {
+  return (
+    <>
+      <section>
+        <h3 className="section-title mb-2">Background</h3>
+        <div className="grid grid-cols-4 gap-2">
+          {BG_PRESETS.map((p) => (
+            <button
+              key={p.name}
+              title={p.name}
+              onClick={() => setStyle((s) => ({ ...s, background: p.bg, color: p.name === 'White' ? '#111111' : s.color === '#111111' ? '#FFFFFF' : s.color }))}
+              className={`aspect-video rounded-lg ring-2 ${JSON.stringify(style.background) === JSON.stringify(p.bg) ? 'ring-accent' : 'ring-line/60'}`}
+              style={{ background: cssBackground(p.bg) }}
+            />
+          ))}
+          <button onClick={() => fileRef.current?.click()} className={`aspect-video rounded-lg ring-2 grid place-items-center text-muted ${style.background.kind === 'image' ? 'ring-accent' : 'ring-line/60'}`} style={style.background.kind === 'image' ? { background: cssBackground(style.background) } : undefined} title="Upload your own image">
+            <Upload size={18} className={style.background.kind === 'image' ? 'text-white drop-shadow' : ''} />
+          </button>
+          <label className="aspect-video rounded-lg ring-2 ring-line/60 overflow-hidden cursor-pointer" title="Solid color">
+            <input type="color" className="w-[200%] h-[200%] -m-2 cursor-pointer" value={style.background.kind === 'color' ? style.background.color : '#203050'} onChange={(e) => up('background', { kind: 'color', color: e.target.value })} />
+          </label>
+        </div>
+        <ChurchBackgrounds style={style} up={up} />
+        {style.background.kind === 'image' && (
+          <label className="block mt-3 text-sm">
+            <span className="flex justify-between"><span>Darken image</span><span className="text-muted">{Math.round(style.dim * 100)}%</span></span>
+            <input type="range" min={0} max={0.8} step={0.05} value={style.dim} onChange={(e) => up('dim', Number(e.target.value))} className="w-full accent-[rgb(var(--accent))]" />
+          </label>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="section-title">Text</h3>
+        <div className="grid grid-cols-4 gap-2">
+          {(['Inter', 'Montserrat', 'Lora', 'Arial'] as const).map((f) => (
+            <button key={f} onClick={() => up('font', f)} className={`h-14 rounded-xl border-2 transition ${style.font === f ? 'border-accent bg-accent/10' : 'border-line/60 hover:border-line'}`}
+              style={{ fontFamily: f === 'Lora' ? 'Lora, serif' : f === 'Arial' ? 'Arial' : f }}>
+              <div className="text-lg font-bold leading-none">Aa</div>
+              <div className="text-[10px] text-muted mt-1 font-sans">{f}</div>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <label className="flex-1 block text-sm">
+            <span className="flex justify-between"><span>Size</span><span className="text-muted">{style.fontSize}pt</span></span>
+            <input type="range" min={24} max={72} value={style.fontSize} onChange={(e) => up('fontSize', Number(e.target.value))} className="w-full accent-[rgb(var(--accent))]" />
+          </label>
+          <label className="h-11 w-11 rounded-xl overflow-hidden ring-1 ring-line cursor-pointer shrink-0" title="Text color">
+            <input type="color" className="w-[200%] h-[200%] -m-2 cursor-pointer" value={style.color} onChange={(e) => up('color', e.target.value)} />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Segmented size="sm" value={style.align} onChange={(v) => up('align', v)} options={[{ value: 'center', label: 'Center' }, { value: 'left', label: 'Left' }]} />
+          <Segmented size="sm" value={style.valign} onChange={(v) => up('valign', v)} options={[{ value: 'middle', label: 'Middle' }, { value: 'bottom', label: 'Lower third' }]} />
+        </div>
+        <div className="flex items-center justify-between text-sm"><span>Lines per slide</span>
+          <Segmented size="sm" value={String(style.maxLines)} onChange={(v) => up('maxLines', Number(v))} options={['2', '3', '4', '6'].map((n) => ({ value: n, label: n }))} />
+        </div>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="section-title mb-1">Options</h3>
+        {([
+          ['bold', 'Bold text'],
+          ['shadow', 'Text shadow (readability)'],
+          ['uppercase', 'ALL CAPS'],
+          ['titleSlides', 'Title slide for each song'],
+          ['blankBetween', 'Blank slide between songs'],
+          ['includeChords', 'Include chords (for band screens)'],
+          ['credits', 'Songwriter & copyright credit'],
+        ] as const).map(([k, label]) => (
+          <div key={k} className="flex items-center justify-between py-2">
+            <span className="text-sm">{label}</span>
+            <Toggle label={label} checked={style[k]} onChange={(v) => up(k, v)} />
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
