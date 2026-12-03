@@ -64,7 +64,7 @@ export function SetsPage() {
       <div className="px-4 md:px-8 space-y-6">
         <Tip id="lineups-what" title="What is a lineup?">
           The songs for one service, in order, usually <b>3 praise songs</b> to lift up and <b>1 worship song</b> to go deeper.
-          From a lineup you can <b>Present</b>, open the <b>Guide</b> for musicians, make <b>Slides</b> or <b>Go Live</b>.
+          From a lineup you can <b>Present</b>, open the <b>Guide</b> for musicians, make <b>Slides</b> or <b>Lead</b> the team.
         </Tip>
         {loaded && sets.length === 0 ? (
           <EmptyState

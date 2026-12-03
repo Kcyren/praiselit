@@ -40,9 +40,9 @@ function LiveHome() {
 
   return (
     <div className="max-w-3xl mx-auto pb-10">
-      <PageHeader title="Live" subtitle="One leader moves the song; every phone, tablet and screen follows." />
+      <PageHeader title="Lead" subtitle="One leader moves the song; every phone, tablet and screen follows." />
       <div className="px-4 md:px-8 space-y-6">
-        <Tip id="live-how" title="How Live works">
+        <Tip id="live-how" title="How Lead works">
           The <b>leader</b> starts a session from a lineup and gets a 4-digit code. Everyone else taps <b>Join</b>, enters the code, and picks
           <b> Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage</b> or <b>Screen</b>. When the leader moves to the chorus, every screen follows.
         </Tip>
@@ -70,7 +70,7 @@ function LiveHome() {
                     <div className="font-semibold truncate">{s.name}</div>
                     <div className="text-sm text-muted">{s.items.filter((i) => i.kind === 'song').length} songs</div>
                   </div>
-                  <span className="btn-primary h-9 px-3 text-sm">Go Live</span>
+                  <span className="btn-primary h-9 px-3 text-sm">Lead</span>
                 </button>
               ))}
             </div>
@@ -82,7 +82,7 @@ function LiveHome() {
           <p>
             {canGoOnline()
               ? 'Devices connect over the internet. Each person just needs the code.'
-              : 'You are offline. Live sync works between windows on this device (e.g. a projector window). For Wi-Fi sync without internet, use the Psalter mobile app as leader.'}
+              : 'You are offline. Leading works between windows on this device (e.g. a projector window). For Wi-Fi sync without internet, use the Psalter mobile app as leader.'}
           </p>
         </div>
       </div>

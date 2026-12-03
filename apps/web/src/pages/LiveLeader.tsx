@@ -111,10 +111,10 @@ export function LiveLeader({ setId }: { setId: string }) {
       {/* Header */}
       <header className="sticky top-0 z-30 glass border-b border-line/60">
         <div className="max-w-6xl mx-auto px-3 h-16 flex items-center gap-2">
-          <button className="icon-btn" onClick={() => nav(`/lineups/${folder.id}`)} aria-label="End live session" title="End live session"><X size={22} /></button>
+          <button className="icon-btn" onClick={() => nav(`/lineups/${folder.id}`)} aria-label="Stop leading" title="Stop leading"><X size={22} /></button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="pill bg-red-500 text-white gap-1"><span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> LIVE</span>
+              <span className="pill bg-red-500 text-white gap-1"><span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> LEADING</span>
               <span className="font-semibold truncate">{folder.name}</span>
             </div>
             <div className="text-xs text-muted flex items-center gap-1.5 mt-0.5">
@@ -133,7 +133,7 @@ export function LiveLeader({ setId }: { setId: string }) {
       <div className="max-w-6xl mx-auto px-4 pt-4 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6">
         {/* ---------------- Left: what you control ---------------- */}
         <main className="space-y-5 min-w-0">
-          <Tip id="live-leader-how" title="How to lead Live">
+          <Tip id="live-leader-how" title="How to lead">
             1) Tap <b>Invite</b> and let people scan the code. 2) Tap a <b>part</b> of the song (Verse, Chorus…): every screen shows it.
             3) Use <b>Next part</b> at the bottom, or a clicker/foot pedal. The preview on the right shows exactly what people see.
           </Tip>
@@ -375,7 +375,7 @@ function InviteSheet({ code, ctlKey, onClose }: { code: string; ctlKey: string; 
           {tab === 'join' ? (
             <>
               <div className="font-mono text-5xl font-bold tracking-[0.3em] mt-3">{code}</div>
-              <p className="text-sm text-muted mt-2">Scan the QR, or open Psalter → <b>Live</b> → enter the code. Each person then picks Musician, Congregation, Stage or Screen.</p>
+              <p className="text-sm text-muted mt-2">Scan the QR, or open Psalter → <b>Lead</b> → <b>Join</b> → enter the code. Each person then picks Musician, Congregation, Stage or Screen.</p>
             </>
           ) : (
             <div className="mt-3 rounded-xl bg-praise/10 text-sm p-3 text-left flex gap-2">

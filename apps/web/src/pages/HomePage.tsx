@@ -57,13 +57,13 @@ export function HomePage() {
       )}
 
       <Tip id="home-start" title="New here? Start in 3 steps">
-        1) Search a song in <b>Library</b>. 2) Build Sunday's songs in <b>Lineups</b>. 3) Tap <b>Present</b> or <b>Go Live</b>.
+        1) Search a song in <b>Library</b>. 2) Build Sunday's songs in <b>Lineups</b>. 3) Tap <b>Present</b> or <b>Lead</b>.
         Need more? Open <a href="/help" className="underline font-semibold">Help & Guide</a>.
       </Tip>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <QuickAction to="/lineups" icon={<ListMusic size={22} />} label="Lineups" sub="Plan Sunday" />
-        <QuickAction to="/live" icon={<Radio size={22} />} label="Go Live" sub="Sync the team" />
+        <QuickAction to="/live" icon={<Radio size={22} />} label="Lead" sub="Everyone follows you" />
         <QuickAction to="/studio" icon={<AudioWaveform size={22} />} label="Studio" sub="Tuner, metronome, pads" />
         <QuickAction to="/library?f=favorites" icon={<Heart size={22} />} label="Favorites" sub={`${favorites.size} saved`} />
       </div>

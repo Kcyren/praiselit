@@ -170,7 +170,7 @@ export function SetPage() {
             <ActionBtn icon={<Presentation size={20} />} label="Present" onClick={() => nav(`/present/${folder.id}`)} primary />
             <ActionBtn icon={<BookOpen size={20} />} label="Guide" onClick={() => nav(`/guide/${folder.id}`)} />
             <ActionBtn icon={<Download size={20} />} label="Slides" onClick={() => setDesigner(true)} />
-            <ActionBtn icon={<Radio size={20} />} label="Go Live" onClick={() => nav(`/live?set=${folder.id}`)} />
+            <ActionBtn icon={<Radio size={20} />} label="Lead" onClick={() => nav(`/live?set=${folder.id}`)} />
           </div>
         </div>
       )}

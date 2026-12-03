@@ -15,8 +15,8 @@ const ROLES: { value: Role; icon: React.ReactNode; title: string; desc: string; 
 const FEATURES = [
   { icon: <Search size={20} />, title: 'Library', body: 'Search any song by title or by a line of the lyrics.' },
   { icon: <ListMusic size={20} />, title: 'Lineups', body: 'Plan 3 praises + 1 worship, then make slides in one tap.' },
-  { icon: <Radio size={20} />, title: 'Live', body: 'The leader moves the song and every phone follows.' },
-  { icon: <AudioWaveform size={20} />, title: 'Studio', body: 'Live tuner, metronome, worship pads and pitch pipe.' },
+  { icon: <Radio size={20} />, title: 'Lead', body: 'The leader moves the song and every phone follows.' },
+  { icon: <AudioWaveform size={20} />, title: 'Studio', body: 'Auto tuner, metronome, worship pads and pitch pipe.' },
 ];
 
 /** First-run welcome: 3 short steps. Sets sensible defaults for the person's role. */

@@ -436,12 +436,12 @@ const THEMES: { name: string; style: Partial<SlideStyle> }[] = [
   { name: 'Elegant Paper', style: { background: { kind: 'design', id: 'paper' }, font: 'Lora', color: '#2A2118', bold: false, shadow: false, uppercase: false, align: 'center', valign: 'middle' } },
   { name: 'Youth Night', style: { background: { kind: 'design', id: 'rose' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle' } },
   { name: 'Livestream', style: { background: { kind: 'design', id: 'charcoal' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'bottom', maxLines: 2 } },
-  { name: 'Golden Stage · Live', style: { background: { kind: 'design', id: 'golden-stage' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle', dim: 0.15 } },
-  { name: 'Fire & Embers · Live', style: { background: { kind: 'design', id: 'embers' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
-  { name: 'Gold Rain · Live', style: { background: { kind: 'design', id: 'gold-rain' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
-  { name: 'Heaven Rays · Live', style: { background: { kind: 'design', id: 'heaven-rays' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
-  { name: 'Twinkling Night · Live', style: { background: { kind: 'design', id: 'twinkle-night' }, font: 'Lora', color: '#FFFFFF', bold: false, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
-  { name: 'Amber Cross · Live', style: { background: { kind: 'design', id: 'amber-bokeh-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Golden Stage · Moving', style: { background: { kind: 'design', id: 'golden-stage' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: true, align: 'center', valign: 'middle', dim: 0.15 } },
+  { name: 'Fire & Embers · Moving', style: { background: { kind: 'design', id: 'embers' }, font: 'Montserrat', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Gold Rain · Moving', style: { background: { kind: 'design', id: 'gold-rain' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Heaven Rays · Moving', style: { background: { kind: 'design', id: 'heaven-rays' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
+  { name: 'Twinkling Night · Moving', style: { background: { kind: 'design', id: 'twinkle-night' }, font: 'Lora', color: '#FFFFFF', bold: false, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
+  { name: 'Amber Cross · Moving', style: { background: { kind: 'design', id: 'amber-bokeh-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
   { name: 'Blue Bokeh Cross', style: { background: { kind: 'design', id: 'blue-bokeh-cross' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'middle', dim: 0.1 } },
   { name: 'Three Crosses', style: { background: { kind: 'design', id: 'parchment-crosses' }, font: 'Lora', color: '#3A1F0A', bold: true, shadow: false, uppercase: false, align: 'center', valign: 'middle', dim: 0 } },
   { name: 'Light on Stone', style: { background: { kind: 'design', id: 'stone-cross' }, font: 'Lora', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'left', valign: 'middle', dim: 0 } },
@@ -567,8 +567,8 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
         <h3 className="section-title mb-2 flex items-center gap-1.5">
           Artistic backgrounds
           <InfoDot label="About live backgrounds">
-            Designs marked <b className="text-red-500">LIVE</b> gently move (falling gold, rising embers, light rays) when you present
-            or go live. PowerPoint downloads get a still picture of them.
+            Designs marked <b className="text-red-500">MOVING</b> gently move (falling gold, rising embers, light rays) when you present
+            or lead. PowerPoint downloads get a still picture of them.
           </InfoDot>
         </h3>
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2">
@@ -578,7 +578,7 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
               <button key={d.id} title={d.name} onClick={() => setStyle((s) => ({ ...s, background: { kind: 'design', id: d.id }, color: d.text, shadow: d.text === '#FFFFFF' }))}
                 className={designCls(on)} style={{ background: `center / cover url(${renderDesign(d.id, 320)})` }}>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-[10px] font-semibold text-white px-1.5 pt-3 pb-1 text-left">{d.name}</span>
-                {d.live && <span className="absolute top-1 left-1 rounded px-1 py-px text-[9px] font-bold bg-red-500 text-white tracking-wide">LIVE</span>}
+                {d.live && <span className="absolute top-1 left-1 rounded px-1 py-px text-[9px] font-bold bg-red-500 text-white tracking-wide">MOVING</span>}
               </button>
             );
           })}

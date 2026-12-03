@@ -32,7 +32,7 @@ export function AboutPage() {
           <Feature icon={<WifiOff size={20} />} title="Works offline" body="Install it to your home screen. It works in rural churches, camps and anywhere without signal." />
           <Feature icon={<ListMusic size={20} />} title="Lineups" body="Plan 3 praises and 1 worship (or any order), drag to arrange, and share with the team." />
           <Feature icon={<Presentation size={20} />} title="Slides in one tap" body="Turn a lineup into a presentation with your own backgrounds." />
-          <Feature icon={<Radio size={20} />} title="Live sync" body="One leader moves the song and every musician's screen follows." />
+          <Feature icon={<Radio size={20} />} title="Lead together" body="One leader moves the song and every musician's screen follows." />
           <Feature icon={<Guitar size={20} />} title="Musician tools" body="Transpose, capo help, chord diagrams, tuner, metronome and auto-scroll." />
         </div>
 

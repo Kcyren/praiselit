@@ -109,7 +109,7 @@ export function TermsPage() {
             <li>Psalter has <strong>no user accounts</strong> and does not collect your name, email or location.</li>
             <li>Your songs, set lists, favorites, history and settings are stored on your device only.</li>
             <li>When online, the app downloads the official song library. Song requests you choose to send are stored for review.</li>
-            <li>Live sessions pass only the current slide or section between connected devices and are not stored.</li>
+            <li>Lead sessions pass only the current slide or section between connected devices and are not stored.</li>
           </ul>
 
           <p className="pt-6 text-muted">

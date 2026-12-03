@@ -337,7 +337,7 @@ function MicLevel({ state, level, onToggle }: { state: MicState; level: number; 
           <span key={i} className={`w-[3px] rounded-full transition-all duration-100 ${on && level > th ? 'bg-ok' : 'bg-line'}`} style={{ height: `${40 + i * 20}%` }} />
         ))}
       </span>
-      <span className="hidden sm:inline">{on ? 'Live' : state === 'starting' ? '…' : 'Off'}</span>
+      <span className="hidden sm:inline">{on ? 'Listening' : state === 'starting' ? '…' : 'Off'}</span>
     </button>
   );
 }

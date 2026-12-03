@@ -81,13 +81,13 @@ const TOPICS: Topic[] = [
   {
     id: 'live',
     icon: <Radio size={20} />,
-    title: 'Go Live: everyone follows one leader',
+    title: 'Lead: everyone follows one leader',
     summary: 'The leader moves the song; every phone and screen follows.',
     keywords: 'live sync leader follow musicians audience stage monitor code qr cue chorus timer',
-    link: { to: '/live', label: 'Open Live' },
+    link: { to: '/live', label: 'Open Lead' },
     steps: [
-      <>Leader: open a lineup and tap <b>Go Live</b>. A <b>4-digit code</b> and QR code appear.</>,
-      <>Everyone else: <b>Live → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
+      <>Leader: open a lineup and tap <b>Lead</b>. A <b>4-digit code</b> and QR code appear.</>,
+      <>Everyone else: <b>Lead → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
       <>The leader taps a section (Verse, Chorus…) and every screen jumps there.</>,
       <><b>Repeat chorus</b> flashes “↺ CHORUS” on every screen. <b>Wrap up</b> (yellow) and <b>Transition</b> (red) are silent cues for the band.</>,
       <>Musicians can tap <b>Following leader</b> to scroll on their own, and tap again to follow.</>,
@@ -148,7 +148,7 @@ const TOPICS: Topic[] = [
     keywords: 'offline privacy account data backup storage',
     steps: [
       <>There is <b>no login</b>. Your songs, lineups, favorites and settings live on this device.</>,
-      <>Everything except Live (online), song requests and YouTube works without internet.</>,
+      <>Everything except Lead (online), song requests and YouTube works without internet.</>,
       <>Use sharing (QR or file) to copy your lineups to another phone.</>,
     ],
   },

@@ -11,7 +11,7 @@ const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/library', label: 'Library', icon: Library },
   { to: '/lineups', label: 'Lineups', icon: ListMusic },
-  { to: '/live', label: 'Live', icon: Radio },
+  { to: '/live', label: 'Lead', icon: Radio },
   { to: '/studio', label: 'Studio', icon: AudioWaveform },
 ];
 
