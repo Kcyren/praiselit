@@ -3,6 +3,16 @@
 // Output: supabase/seed-openhymnal-<n>.sql (chunks) + scripts/.out/openhymnal.json (for review)
 // Only tunes whose header says "copyright: public domain" are kept. Lyrics only (no chords).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { chordWindowFor, chordTimeline, parseKeyField, parseVoiceLine } from './abc-harmony.mjs';
+import { fillChordsFromFirst, parseChordPro, serializeChordPro } from '../packages/core/src/chordpro';
+
+let chordsMade = 0;
+const keyAccidentals = (sig) => {
+  const acc = {};
+  if (sig > 0) ['F', 'C', 'G', 'D', 'A', 'E', 'B'].slice(0, sig).forEach((l) => (acc[l] = 1));
+  if (sig < 0) ['B', 'E', 'A', 'D', 'G', 'C', 'F'].slice(0, -sig).forEach((l) => (acc[l] = -1));
+  return acc;
+};
 
 const src = process.argv[2];
 if (!src) throw new Error('Pass the path to OpenHymnal*.abc');
@@ -15,17 +25,42 @@ const EXISTING = ['amazing grace', 'holy holy holy', 'it is well with my soul', 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 const slug = (s) => norm(s).replace(/ /g, '-');
 
-function joinSyllables(line) {
+/**
+ * Turn an ABC lyric line into text. When the melody notes are given, every syllable is matched to its note
+ * (one note per syllable; "*" and "_" hold a note) and chord changes are written in front of their syllable.
+ */
+function joinSyllables(line, notes = null, chordOf = null, chordAt = null) {
   let out = '';
-  const tokens = line.replace(/~/g, ' ~ ').split(/\s+/).filter(Boolean);
+  let ni = 0;
+  let pending = null;
+  let first = true;
+  let lastChord = null;
+  // "Op-en" is two syllables on two notes; "1.~Op-" is one note (~ joins words on a single note).
+  const tokens = line.replace(/\\-/g, '\u0000').replace(/-(?=\S)/g, '- ').split(/\s+/).filter(Boolean);
   for (let i = 0; i < tokens.length; i++) {
     let t = tokens[i];
-    if (t === '~') { out += ' '; continue; }
-    // '*' (held note), '_' (extender) and '|' (bar) carry no text: keep any pending syllable join.
-    if (t === '*' || t === '_' || t === '|') continue;
-    t = t.replace(/\\-/g, '\u0000').replace(/[*_]+$/, '').replace(/^[*_]+/, '');
+    if (t === '|') continue;
+    const note = notes ? notes[ni++] : null;
+    const ch = note && chordOf ? chordOf.get(note) : undefined;
+    // '*' (held note) and '_' (extender) carry no text: keep any pending syllable join, and carry the chord forward.
+    if (t === '*' || t === '_') {
+      if (ch) pending = ch;
+      continue;
+    }
+    t = t.replace(/[*_]+$/, '').replace(/^[*_]+/, '');
     const cont = t.endsWith('-');
-    t = t.replace(/-/g, '').replace(/_/g, '').replace(/\u0000/g, '-');
+    t = t.replace(/-/g, '').replace(/_/g, '').replace(/\u0000/g, '-').replace(/~/g, ' ');
+    let c = ch ?? pending;
+    pending = null;
+    if (c && c === lastChord) c = undefined; // never repeat the chord that is already playing
+    if (c) lastChord = c;
+    // Every line starts with a chord, even if the harmony hasn't changed since the previous line.
+    if (!c && first && note && chordAt) c = chordAt(note.t);
+    first = false;
+    if (c) {
+      const m = /^(\d+\.\s*)(.*)$/.exec(t);
+      t = m ? `${m[1]}[${c}]${m[2]}` : `[${c}]${t}`;
+    }
     out += t + (cont ? '' : ' ');
   }
   // A word split across two music lines ("fall-" … "ing"): mark it so the lines are joined without a space.
@@ -77,6 +112,24 @@ function reflow(lines) {
   return out;
 }
 
+/** Remove chords that repeat the one already playing (except at the start of a line) and leftovers right before a change. */
+function tidyChords(lines) {
+  let playing = null;
+  return lines.map((line) => {
+    // "[A][D]Awake" or "[A]A[D]wake": a carried-over chord directly before a change adds nothing.
+    let l = line.replace(/^\[([^\]]+)\](.{0,2}?)\[([^\]]+)\]/, (_m, _a, mid, b) => `${mid}[${b}]`);
+    let first = true;
+    l = l.replace(/\[([^\]]+)\]/g, (m, c, offset) => {
+      const atStart = first && offset === 0;
+      first = false;
+      if (c === playing && !atStart) return '';
+      playing = c;
+      return m;
+    });
+    return l;
+  });
+}
+
 function parseKey(k) {
   const m = /^([A-G][b#]?)\s*(m|min|minor|aeo|dor)?/i.exec(k.trim());
   if (!m) return 'C';
@@ -121,15 +174,56 @@ for (const raw of tunes) {
   const q = /Q:\s*\d+\/\d+\s*=\s*(\d+)/.exec(raw);
   const tempo = q ? Number(q[1]) : undefined;
 
-  // Lyric blocks: consecutive w: lines (one per verse) under each phrase of the melody.
-  const blocks = [];
+  // Read the four voices (soprano, alto, tenor, bass) with exact note times, and the lyric blocks:
+  // consecutive w: lines (one per verse) under each phrase of the melody.
+  const keyInfo = parseKeyField(field('K')[0] ?? 'C');
+  const unit = (() => { const l = (field('L')[0] ?? '1/4').replace(/\s/g, ''); const [a, b] = l.split('/').map(Number); return a / (b || 1); })();
+  const voices = {};
+  const states = {};
+  const rawBlocks = [];
+  let melodyLine = null;
   let cur = null;
   for (const l of lines) {
+    const vm = /^\[V: ?(S\dV\d|S\d)\]\s*(.*)$/.exec(l);
+    if (vm) {
+      const v = vm[1];
+      states[v] ??= { t: 0, L: unit, acc: keyAccidentals(keyInfo.sig), tiePending: false, lastMidi: -1 };
+      const notes = parseVoiceLine(vm[2], states[v]);
+      (voices[v] ??= []).push(...notes);
+      if (v === 'S1V1' || v === 'S1') melodyLine = notes.filter((n) => !n.rest && !n.tieCont);
+      cur = null;
+      continue;
+    }
     if (l.startsWith('w:')) {
-      if (!cur) { cur = []; blocks.push(cur); }
-      cur.push(joinSyllables(l.slice(2)));
+      if (!cur) { cur = []; rawBlocks.push(cur); }
+      cur.push({ raw: l.slice(2), notes: melodyLine });
     } else if (cur && !l.startsWith('%')) cur = null;
   }
+
+  // Chords from the four-part harmony (only when all four voices are written out).
+  let chordOf = null;
+  let chordAt = null;
+  const satb = ['S1V1', 'S1V2', 'S2V1', 'S2V2'].map((v) => voices[v]);
+  if (satb.every((v) => v && v.length)) {
+    const beat = chordWindowFor(meter);
+    const timeline = chordTimeline(satb, keyInfo, beat);
+    const melody = satb[0].filter((n) => !n.rest && !n.tieCont);
+    chordOf = new Map();
+    for (const { t: tc, chord } of timeline) {
+      const onBeat = melody.find((n) => n.t >= tc - 1e-9 && n.t < tc + beat - 1e-9);
+      const sounding = melody.find((n) => n.t <= tc + 1e-9 && n.t + n.d > tc + 1e-9);
+      const target = onBeat ?? sounding;
+      if (target && !chordOf.has(target)) chordOf.set(target, chord);
+      else if (onBeat) chordOf.set(onBeat, chord);
+    }
+    chordAt = (t) => {
+      let c = null;
+      for (const e of timeline) if (e.t <= t + 1e-9) c = e.chord; else break;
+      return c;
+    };
+    chordsMade++;
+  }
+  const blocks = rawBlocks.map((b) => b.map((x) => joinSyllables(x.raw, chordOf ? x.notes : null, chordOf, chordAt)));
   const maxV = Math.max(0, ...blocks.map((b) => b.length));
   if (maxV === 0) { skipped.push(`${title} (no lyrics)`); continue; }
 
@@ -149,19 +243,22 @@ for (const raw of tunes) {
     if (t) extra.push(stripNum(joinSyllables(t)));
   }
   if (extra.length) extraVerses.push(extra);
-  const allVerses = [...verses.filter((v) => v.length), ...extraVerses.filter((v) => v.length)].map(reflow);
+  const allVerses = [...verses.filter((v) => v.length), ...extraVerses.filter((v) => v.length)].map((v) => tidyChords(reflow(v)));
   if (!allVerses.length) { skipped.push(`${title} (no lyrics)`); continue; }
 
-  const body = [];
+  let body = [];
   allVerses.forEach((v, i) => { body.push(`{verse ${i + 1}}`, ...v, ''); });
   // A refrain that repeats the same text every verse is written once as the chorus.
-  const uniqueRefrain = [...new Set(refrain.map((r) => r.replace(//g, '')))];
+  const uniqueRefrain = tidyChords([...new Set(refrain.map((r) => r.replace(//g, '')))]);
   if (uniqueRefrain.length) body.push('{chorus}', ...uniqueRefrain, '');
   const arrangement = uniqueRefrain.length ? allVerses.map((_, i) => `V${i + 1}, C`).join(', ') : undefined;
+  // Extra verses printed below the music have no notes: give them verse 1's chords, word by word.
+  if (chordOf) body = serializeChordPro(fillChordsFromFirst(parseChordPro(body.join('\n'))), { includeMeta: false }).split('\n');
 
-  const allText = [title, ...allVerses.flat(), ...uniqueRefrain].join(' ');
+  const noChords = (s) => s.replace(/\[[^\]]*\]/g, '');
+  const allText = noChords([title, ...allVerses.flat(), ...uniqueRefrain].join(' '));
   const hits = (t) => (t.match(PRAISE) ?? []).length;
-  const praiseScore = hits(title) * 3 + hits(allVerses[0].join(' ')) + hits(allText) / 3;
+  const praiseScore = hits(title) * 3 + hits(noChords(allVerses[0].join(' '))) + hits(allText) / 3;
   const themes = THEMES.filter(([, re]) => re.test(allText)).map(([t]) => t).slice(0, 4);
   // "verses 1-3, Tobias Clausnitzer, 1663." / "Henry F. Lyte, 1847" / "Anonymous circa 1597."
   const w2 = words
@@ -183,7 +280,7 @@ for (const raw of tunes) {
     year,
     themes,
     copyright: 'Public Domain',
-    rights_note: `Words: ${words || 'unknown'} | Music: ${music || 'unknown'} | ${copyright} | Source: The Open Hymnal Project (openhymnal.org)`,
+    rights_note: `Words: ${words || 'unknown'} | Music: ${music || 'unknown'} | ${copyright} | Source: The Open Hymnal Project (openhymnal.org)${chordOf ? ' | Chords: worked out from the hymn\'s four-part harmony; please check before performing' : ''}`,
     arrangement,
     body: body.join('\n').trim() + '\n',
   });
@@ -211,7 +308,7 @@ for (let i = 0; i < songs.length; i += CHUNK) {
   for (const s of part) {
     out.push(`insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values (${[
       s.id, s.title, artistSlug(s.artist), s.type, s.key, s.tempo, s.time_sig, s.themes, s.copyright, s.year, s.arrangement, s.body, 'published', 'public_domain', s.rights_note, 'Open Hymnal import',
-    ].map(q).join(', ')}, now()) on conflict (id) do nothing;`);
+    ].map(q).join(', ')}, now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;`);
   }
   out.push(`insert into public.song_packs (id, name, description, sort) values ('open-hymnal', 'Open Hymnal Classics', 'Public-domain hymns from The Open Hymnal Project', 1) on conflict (id) do nothing;`);
   part.forEach((s, k) => out.push(`insert into public.song_pack_items (pack_id, song_id, sort) values ('open-hymnal', ${q(s.id)}, ${i + k}) on conflict do nothing;`));
@@ -220,5 +317,6 @@ for (let i = 0; i < songs.length; i += CHUNK) {
   writeFileSync(name, out.join('\n') + '\n');
   files.push(name);
 }
+console.log(`With chords from harmony: ${chordsMade}`);
 console.log(`Imported ${songs.length} songs, skipped ${skipped.length}. Praise: ${songs.filter((s) => s.type === 'praise').length}, Worship: ${songs.filter((s) => s.type === 'worship').length}`);
 console.log('Files:', files.join(', '));

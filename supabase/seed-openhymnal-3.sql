@@ -80,1701 +80,2011 @@ insert into public.artists (id, name) values ('civilla-durfee-martin', 'Civilla 
 insert into public.artists (id, name) values ('thomas-o-chisholm', 'Thomas O. Chisholm') on conflict (id) do nothing;
 insert into public.artists (id, name) values ('john-rippon', 'John Rippon') on conflict (id) do nothing;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('blind-bartimaeus', 'Blind Bartimaeus', 'henry-wadsworth-longfellow', 'worship', 'F', 100, '3/4', array[]::text[], 'Public Domain', 1842, null, '{verse 1}
-Blind Bartimaeus at the gates
-Of Jericho in darkness waits:
-He hears the crowd; he hears a breath say "It is
-Christ of Nazareth!" And calls in tones of agony,
-"O Jesus, Jesus pity me!"
+[F]Blind Bartimae[C]us at [D7]the gates
+[F]Of Jericho in darkness waits:
+[Bb]He hears the crowd;
+he hears [F]a breath [Bb]say "It is Christ of
+Naz[F]areth!" And calls in tones [C]of a[D7]gony,
+[F]"O Jesus, Jesus pity me!"
 
 {verse 2}
-The thronging multitudes increase "Blind Bartimaeus,
-hold thy peace!" But still,
-above the noisy crowd,
-The blind man''s cry is shrill and loud:
-Until they say, "He calleth thee; Courage!
-arise! He calleth thee!"
+[F]The thronging mul[C]titudes
+[D7]increase [F]"Blind Bartimaeus,
+[F]hold thy peace!" [Bb]But still,
+above the nois[F]y crowd,
+[Bb]The blind man''s cry is shrill [F]and loud:
+Until they say, [C]"He call[D7]eth thee;
+[F]Courage! arise! He calleth thee!"
 
 {verse 3}
-Then saith the Christ,
-as silent stands The crowd,
-"What wilt thou at My hands?" And he replies,
-"O give me light! Rabbi,
-restore the blind man''s sight." And Jesus answers,
-"Go thy way, Thy faith,
+[F]Then saith the Christ,
+[C]as si[D7]lent stands [F]The crowd,
+"What wilt thou at My hands?" [Bb]And he replies,
+"O give [F]me light! [Bb]Rabbi,
+restore the blind [F]man''s
+sight." And Jesus an[C]swers,
+"Go [D7]thy way, [F]Thy faith,
 thy faith hath savèd thee."
 
 {verse 4}
-Ye that hath eyes and cannot see,
-In darkness and in misery,
-Recall those mighty voices three- "O Jesus,
-Jesus pity me!" "Courage! arise!
-He calleth thee!" "Thy faith,
+[F]Ye that hath eyes [C]and can[D7]not see,
+[F]In darkness and in misery,
+[Bb]Recall those mighty
+voi[F]ces three- [Bb]"O Jesus,
+Jesus pi[F]ty me!" "Courage! arise!
+[C]He call[D7]eth thee!" [F]"Thy faith,
 thy faith hath savèd thee."
-', 'published', 'public_domain', 'Words: Henry Wadsworth Longfellow, alt, 1842. | Music: ''Fillmore'' Jeremiah Ingalls (1764-1828).  Setting: "The Methodist Hymnal", 1905. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+', 'published', 'public_domain', 'Words: Henry Wadsworth Longfellow, alt, 1842. | Music: ''Fillmore'' Jeremiah Ingalls (1764-1828).  Setting: "The Methodist Hymnal", 1905. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('come-ye-disconsolate', 'Come, Ye Disconsolate', 'thomas-moore', 'worship', 'C', 120, '4/4', array['Communion', 'Holy Spirit']::text[], 'Public Domain', 1816, null, '{verse 1}
-Come, ye disconsolate, wher''er ye languish;
-Come to the mercy seat, fervently kneel.
-Here bring your wounded hearts,
-here tell your anguish;
-Earth has no sorrow that Heav''n cannot heal.
+[C]Come, ye dis[F]conso[C]late,
+[F]wher''er ye [C]languish;
+[C]Come to the [F]mercy seat,
+[G]fer[D7]vently [G]kneel.
+[C]Here [Cdim]bring your [C]wounded hearts,
+here [F]tell your [C]anguish;
+[C]Earth has no [F]sorrow that
+[C]Heav''n [G7]cannot [C]heal.
 
 {verse 2}
-Joy of the desolate, light of the straying,
-Hope of the penitent, fadeless and pure,
-Here speaks the Comforter, tenderly saying,
-"Earth has no sorrow that Heav''n cannot cure."
+[C]Joy of the [F]deso[C]late,
+[F]light of the [C]straying,
+[C]Hope of the [F]penitent,
+[G]fade[D7]less and [G]pure,
+[C]Here [Cdim]speaks the [C]Comforter,
+ten[F]derly [C]saying,
+[C]"Earth has no [F]sorrow that
+[C]Heav''n [G7]cannot [C]cure."
 
 {verse 3}
-Here see the Bread of Life;
-see waters flowing Forth from the throne of God,
-pure from above; Come to the feast of love;
-come, ever knowing Earth has no
-sorrow but Heav''n can remove.
-', 'published', 'public_domain', 'Words: verses 1-2 Thomas Moore, 1816.  Verse 3 Thomas Hastings, 1831. | Music: ''Consolator (Webbe)'' Samuel Webbe, 1792. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]Here see the [F]Bread of [C]Life;
+[F]see waters [C]flowing Forth
+from the [F]throne of God,
+[G]pure [D7]from a[G]bove;
+[C]Come [Cdim]to the [C]feast of love; come,
+[F]ever [C]knowing Earth has no
+[F]sorrow but [C]Heav''n [G7]can re[C]move.
+', 'published', 'public_domain', 'Words: verses 1-2 Thomas Moore, 1816.  Verse 3 Thomas Hastings, 1831. | Music: ''Consolator (Webbe)'' Samuel Webbe, 1792. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('moment-by-moment', 'Moment By Moment', 'daniel-w-whittle', 'worship', 'F', 120, '3/4', array[]::text[], 'Public Domain', 1893, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-Dying with Jesus, by death reckoned mine;
-Living with Jesus, a new life divine;
-Looking to Jesus till glory doth shine,
-Moment by moment, O Lord, I am Thine.
-Moment by moment I''m kept in His love;
+[F]Dying with Jesus, by [Bb]death reckoned [F]mine;
+[C]Living with [C7]Jesus,
+a [F]new life di[C]vine;
+[F]Looking to Jesus till [Bb]glory doth [F]shine,
+[F7]Moment by [Gm]moment, O [C]Lord,
+I am [F]Thine. Moment by moment
+I''m [C]kept in His [F]love;
 
 {verse 2}
-Never a trial that He is not there,
-Never a burden that He doth not bear,
-Never a sorrow that He doth not share,
-Moment by moment, I''m under His care.
+[F]Never a trial that [Bb]He is not [F]there,
+[C]Never a [C7]burden that
+[F]He doth not [C]bear,
+[F]Never a sorrow that [Bb]He doth not [F]share,
+[F7]Moment by [Gm]moment,
+I''m [C]under His [F]care.
 
 {verse 3}
-Never a heartache, and never a groan,
-Never a teardrop and never a moan;
-Never a danger but there on the throne,
-Moment by moment He thinks of His own.
+[F]Never a heartache, and [Bb]never a [F]groan,
+[C]Never a [C7]teardrop and [F]never a [C]moan;
+[F]Never a danger but [Bb]there on the [F]throne,
+[F7]Moment by [Gm]moment He [C]thinks of His [F]own.
 
 {verse 4}
-Never a weakness that He doth not feel,
-Never a sickness that He cannot heal;
-Moment by moment, in woe or in weal,
-Jesus my Savior, abides with me still.
+[F]Never a weakness that [Bb]He doth not [F]feel,
+[C]Never a [C7]sickness that
+[F]He cannot [C]heal;
+[F]Moment by moment, in [Bb]woe or in [F]weal,
+[F7]Jesus my [Gm]Savior,
+a[C]bides with me [F]still.
 
 {chorus}
-Moment by moment I''ve life from above; Looking to
-Jesus till glory doth shine; Moment by moment, O Lord, I am Thine.
-', 'published', 'public_domain', 'Words: Daniel W. Whittle, 1893.  Music: ''Whittle'' May Whittle Moody, 1893. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Moment by moment I''ve [G7]life from a[C]bove; [F]Looking to
+[F]Jesus till [D]glory doth [Gm]shine; Moment by [C]moment, O [D7]Lord, I am [F]Thine.
+', 'published', 'public_domain', 'Words: Daniel W. Whittle, 1893.  Music: ''Whittle'' May Whittle Moody, 1893. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('my-song-shall-be-of-jesus', 'My Song Shall Be Of Jesus', 'fanny-j-crosby', 'worship', 'G', 96, '4/4', array['Cross', 'Grace']::text[], 'Public Domain', 1875, null, '{verse 1}
-My song shall be of Jesus,
-His Mercy crowns my days He fills my cup with blessings and tunes my heart to praise My song shall
-be of Jesus the precious Lamb of God Who gave
-Himself my ransom and bought me with His blood
+[G]My song shall [Am]be of [A7]Je[E7]sus,
+[G]His Mercy [Em]crowns my [Bm]days [G]He fills my cup with [E7]bless[A7]ings and tunes my [C]heart to [G]praise [C]My song shall
+[G]be of Je[C]sus the pre[Am]cious Lamb [G]of God Who gave
+Himself my [C]ran[E7]som [C]and
+bought me [D7]with His [G]blood
 
 {verse 2}
-My song shall be of Jesus,
-while sitting at His feet He
-calls to mind His goodness,
-and makes my joy complete;
-My song shall be of Jesus, whatever ills befall,
-I''ll sing the grace that saves me,
-and triumphs over all.
+[G]My song shall [Am]be of [A7]Je[E7]sus,
+[G]while sitting [Em]at His [Bm]feet
+[G]He calls to mind His [E7]good[A7]ness,
+and makes my [C]joy com[G]plete;
+[C]My song shall [G]be of Je[C]sus,
+whatev[Am]er ills [G]befall,
+[G]I''ll sing the grace that [C]saves [E7]me,
+[C]and triumphs [D7]over [G]all.
 
 {verse 3}
-My song shall be of Jesus,
-when pressing on my way To where my home
-shines glorious in pure and perfect day.
-And when my soul shall enter the many mansions fair,
-A song of praise to Jesus I''ll sing forever there.
-', 'published', 'public_domain', 'Words: Fanny J. Crosby, 1875.  Adapted by Margaret Clarkson, 1973. | Music: ''Sondance'' Kenneth W. Paxton, 1998.  Setting: Kenneth W. Paxton, 1998. | copyright: Words, public domain.  Adaptation released into public domain by Hope Publishing Company. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]My song shall [Am]be of [A7]Je[E7]sus,
+[G]when pressing [Em]on my [Bm]way [G]To where my home
+shines [E7]glo[A7]rious in
+pure and [C]perfect [G]day.
+[C]And when my [G]soul shall en[C]ter
+the ma[Am]ny man[G]sions fair,
+[G]A song of praise to [C]Je[E7]sus
+[C]I''ll sing for[D7]ever [G]there.
+', 'published', 'public_domain', 'Words: Fanny J. Crosby, 1875.  Adapted by Margaret Clarkson, 1973. | Music: ''Sondance'' Kenneth W. Paxton, 1998.  Setting: Kenneth W. Paxton, 1998. | copyright: Words, public domain.  Adaptation released into public domain by Hope Publishing Company. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('nearer-my-god-to-thee', 'Nearer, My God, To Thee', 'sarah-f-adams', 'worship', 'G', 160, '6/4', array['Cross', 'Holy Spirit']::text[], 'Public Domain', 1841, null, '{verse 1}
-Nearer, my God, to Thee, nearer to Thee!
-E''en though it be a cross that raiseth me,
-Still all my song shall be, nearer, my God,
-to Thee. Nearer, my God, to Thee,
-Nearer to Thee!
+[G]Near[D7]er, my [C]God, to Thee,
+[G]nearer to [D]Thee! [G]E''en [D7]though
+it [C]be a cross [G]that [D]raiseth [G]me,
+[G]Still [C]all my [G]song shall be, near[C]er,
+my [D]God, to Thee. [G]Near[D7]er, my [C]God,
+to Thee, [G]Near[D]er to [G]Thee!
 
 {verse 2}
-Though like the wanderer, the sun gone down,
-Darkness be over me, my rest a stone.
-Yet in my dreams I''d be nearer, my God to Thee.
-Then evermore to be Nearer to Thee!
+[G]Though [D7]like the [C]wanderer,
+[G]the sun gone [D]down,
+[G]Dark[D7]ness be [C]over me,
+[G]my [D]rest a [G]stone.
+[G]Yet [C]in my [G]dreams I''d be near[C]er,
+my [D]God to Thee. [G]Then [D7]ever[C]more
+to be [G]Near[D]er to [G]Thee!
 
 {verse 3}
-Nearer, my Lord, to thee, Nearer to thee!
-Who to the cross didst come, Dying for me!
-Strengthen my willing feet,
-Hold me in service sweet
+[G]Near[D7]er, my [C]Lord, to thee,
+[G]Nearer to [D]thee! [G]Who
+[D7]to the [C]cross didst come,
+Dy[D]ing for [G]me!
+[G]Streng[C]then my [G]willing feet,
+Hold [C]me in [D]service sweet
 
 {verse 4}
-Nearer, O Comforter, Nearer to thee!
-Who with my loving Lord Dwellest with me!
-Grant me thy fellowship!
-Help me each day to keep
+[G]Near[D7]er, O [C]Comforter,
+[G]Nearer to [D]thee! [G]Who [D7]with my
+[C]loving Lord [G]Dwel[D]lest with [G]me!
+[G]Grant [C]me thy [G]fellowship!
+Help [C]me each [D]day to keep
 
 {verse 5}
-But to be nearer still, Bring me, O God,
-Not by the visioned steeps Angels have trod.
-Here where thy cross I see, Jesus,
-I wait for thee,
+[G]But [D7]to be [C]nearer still, [G]Bring me,
+O [D]God, [G]Not [D7]by the [C]visioned
+steeps [G]An[D]gels have [G]trod.
+[G]Here [C]where thy [G]cross I see, Je[C]sus,
+I [D]wait for thee,
 
 {verse 6}
-There in my Father''s home, safe and at rest,
-There in my Savior''s love, perfectly blest;
-Age after age to be, nearer my God to Thee.
-', 'published', 'public_domain', 'Words: st. 1-2 by Sarah F. Adams, 1841. st. 3-5 by Hervey D. Ganse (1822-1891). | Music: ''Bethany (Mason)'' Lowell Mason, 1856.  Setting: Lowell Mason, 1859. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G][D7]There in [C]my Father''s home, safe and at rest,
+[G]There in [D]my [G]Savior''s [D7]love, perfectly blest;
+Age [C]after age to [G]be, [D]nearer [G]my God to Thee.
+', 'published', 'public_domain', 'Words: st. 1-2 by Sarah F. Adams, 1841. st. 3-5 by Hervey D. Ganse (1822-1891). | Music: ''Bethany (Mason)'' Lowell Mason, 1856.  Setting: Lowell Mason, 1859. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('rejoice-my-heart-be-glad-and-sing', 'Rejoice, My Heart, Be Glad and Sing', 'paul-gerhardt-tr-composite', 'praise', 'Bb', 110, '4/4', array['Evening']::text[], 'Public Domain', 1653, null, '{verse 1}
-Rejoice, my heart, be glad and sing,
-A cheerful trust maintain; For God,
-the Source of everything,
-Thy Portion shall remain.
+[Bb]Rejoice, [F]my heart,
+[Gm]be glad [F]and sing,
+[Am]A cheer[F]ful trust maintain; [Bb]For God,
+[F]the Source [Eb]of ev[Dm]erything,
+[Gm]Thy Por[Bb]tion shall remain.
 
 {verse 2}
-He is thy Treasure, He thy Joy,
-Thy Life and Light and Lord,
-Thy Counselor when doubts annoy,
-Thy Shield and great Reward.
+[Bb]He is [F]thy Trea[Gm]sure, He [F]thy Joy,
+[Am]Thy Life [F]and Light and Lord,
+[Bb]Thy Coun[F]selor [Eb]when doubts [Dm]annoy,
+[Gm]Thy Shield [Bb]and great Reward.
 
 {verse 3}
-Why spend the day in blank despair,
-In restless thought the night?
-On thy Creator cast thy care;
-He makes thy burdens light.
+[Bb]Why spend [F]the day [Gm]in blank [F]despair,
+[Am]In rest[F]less thought the night?
+[Bb]On thy [F]Crea[Eb]tor cast [Dm]thy care;
+[Gm]He makes [Bb]thy burdens light.
 
 {verse 4}
-Did not His love and truth and
-pow''r Watch o''er thy childhood day?
-Has He not oft in threat''ning
-hour Turned dreaded ills away?
+[Bb]Did not [F]His love [Gm]and truth [F]and
+pow''r [Am]Watch o''er [F]thy childhood day?
+[Bb]Has He [F]not oft [Eb]in threat[Dm]''ning
+hour [Gm]Turned dread[Bb]ed ills away?
 
 {verse 5}
-His wisdom never plans in vain,
-Ne''er falters or mistakes;
-All that His counsels did
-ordain A happy ending makes.
-', 'published', 'public_domain', 'Words: Paul Gerhardt, 1653.  Translation composite. | Music: ''Ich Singe dir mit Herz'' Johann Balthasar König, 1738. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Bb]His wis[F]dom nev[Gm]er plans [F]in vain,
+[Am]Ne''er fal[F]ters or mistakes;
+[Bb]All that [F]His coun[Eb]sels did
+[Dm]ordain [Gm]A hap[Bb]py ending makes.
+', 'published', 'public_domain', 'Words: Paul Gerhardt, 1653.  Translation composite. | Music: ''Ich Singe dir mit Herz'' Johann Balthasar König, 1738. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-old-rugged-cross', 'The Old Rugged Cross', 'george-bennard', 'worship', 'Bb', 140, '6/4', array['Cross']::text[], 'Public Domain', 1913, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-On a hill far away stood an old rugged cross,
-The emblem of suff''ring and shame;
-And I love that old cross where the dearest and
-best For a world of lost sinners was slain.
-So I''ll
+[Bb]On a hill far away
+[Eb]stood an old rugged cross,
+[Cm]The emblem [F]of suff''ring [Bb]and shame;
+And I love that old [Eb]cross where the dearest and
+best [Cm]For a world of
+[F7]lost sinners [Bb]was slain.
+[F]So I''ll
 
 {verse 2}
-O that old rugged cross,
-so despised by the world,
-Has a wondrous attraction for me;
-For the dear Lamb of God left His glory
-above To bear it to dark Calvary.
+[Bb]O that old rugged cross,
+[Eb]so despised by the world,
+[Cm]Has a wondrous [F]attraction [Bb]for me;
+For the dear Lamb of [Eb]God left His glory
+[Eb]above [Cm]To bear it [F7]to dark Cal[Bb]vary.
 
 {verse 3}
-In that old rugged cross,
-stained with blood so divine,
-A wondrous beauty I see,
-For ''twas on that old cross Jesus suffered and died,
-To pardon and sanctify me.
+[Bb]In that old rugged cross,
+[Eb]stained with blood so divine,
+[Cm]A won[F]drous beauty [Bb]I see,
+For ''twas on that old [Eb]cross
+Jesus [Cm]suffered and died,
+[Cm]To pardon [F7]and sancti[Bb]fy me.
 
 {verse 4}
-To the old rugged cross I will ever be true;
-Its shame and reproach gladly bear;
-Then He''ll call me some day to my home far away,
-Where His glory forever I''ll share.
+[Bb]To the old rugged cross [Eb]I will ever be true;
+[Cm]Its shame and [F]reproach glad[Bb]ly bear;
+Then He''ll call me some [Eb]day
+to my home far away, [Eb]
+[Cm]Where His glory [F7]forever [Bb]I''ll share.
 
 {chorus}
-cherish the old rugged cross, Till my trophies at last I lay down;
-I will cling to the old rugged cross, And exchange it some day for a crown.
-', 'published', 'public_domain', 'Words: George Bennard, 1913. Music and Setting: ''The Old Rugged Cross'' George Bennard, 1913. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]cherish [F7]the old rug[Bb]ged cross, [Eb]Till my trophies at last I [Bb]lay down;
+[Bb]I will cling to the old rug[Eb]ged cross, And exchange [F]it some day [Bb]for a crown.
+', 'published', 'public_domain', 'Words: George Bennard, 1913. Music and Setting: ''The Old Rugged Cross'' George Bennard, 1913. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('why-should-cross-and-trial-grieve-me', 'Why Should Cross and Trial Grieve Me?', 'paul-gerhardt-tr-john-kelly', 'worship', 'F', 140, '4/4', array['Cross', 'Heaven']::text[], 'Public Domain', 1653, null, '{verse 1}
-Why should cross and trial grieve me?
-Christ is near With His cheer;
-Never will He leave me.
-Who can rob me of the heaven That God''s Son,
-For my own, To my faith hath given?
+[F]Why [C]should [F]cross
+and trial [Gm]grieve [C]me?
+[F]Christ is [Gm]near [Dm]With His [F]cheer;
+[F]Never [Dm]will He [C]leave [F]me.
+Who [Gm]can [F]rob [Am]me [Dm]of the
+[Gm]hea[C]ven [F]That God''s [Gm]Son,
+[Dm]For my [F]own, To my [Bb]faith hath [C]gi[F]ven?
 
 {verse 2}
-Nought not e''en the life I''m living,
-Is mine own, God alone All to me is giving.
-Must I then His own restore Him?
-Though bereft Of my flesh Still shall I adore Him.
+[F]Nought [C]not [F]e''en the life I''m [Gm]li[C]ving,
+[F]Is mine [Gm]own,
+[Dm]God a[F]lone All to [Dm]me is [C]gi[F]ving.
+Must [Gm]I [F]then [Am]His
+[Dm]own re[Gm]store [C]Him?
+[F]Though be[Gm]reft [Dm]Of my [F]flesh
+Still shall [Bb]I a[C]dore [F]Him.
 
 {verse 3}
-Though a heavy cross I''m bearing,
-And my heart Feels the smart,
-Shall I be despairing? God can help me,
-who doth send it,
-He doth know All my woe And how best to end it.
+[F]Though [C]a [F]heavy cross I''m [Gm]bea[C]ring,
+[F]And my [Gm]heart [Dm]Feels the [F]smart,
+[F]Shall I [Dm]be des[C]pai[F]ring?
+God [Gm]can [F]help [Am]me,
+[Dm]who doth [Gm]send [C]it,
+[F]He doth [Gm]know [Dm]All my [F]woe
+And how [Bb]best to [C]end [F]it.
 
 {verse 4}
-God oft gives me days of gladness,
-Shall I grieve If He give Seasons too of sadness?
-God is good, and tempers ever All my ill,
-And He will Wholly leave me never.
+[F]God [C]oft [F]gives me days of [Gm]glad[C]ness,
+[F]Shall I [Gm]grieve [Dm]If He [F]give
+[F]Seasons [Dm]too of [C]sad[F]ness?
+God [Gm]is [F]good,
+[Am]and [Dm]tempers [Gm]e[C]ver [F]All my [Gm]ill,
+[Dm]And He [F]will Wholly [Bb]leave me [C]ne[F]ver.
 
 {verse 5}
-Though united world and devil,
-All their pow''r Can no more Do but mock and quibble.
-Let them now employ their jeering,
-Christ will here Then appear
-Strike their hearts with fearing.
-', 'published', 'public_domain', 'Words: Paul Gerhardt, 1653.  Translated by John Kelly, 1867, alt. | Music: ''Ebeling'' or ''Bonn'' or ''Warum Sollt Ich'' or ''All My Heart This Night'' Johann Georg Ebeling, 1666. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Though [C]u[F]nited world and [Gm]de[C]vil,
+[F]All their [Gm]pow''r [Dm]Can no [F]more
+[F]Do but [Dm]mock and [C]quib[F]ble.
+Let [Gm]them [F]now [Am]em[Dm]ploy
+their [Gm]jee[C]ring,
+[F]Christ will [Gm]here [Dm]Then ap[F]pear
+Strike their [Bb]hearts with [C]fea[F]ring.
+', 'published', 'public_domain', 'Words: Paul Gerhardt, 1653.  Translated by John Kelly, 1867, alt. | Music: ''Ebeling'' or ''Bonn'' or ''Warum Sollt Ich'' or ''All My Heart This Night'' Johann Georg Ebeling, 1666. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('christ-returneth', 'Christ Returneth', 'h-l-turner', 'praise', 'D', 120, 'none', array['Grace', 'Heaven']::text[], 'Public Domain', 1878, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-It may be at morn, when the day is awaking,
-When sunlight through darkness and shadow is breaking That Jesus will
-come in the fullness of glory To
-receive from the world "His own."
+[D]It may be at morn, when the day is a[A]waking,
+When [D]sunlight [A]through dark[Bm]ness and [Em]shadow [E7]is break[A]ing That Je[G]sus
+will [D]come [A]in the full[A7]ness of [D]glory
+To receive [G]from the [D]world "His own."
 
 {verse 2}
-It may be at midday, it may be at twilight,
-It may be, perchance,
-that the blackness of midnight Will burst
-into light in the blaze of His glory,
-When Jesus receives "His own."
+[D]It may be at midday,
+it may be at [A]twilight, It [D]may be,
+[A]perchance, [Bm]that the [Em]blackness [E7]of mid[A]night Will
+burst [G]into [D]light [A]in the
+[A]blaze [A7]of His [D]glory,
+When Je[G]sus re[D]ceives "His own."
 
 {verse 3}
-While hosts cry Hosanna, from heaven descending,
-With glorified saints and the angels attending,
-With grace on His brow, like a halo of glory,
-Will Jesus receive "His own."
+[D]While hosts cry Hosanna,
+from heaven de[A]scending,
+With [D]glori[A]fied saints [Bm]and
+the [Em]angels [E7]attend[A]ing,
+With grace [G]on His [D]brow,
+[A]like a ha[A7]lo of [D]glory,
+Will Je[G]sus re[D]ceive "His own."
 
 {verse 4}
-Oh, joy! oh, delight! should we go without dying,
-No sickness, no sadness, no dread and no crying.
-Caught up through the clouds
-with our Lord into glory,
-When Jesus receives "His own."
+[D]Oh, joy! oh, delight!
+should we go without [A]dying, No [D]sickness,
+[A]no sad[Bm]ness,
+no [Em]dread and [E7]no cry[A]ing.
+Caught up [G]through the [D]clouds
+[A]with our Lord [A7]into [D]glory,
+When Je[G]sus re[D]ceives "His own."
 
 {chorus}
-O Lord Jesus, how long, how long Ere we shout the glad song, Christ re
-turneth! Hallelujah! Hallelujah! Amen. Hallelujah! Amen.
-', 'published', 'public_domain', 'Words: H. L. Turner, 1878.  Music and Setting: ''Christ Returneth'' James McGranahan, 1891. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]O Lord Je[A]sus, how [G]long, how long Ere we shout the glad song, [D]Christ re
+[D]turneth! Hallelujah! Hallelujah! Amen. Halle[A]lujah! [D]Amen.
+', 'published', 'public_domain', 'Words: H. L. Turner, 1878.  Music and Setting: ''Christ Returneth'' James McGranahan, 1891. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('day-of-wrath-o-day-of-mourning', 'Day of Wrath, O Day of Mourning', 'thomas-of-celano-tr-william-j-irons', 'worship', 'F', 100, '4/4', array['Cross', 'Grace']::text[], 'Public Domain', 1848, null, '{verse 1}
-Day of wrath, O day of mourning!
-See fulfilled the prophet''s warning,
-Heav''n and earth in ashes burning. Oh,
-what fear man''s bosom rendeth When from Heav''n the
-Judge descendeth On whose sentence all dependeth!
+[Dm]Day of wrath, O day of mourning!
+[Gm]See ful[Dm]filled the
+[Edim]prophet''s [A]warning,
+[Gm]Heav''n and [A7]earth in [A]ashes [Dm]burning.
+[Dm]Oh, what [F7]fear man''s bosom [Bb]rendeth When from [F7]Heav''n the
+[F7]Judge de[Bb]scendeth On whose
+[Dm]sentence [Gm]all de[Dm]pendeth!
 
 {verse 2}
-Wondrous sound the trumpet flingeth,
-Through earth''s sepulchers it ringeth,
-All before the throne it bringeth.
-Death is struck and nature quaking;
-All creation is awaking,
-To its Judge an answer making.
+[Dm]Wondrous sound the trumpet flingeth,
+[Gm]Through earth''s
+[Dm]sepul[Edim]chers it [A]ringeth,
+[Gm]All be[A7]fore the [A]throne it [Dm]bringeth.
+[Dm]Death is [F7]struck and nature [Bb]quaking;
+All cre[F7]ation is a[Bb]waking,
+To its [Dm]Judge an [Gm]answer [Dm]making.
 
 {verse 3}
-Lo, the book, exactly worded,
-Wherein all hath been recorded;
-Thence shall judgment be awarded.
-When the Judge His seat attaineth
-And each hidden deed arraigneth,
-Nothing unavenged remaineth.
+[Dm]Lo, the book, exactly worded,
+[Gm]Wherein [Dm]all hath [Edim]been re[A]corded;
+[Gm]Thence shall [A7]judgment [A]be a[Dm]warded.
+[Dm]When the [F7]Judge His seat at[Bb]taineth
+And each [F7]hidden deed ar[Bb]raigneth,
+Nothing [Dm]una[Gm]venged re[Dm]maineth.
 
 {verse 4}
-What shall I, frail man, be pleading?
-Who for me be interceding When
-the just are mercy needing?
-King of majesty tremendous,
-Who dost free salvation send us, Fount of pity,
-then befriend us.
+[Dm]What shall I, frail man, be pleading?
+[Gm]Who for [Dm]me be [Edim]inter[A]ceding
+[Gm]When the [A7]just are [A]mercy [Dm]needing?
+[Dm]King of [F7]majesty tre[Bb]mendous,
+Who dost [F7]free salvation [Bb]send us,
+Fount of [Dm]pity, [Gm]then be[Dm]friend us.
 
 {verse 5}
-Think, good Jesus,
-my salvation Caused Thy wondrous incarnation;
-Leave me not to reprobation!
-Faint and weary Thou hast sought me,
-On the cross of suff''ring bought me;
-Shall such grace be vainly brought me?
-', 'published', 'public_domain', 'Words: Thomas of Celano, 13th Century. Translated by William J. Irons, 1848. | Music: ''Dies Irae (Dykes)'' John Bacchus Dykes, 1861.  Setting: "Hymns Ancient and Modern", 1869. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Dm]Think, good Jesus,
+my salvation [Gm]Caused Thy
+[Dm]wondrous [Edim]incar[A]nation;
+[Gm]Leave me [A7]not to [A]repro[Dm]bation!
+[Dm]Faint and [F7]weary Thou hast [Bb]sought me,
+On the [F7]cross of suff''ring [Bb]bought me;
+Shall such [Dm]grace be [Gm]vainly [Dm]brought me?
+', 'published', 'public_domain', 'Words: Thomas of Celano, 13th Century. Translated by William J. Irons, 1848. | Music: ''Dies Irae (Dykes)'' John Bacchus Dykes, 1861.  Setting: "Hymns Ancient and Modern", 1869. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-apostle-looked-and-heard-a-voice', 'The Apostle Looked and Heard a Voice', 'anthony-robertson', 'worship', 'G', 100, '4/4', array['Communion', 'Evening']::text[], 'Public Domain', 1720, null, '{verse 1}
-Th''Apostle looked and heard a voice,
-He saw a Lamb as had been slain;
-As angels bowed and saints gave praise
-These words were heard in their refrain.
-"There''ll be no war or foe to fight,
-No searing sun, no dread of night;
-No more distress, no more restraint,
-No more be weak, no more feel faint.
-No more be weak, no more feel faint.
+[G]Th''Apostle looked [D]and heard [G]a voice,
+[D7]He saw [G]a Lamb as had [D]been slain;
+[D]As an[Am]gels bowed [D]and saints gave praise
+These words [Em]were heard [G]in their [D]refrain.
+[G]"There''ll be [D]no war [C]or foe [D]to fight,
+[G]No sear[D]ing sun, [F]no dread [G]of night;
+[G]No more [D7]distress,
+[Em]no more [G]restraint, [Bm]No more be weak,
+[G]no more feel faint. [Bm]No more be weak,
+[Em]no more [G]feel faint.
 
 {verse 2}
-They sigh no more, gone are their fears,
-No crying make, shed no more tears;
-They grow not old, sense no more loss,
-Gone are their doubts and all their dross.
-There''ll be no sin and no more stain,
-Unknown is sickness, gone is pain;
-The death of death, no more the hearse,
-The end of grief, the end of curse.
-The end of grief, the end of curse."
+[G]They sigh no more, [D]gone are [G]their fears,
+[D7]No cry[G]ing make, shed no [D]more tears;
+[D]They grow [Am]not old, [D]sense no more loss,
+Gone are [Em]their doubts [G]and all [D]their dross.
+[G]There''ll be [D]no sin [C]and no [D]more stain,
+[G]Unknown [D]is sick[F]ness, gone [G]is pain;
+[G]The death [D7]of death,
+[Em]no more [G]the hearse, [Bm]The end of grief,
+[G]the end of curse. [Bm]The end of grief,
+[Em]the end [G]of curse."
 
 {verse 3}
-These words are spoken faithfully, Alpha, Omega,
-Lord is He; For all is done and done for all,
-For all who come, for all who call.
-Come see His face, His hands, His feet,
-Come quench your thirst, partake the Feast,
-Come enter in while still you may,
-Then Jesus bring Eternal Day.
-Then Jesus bring Eternal Day.
-', 'published', 'public_domain', 'Words: Anthony Robertson, 2005. Music: ''Addison`s'' or ''London (Addisons)'' John Sheeles, 1720. | Music: unknown | copyright: music and setting public domain.  Words: Copyright 2005, Anthony Robertson. These lyrics may be | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]These words are spo[D]ken faith[G]fully,
+[D7]Alpha, [G]Omega, Lord [D]is He;
+[D]For all [Am]is done [D]and done for all,
+For all [Em]who come, [G]for all [D]who call.
+[G]Come see [D]His face, [C]His hands,
+[D]His feet, [G]Come quench [D]your thirst,
+[F]partake [G]the Feast,
+[G]Come en[D7]ter in [Em]while still [G]you may,
+[Bm]Then Jesus bring [G]Eternal Day.
+[Bm]Then Jesus bring [Em]Eter[G]nal Day.
+', 'published', 'public_domain', 'Words: Anthony Robertson, 2005. Music: ''Addison`s'' or ''London (Addisons)'' John Sheeles, 1720. | Music: unknown | copyright: music and setting public domain.  Words: Copyright 2005, Anthony Robertson. These lyrics may be | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-bridegroom-soon-will-call-us', 'The Bridegroom Soon Will Call Us', 'johann-walther-tr-matthias-loy', 'worship', 'G', 160, '3/4', array['Grace']::text[], 'Public Domain', 1552, null, '{verse 1}
-The Bridegroom soon will call us, Come,
-all ye wedding guests!
-May not His voice appall us,
-While slumber binds our breasts;
-May all our lamps be burning,
-And oil be found in store, That we,
-with Him returning, May open find the door.
+[G]The Bride[E7]groom soon [Am]will call [A]us,
+[G]Come, all [C]ye wed[G]ding guests!
+[E7]May not [D7]His voice [D]appall us,
+[G]While slum[Am]ber binds [G]our breasts;
+[G]May all [D]our lamps [G]be burn[C]ing,
+[G]And oil [C]be found [G]in store, That we,
+[Am]with Him [D]return[G]ing,
+May open find the door.
 
 {verse 2}
-There shall we see delighted
-Our dear Redeemer''s face,
-Who leads our souls benighted To glory by His grace;
-The patriarchs shall meet us,
-The prophets'' holy band, Apostles, martyrs,
-greet us In that celestial land.
+[G]There shall [E7]we see [Am]delight[A]ed
+[G]Our dear [C]Redeem[G]er''s face,
+[E7]Who leads [D7]our souls [D]benighted
+[G]To glo[Am]ry by [G]His grace;
+[G]The pa[D]triarchs [G]shall meet [C]us,
+[G]The pro[C]phets'' ho[G]ly band,
+[G]Apos[Am]tles, mar[D]tyrs,
+greet [G]us In that celestial land.
 
 {verse 3}
-They will not blush to own us As brothers,
-sisters dear,
-Love ever will be shown us When we with them appear;
-We all shall come before Him,
-Who for us Man became,
-As Lord and God adore Him,
+[G]They will [E7]not blush [Am]to
+own [A]us [G]As bro[C]thers,
+sis[G]ters dear,
+[E7]Love ev[D7]er will [D]be shown us
+[G]When we [Am]with them [G]appear;
+[G]We all [D]shall come [G]before [C]Him,
+[G]Who for [C]us Man [G]became,
+[G]As Lord [Am]and God [D]adore [G]Him,
 And ever bless His Name.
 
 {verse 4}
-Our Father, rich in blessing,
-Will give us crowns of gold And,
-to His bosom pressing, Impart a bliss untold,
-Will welcome with embraces Of never ending love,
-And deck us with His graces
-In blissful realms above.
+[G]Our Fa[E7]ther, rich [Am]in bless[A]ing,
+[G]Will give [C]us crowns [G]of gold [E7]And,
+to [D7]His bo[D]som pressing,
+[G]Impart [Am]a bliss [G]untold,
+[G]Will wel[D]come with [G]embra[C]ces
+[G]Of nev[C]er end[G]ing love,
+[G]And deck [Am]us with [D]His
+gra[G]ces In blissful realms above.
 
 {verse 5}
-In yonder home shall never Be silent music''s voice;
-With hearts and lips forever
-We shall in God rejoice;
-The angels shall adore Him,
-All saints shall sing His praise,
-And bring with joy before Him
-Their sweetest heav''nly lays.
-', 'published', 'public_domain', 'Words: Johann Walther, 1552. Translated by Matthias Loy, 1880. | Music: ''Act Gott Vom Himmelreiche'' or ''Ich will ein Neues Singen'' or ''Praetorius 7'' from Musae Sionae | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]In yon[E7]der home [Am]shall ne[A]ver
+[G]Be si[C]lent mu[G]sic''s voice;
+[E7]With hearts [D7]and lips [D]forever
+[G]We shall [Am]in God [G]rejoice;
+[G]The an[D]gels shall [G]adore [C]Him,
+[G]All saints [C]shall sing [G]His praise,
+[G]And bring [Am]with joy [D]before
+[G]Him Their sweetest heav''nly lays.
+', 'published', 'public_domain', 'Words: Johann Walther, 1552. Translated by Matthias Loy, 1880. | Music: ''Act Gott Vom Himmelreiche'' or ''Ich will ein Neues Singen'' or ''Praetorius 7'' from Musae Sionae | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-day-is-surely-drawing-near', 'The Day is Surely Drawing Near', 'bartholomaus-ringwaldt-tr-phillip-a-peter', 'worship', 'G', 140, '4/4', array[]::text[], 'Public Domain', 1565, null, '{verse 1}
-The day is surely drawing near, When God''s Son,
-the Anointed, Shall with great majesty appear,
-As Judge of all appointed.
-All mirth and laughter then shall cease
-When flames on flames will still increase,
-As Scripture truly teacheth.
+[G]The day is [D]surely [Am]drawing [G]near,
+[C]When [G]God''s Son, [D]the Anoint[G]ed,
+[G]Shall with great [D]majes[Am]ty ap[G]pear,
+[C]As [G]Judge of [D]all appoint[G]ed.
+[G]All mirth and [Em]laughter [A7]then shall [D]cease
+When [G]flames on flames will [Em]still in[G]crease,
+[C]As [G]Scripture [D]truly teach[G]eth.
 
 {verse 2}
-A trumpet loud shall then resound,
-And all the earth be shaken;
-Then all who in their graves are
-found Shall from their sleep awaken.
-But all that live shall in that hour,
-By the Almighty''s boundless pow''r
-Be changed at His commanding.
+[G]A trumpet [D]loud shall [Am]then re[G]sound,
+[C]And [G]all the [D]earth be sha[G]ken;
+[G]Then all who [D]in their [Am]graves are [G]found
+[C]Shall [G]from their [D]sleep awa[G]ken.
+[G]But all that [Em]live shall [A7]in that [D]hour,
+By [G]the Almighty''s [Em]boundless [G]pow''r
+[C]Be [G]changed at [D]His command[G]ing.
 
 {verse 3}
-A book is opened then to all,
-A record truly telling What each hath done,
-both great and small, When he on earth was dwelling;
-And every heart be clearly seen,
-And all be known as they have been,
-In thoughts and words and actions.
+[G]A book is [D]opened [Am]then to [G]all,
+A record [D]truly tell[G]ing
+[G]What each hath [D]done,
+both [Am]great and [G]small,
+[C]When [G]he on [D]earth was dwell[G]ing;
+[G]And every [Em]heart be [A7]clearly [D]seen,
+And [G]all be known as [Em]they have [G]been,
+[C]In [G]thoughts and [D]words and ac[G]tions.
 
 {verse 4}
-Then woe to those who scorned the Lord,
-And sought but carnal pleasures,
-Who here despised His precious Word,
-And loved their earthly treasures!
-With shame and trembling they will stand,
-And at the Judge''s stern
-command To Satan be delivered.
+[G]Then woe to [D]those who [Am]scorned the [G]Lord,
+[C]And [G]sought but [D]carnal plea[G]sures,
+[G]Who here des[D]pised His [Am]precious [G]Word,
+[C]And [G]loved their [D]earthly trea[G]sures!
+[G]With shame and [Em]trembling
+[A7]they will [D]stand,
+And [G]at the Judge''s [Em]stern com[G]mand
+[C]To [G]Satan [D]be deliv[G]ered.
 
 {verse 5}
-O Jesus, who my debt didst pay And for my
-sin wast smitten Within the Book of Life,
-oh, may My name be also written!
-I will not doubt; I trust in Thee,
-From Satan Thou hast made me
-free And from all condemnation.
-', 'published', 'public_domain', 'Words: Bartholomäus Ringwaldt, 1565.  Translated by Phillip A. Peter, 1872, alt. | Music: ''Es ist Gewisslich an der Zeit'' from Klug''s Geistliche Lieder, Wittenberg, 1533. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]O Jesus, [D]who my [Am]debt didst [G]pay [C]And [G]for my
+[D]sin wast smit[G]ten Within
+the [D]Book of [Am]Life,
+oh, [G]may [C]My [G]name be [D]also writ[G]ten!
+[G]I will not [Em]doubt; I [A7]trust in [D]Thee,
+From [G]Satan Thou hast [Em]made me [G]free
+[C]And [G]from all [D]condemna[G]tion.
+', 'published', 'public_domain', 'Words: Bartholomäus Ringwaldt, 1565.  Translated by Phillip A. Peter, 1872, alt. | Music: ''Es ist Gewisslich an der Zeit'' from Klug''s Geistliche Lieder, Wittenberg, 1533. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('theres-a-great-day-coming', 'There''s a Great Day Coming', 'will-l-thompson', 'worship', 'G', 80, '4/4', array[]::text[], 'Public Domain', 1886, 'V1, C, V2, C, V3, C', '{verse 1}
-There''s a great day coming, A great day coming,
-There''s a great day coming by and by;
-When the saints and the sinners
-shall be parted right and left,
+[G]There''s a great day coming,
+A great day coming,
+There''s a great day coming [D]by and by;
+[G]When the saints and the sinners
+shall be parted [C]right and left,
 
 {verse 2}
-There''s a bright day coming,
+[G]There''s a bright day coming,
 A bright day coming,
-There''s a bright day coming by and by;
-But its brightness shall only
-come to them that love the Lord,
+There''s a bright day coming [D]by and by;
+[G]But its brightness shall only
+come to them that [C]love the Lord,
 
 {verse 3}
-There''s a sad day coming, A sad day coming,
-There''s a sad day coming by and by;
-When the sinner shall hear his doom, "Depart,
-I know ye not,"
+[G]There''s a sad day coming, A sad day coming,
+There''s a sad day coming [D]by and by;
+[G]When the sinner shall hear his doom, "Depart,
+I [C]know ye not,"
 
 {chorus}
-Are you ready for that day to come? Are you ready?
-Are you ready? Are you ready for the judgment day?
-Are you ready? Are you ready? For the judgment day?
-', 'published', 'public_domain', 'Words: Will L. Thompson, 1886. | Music: ''Theres a Great Day Coming'' Will L. Thompson, 1886.  Setting: "Alexander''s Hymns No. 3", 1915. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]Are you ready [Bm]for that day [G]to come? Are you ready?
+[G]Are you ready? Are you ready for the judg[D]ment day?
+[D]Are [G]you ready? Are you ready? For [Bm]the judg[D]ment [G]day?
+', 'published', 'public_domain', 'Words: Will L. Thompson, 1886. | Music: ''Theres a Great Day Coming'' Will L. Thompson, 1886.  Setting: "Alexander''s Hymns No. 3", 1915. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('wake-awake-for-night-is-flying', 'Wake, Awake, for Night Is Flying', 'phillipp-nicolai-tr-catherine-winkworth', 'worship', 'C', 160, 'none', array['Communion', 'Grace', 'Heaven', 'Evening']::text[], 'Public Domain', 1599, null, '{verse 1}
-Wake, awake, for night is flying;
-The watchmen on the heights are crying: Awake,
-Jerusalem, at last! Midnight hears the welcome
-voices And at the thrilling cry rejoices;
-Come forth, ye virgins, night is past;
-The Bridegroom comes, awake;
-Your lamps with gladness take; Alleluia!
-And for His marriage feast prepare
-For ye must go and meet Him there.
+[C]Wake, [Am]a[G]wake,
+for [Em]night is [Am]fly[G]ing;
+[C]The watchmen on the heights [G]are cry[Dm]ing:
+[C]Awake, [Em]Jeru[C]salem, at last!
+Midnight [Am]hears the wel[C]come voi[G]ces
+[G]And [C]at the thrilling cry re[G]joices;
+[C]Come [Am]forth, ye [F]virgins,
+[Dm]night is [C]past; [G]The [C]Bridegroom comes,
+awake; Your [Gm]lamps
+[Am]with glad[C]ness take;
+Allelu[Dm]ia! [C]And for [Dm]His [Am]marriage feast
+[C]prepare For ye [Em]must go [C]and meet Him there.
 
 {verse 2}
-Zion hears the watchmen singing,
-And all her heart with joy is springing;
-She wakes, she rises from her gloom;
-For her Lord comes down all glorious,
-The strong in grace, in truth victorious.
-Her Star is ris''n, her Light is come. Ah come,
-Thou blessed One, God''s own beloved Son:
-Alleluia! We follow till the halls we
-see Where Thou hast bid us sup with Thee
+Zi[Am]on [G]hears the
+[Em]watchmen [Am]sing[G]ing,
+[C]And all her heart with joy [G]is spring[Dm]ing;
+[C]She wakes, [Em]she ri[C]ses from her gloom;
+For her [Am]Lord comes down [C]all glo[G]rious,
+[G]The [C]strong in grace,
+in truth vic[G]torious.
+[C]Her [Am]Star is [F]ris''n,
+her [Dm]Light is [C]come. [G]Ah [C]come,
+Thou bless[G]ed [C]One,
+God''s [Gm]own [Am]belo[C]ved Son: Allelu[Dm]ia!
+[C]We fol[Dm]low [Am]till the halls [C]we see
+Where Thou [Em]hast bid [C]us sup with Thee
 
 {verse 3}
-Now let all the heav''ns adore Thee,
-And saints and angels sing before Thee,
-With harp and cymbal''s clearest tone;
-Of one pearl each shining portal,
-Where we are with the choir immortal
-Of angels round Thy dazzling throne;
-Nor eye hath seen,
-nor ear hath yet attained
-to hear What there is ours,
-but we rejoice and sing to Thee
-Our hymn of joy eternally.
-', 'published', 'public_domain', 'Words: Phillipp Nicolai, 1599. Translated by Catherine Winkworth, 1858. | Music: ''Wachet Auf'' Phillip Nicolai, 1599.  Setting: "Common Service Book" (ULCA), 1917. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]Now [Am]let [G]all the
+[Em]heav''ns a[Am]dore [G]Thee,
+[C]And saints and angels sing [G]before [Dm]Thee,
+[C]With harp [Em]and cym[C]bal''s clearest tone;
+Of one [Am]pearl each shin[C]ing por[G]tal,
+[G]Where [C]we are with the choir im[G]mortal [C]Of
+[Am]angels [F]round Thy [Dm]dazzling [C]throne;
+[G]Nor [C]eye hath seen,
+[G]nor [C]ear hath [Gm]yet [Am]attained
+[C]to hear What there is [Dm]ours,
+[C]but we [Dm]re[Am]joice and sing [C]to
+Thee Our hymn [Em]of joy [C]eternally.
+', 'published', 'public_domain', 'Words: Phillipp Nicolai, 1599. Translated by Catherine Winkworth, 1858. | Music: ''Wachet Auf'' Phillip Nicolai, 1599.  Setting: "Common Service Book" (ULCA), 1917. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('glorious-things-of-thee-are-spoken', 'Glorious Things of Thee are Spoken', 'john-newton', 'worship', 'F', 100, '4/4', array['Grace', 'Heaven', 'Evening']::text[], 'Public Domain', 1779, null, '{verse 1}
-Glorious things of thee are spoken,
-Zion city of our God; He,
-Whose Word cannot be broken
-Formed thee for His Own abode:
-On the Rock of Ages founded,
-What can shake thy sure repose?
-With salvation''s walls surrounded,
-Thou mayst smile at all thy foes.
+[F]Glorious things of [Am]thee are [F]spoken,
+Zion [C]city [Bb]of our [C]God; [Dm]He,
+Whose [C]Word can[Am]not be [F]broken
+[Bb]Formed thee [Gm]for His [Bb]Own a[C]bode:
+[C]On the Rock of [F]Ages [C]founded,
+[Am]What can [Dm]shake thy [G7]sure re[C]pose?
+[F]With sal[Bb]vation''s walls sur[Dm]rounded,
+[C7]Thou mayst [Dm]smile at [C]all thy [F]foes.
 
 {verse 2}
-See, the streams of living waters,
-Springing from Eternal Love,
-Well supply thy sons and daughters,
-And all fear of want remove: Who can faint,
-while such a river Ever will their thirst assuage?
-Grace, which, like the Lord the Giver,
-Never fails from age to age.
+[F]See, the streams of [Am]living [F]waters,
+Springing [C]from E[Bb]ternal [C]Love,
+[Dm]Well supp[C]ly thy [Am]sons and [F]daughters,
+[Bb]And all [Gm]fear of [Bb]want re[C]move:
+[C]Who can faint,
+while [F]such a [C]river [Am]Ever
+[Dm]will their [G7]thirst as[C]suage?
+[F]Grace, which, [Bb]like the Lord the [Dm]Giver,
+[C7]Never [Dm]fails from [C]age to [F]age.
 
 {verse 3}
-Round each habitation hov''ring,
-See the cloud and fire appear,
-For a glory and a cov''ring:
-Showing that the Lord is near.
-Thus deriving from their banner Light by night,
-and shade by day, Safe they feed upon the manna,
-Which He gives them on their way.
+[F]Round each habi[Am]tation [F]hov''ring,
+See the [C]cloud and [Bb]fire ap[C]pear,
+[Dm]For a [C]glory [Am]and a [F]cov''ring:
+[Bb]Showing [Gm]that the [Bb]Lord is [C]near.
+[C]Thus deriving [F]from their
+[C]banner [Am]Light by [Dm]night,
+and [G7]shade by [C]day,
+[F]Safe they [Bb]feed upon the [Dm]manna,
+[C7]Which He [Dm]gives them [C]on their [F]way.
 
 {verse 4}
-Savior, if of Zion''s city I, through grace,
-a member am, Let the world deride or pity,
-I will glory in Thy Name:
-Fading is the worldling''s pleasure,
-All his boasted pomp and show:
-Solid joys and lasting treasure
-None but Zion''s children know.
-', 'published', 'public_domain', 'Words: John Newton, 1779, alt. | Music: ''Austria (Haydn)'' or ''Austrian Hymn'' Franz Joseph Haydn, 1797. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Savior, if of [Am]Zion''s [F]city I,
+through [C]grace, a [Bb]member [C]am,
+[Dm]Let the [C]world de[Am]ride or [F]pity,
+[Bb]I will [Gm]glory [Bb]in Thy [C]Name:
+[C]Fading is the [F]worldling''s [C]pleasure,
+[Am]All his [Dm]boasted [G7]pomp and [C]show:
+[F]Solid [Bb]joys and lasting [Dm]treasure
+[C7]None but [Dm]Zion''s [C]children [F]know.
+', 'published', 'public_domain', 'Words: John Newton, 1779, alt. | Music: ''Austria (Haydn)'' or ''Austrian Hymn'' Franz Joseph Haydn, 1797. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('jerusalem-the-golden', 'Jerusalem the Golden', 'bernard-of-cluny-tr-john-mason-neale', 'praise', 'C', 110, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1146, null, '{verse 1}
-Jerusalem the golden, with milk and honey blest,
-Beneath thy contemplation sink
-heart and voice oppressed.
-I know not, O I know not,
-what joys await us there,
-What radiancy of glory,
-what bliss beyond compare.
+[C]Jerusalem the golden,
+with milk and hon[Am]ey blest,
+[F]Beneath [C]thy con[Am]templation [C]sink
+heart [Em]and voice [Am]op[G]pressed.
+[G7]I know [C]not, O [Am]I know not,
+[C]what joys await [Am]us [G]there,
+[F]What ra[C]diancy [Am]of glory,
+[C]what bliss [Em]beyond [C]compare.
 
 {verse 2}
-They stand, those halls of Zion,
-all jubilant with song,
-And bright with many''an angel,
-and all the martyr throng;
-The Prince is ever in them,
-the daylight is serene.
-The pastures of the blessèd
-are decked in glorious sheen.
+[C]They stand, those halls of Zion,
+all jubilant [Am]with song,
+[F]And bright [C]with man[Am]y''an angel,
+[C]and all [Em]the mar[Am]tyr [G]throng;
+[G7]The Prince [C]is ev[Am]er in them,
+[C]the daylight is [Am]ser[G]ene.
+[F]The pas[C]tures of [Am]the blessèd
+[C]are decked [Em]in glor[C]ious sheen.
 
 {verse 3}
-There is the throne of David, and there,
-from care released, The shout of them that triumph,
-the song of them that feast;
-And they are with their Leader,
-who conquered in the fight,
-And won for them forever their
-gleaming robes of white.
+[C]There is the throne of David, and there,
+from care [Am]released,
+[F]The shout [C]of them [Am]that triumph,
+[C]the song [Em]of them [Am]that [G]feast;
+[G7]And they [C]are with [Am]their Leader,
+[C]who conquered in [Am]the [G]fight,
+[F]And won [C]for them [Am]forever
+[C]their gleam[Em]ing robes [C]of white.
 
 {verse 4}
-O sweet and blessèd country,
-the home of God''s elect!
-O sweet and blessèd country,
-that eager hearts expect! Jesus,
-in mercy bring us to that dear land of rest,
-Who art, with God the Father, and Spirit,
-ever blessed.
+[C]O sweet and blessèd country,
+the home of God''s [Am]elect!
+[F]O sweet [C]and bless[Am]èd country,
+[C]that ea[Em]ger hearts [Am]ex[G]pect!
+[G7]Jesus, [C]in mer[Am]cy bring us
+[C]to that dear land [Am]of [G]rest,
+[F]Who art, [C]with God [Am]the Father,
+[C]and Spir[Em]it, ev[C]er blessed.
 
 {verse 5}
-Brief life is here our portion, brief sorrow,
-short lived care; The life that knows no ending,
-the tearless life, is there.
-O happy retribution! Short toil, eternal rest;
-For mortals and for sinners,
-a mansion with the blest.
+[C]Brief life is here our portion, brief sorrow,
+short [Am]lived care; [F]The life
+[C]that knows [Am]no ending,
+[C]the tear[Em]less life, [Am]is [G]there.
+[G7]O ha[C]ppy ret[Am]ribution! [C]Short toil,
+eter[Am]nal [G]rest; [F]For
+mor[C]tals and [Am]for sinners,
+[C]a man[Em]sion with [C]the blest.
 
 {verse 6}
-That we should look, poor wanderers,
-to have our home on high!
-That worms should seek for
-dwellings beyond the starry sky!
-And now we fight the battle,
-but then shall wear the crown
-Of full and everlasting,
-and passionless renown.
+[C]That we should look, poor wanderers,
+to have our [Am]home on high!
+[F]That [C]worms [Am]should [C]seek for
+dwellings [Em]beyond the [Am][G]starry sky!
+[G7]And now [C]we fight [Am]the battle,
+[C]but then shall [Am]wear [G]the crown
+[F]Of [C]full [Am]and everlasting,
+[C]and passionless [Em]renown. [C]
 
 {verse 7}
-And how we watch and struggle,
-and now we live in hope,
-And Zion in her anguish with Babylon must cope;
-But he whom now we trust in
-shall then be seen and known,
-And they that know and see Him
-shall have Him for their own.
+[C]And how we watch and struggle,
+and now we [Am]live in hope,
+[F]And [C]Zion [Am]in [C]her anguish with Babylon must cope;
+But [Em]he whom [Am][G]now we trust in
+[G7]shall then [C]be seen [Am]and known,
+[C]And they that [Am]know [G]and see Him
+[F]shall [C]have [Am]Him for their own.
 
 {verse 8}
-For thee, O dear, dear country,
-mine eyes their vigils keep; For very love,
-beholding, thy happy name, they weep:
-The mention of thy glory is unction to the breast,
-And medicine in sickness, and love, and life,
-and rest.
+[C]For thee, O dear, dear country,
+mine eyes their [Am]vigils keep; For very love,
+[F]beholding, [C]thy [Am]happy [C]name, they weep:
+The [Em]mention of [Am][G]thy glory is unction to the breast,
+[G7]And medicine [C]in sickness, [Am]and love, and life,
+[C]and rest. [Am] [G]
 
 {verse 9}
-O one, O only mansion! O paradise of joy!
-Where tears are ever banished,
-and smiles have no alloy;
-The cross is all thy splendor,
-the Crucified thy praise,
-His laud and benediction thy ransomed people raise.
+[C]O one, O only mansion! O paradise of joy!
+Where tears are [Am]ever banished,
+[F]and [C]smiles [Am]have [C]no alloy;
+The [Em]cross is [Am][G]all thy splendor,
+[G7]the Crucified [C]thy praise, [Am]
+[C]His laud and [Am]benediction [G]thy ransomed people raise.
 
 {verse 10}
-Jerusalem the glorious! Glory of the elect!
-O dear and future vision that eager hearts expect!
-E''en now by faith I see thee,
-e''en here thy walls discern;
-To thee my thoughts are kindled, and strive,
-and pant, and yearn.
+[C]Jerusalem the glorious! Glory of the elect!
+O dear and [Am]future vision that eager hearts expect!
+[F]E''en [C]now [Am]by [C]faith I see thee,
+e''en [Em]here thy [Am][G]walls discern;
+[G7]To thee [C]my thoughts [Am]are kindled, and strive,
+[C]and pant, and [Am]yearn. [G]
 
 {verse 11}
-Jerusalem, the only, that look''st from heaven below,
-In thee is all my glory, in me is all my woe!
-And though my body may not,
-my spirit seeks thee fain,
-Till flesh and earth return
-me to earth and flesh again.
+[C]Jerusalem, the only, that look''st from heaven below,
+In thee is [Am]all my glory, in me is all my woe!
+[F]And [C]though [Am]my [C]body may not,
+my [Em]spirit seeks [Am][G]thee fain,
+[G7]Till flesh [C]and earth [Am]return
+[C]me to earth [Am]and [G]flesh again.
 
 {verse 12}
-Jerusalem, exulting on that securest shore,
-I hope thee, wish thee, sing thee,
-and love thee evermore! I ask not for my merit:
-I seek not to deny My merit is destruction,
-a child of wrath am I.
+[C]Jerusalem, exulting on that securest shore,
+I hope thee, [Am]wish thee, sing thee,
+[F]and [C]love [Am]thee [C]evermore! I ask not for my merit:
+I [Em]seek not [Am][G]to deny My merit is destruction,
+[G7]a child [C]of wrath [Am]am I.
 
 {verse 13}
-But yet with faith I venture and hope upon the way,
-For those perennial guerdons I labor night and day.
-The best and dearest Father Who made me,
-and Who saved, Bore with me in defilement,
-and from defilement laved.
+[C]But yet with faith I venture and hope upon the way,
+For those perennial [Am]guerdons I labor night and day.
+[F]The [C]best [Am]and [C]dearest Father Who made me,
+and [Em]Who saved, [Am][G]Bore with me in defilement,
+[G7]and from [C]defilement laved. [Am]
 
 {verse 14}
-When in His strength I struggle,
-for very joy I leap; When in my sin I totter,
-I weep, or try to weep: And grace,
-sweet grace celestial,
-shall all its love display,
-And David''s royal fountain purge every stain away.
+[C]When in His strength I struggle,
+for very joy [Am]I leap; When in my sin I totter,
+[F]I [C]weep, [Am]or [C]try to weep: And grace,
+sweet [Em]grace celestial, [Am] [G]
+[G7]shall all [C]its love [Am]display,
+[C]And David''s royal [Am]fountain [G]purge every stain away.
 
 {verse 15}
-O sweet and blessèd country,
-shall I e''er see thy face?
-O sweet and blessèd country,
-shall I e''er win thy grace?
-I have the hope within me to comfort and to bless!
-O shall I e''er win the prize? O tell me,
-tell me, Yes!
-', 'published', 'public_domain', 'Words: Bernard of Cluny, 1146.  Translated by John Mason Neale, 1858. | Music: ''Ewing'' Alexander C. Ewing, 1853.  Setting: "Hymns Ancient and Modern", 1861. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]O sweet and blessèd country,
+shall I e''er [Am]see thy face?
+[F]O [C]sweet [Am]and [C]blessèd country,
+shall [Em]I e''er [Am][G]win thy grace?
+[G7]I have [C]the hope [Am]within me to comfort and to bless!
+[C]O shall I [Am]e''er [G]win the prize? O tell me,
+[F]tell [C]me, [Am]Yes!
+', 'published', 'public_domain', 'Words: Bernard of Cluny, 1146.  Translated by John Mason Neale, 1858. | Music: ''Ewing'' Alexander C. Ewing, 1853.  Setting: "Hymns Ancient and Modern", 1861. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('hark-hark-my-soul', 'Hark, Hark, My Soul!', 'frederick-w-faber', 'worship', 'F', 100, '4/4', array['Morning', 'Evening']::text[], 'Public Domain', 1854, null, '{verse 1}
-Hark! hark, my soul! angelic songs are swelling O''er
-earth''s green fields and ocean''s wave- beat shore:
-How sweet the truth those blessèd strains are
-telling Of that new life when sin shall be no more!
-Onward we go, for still we hear them sing,
-"Come, weary souls, for Jesus bids you come";
+[F]Hark! hark, my [Bb]soul!
+[F]angelic songs are swelling O''er earth''s
+[Bb]green fields [F]and ocean''s wave- beat shore:
+How [Dm]sweet the truth those [F]blessèd [Am]strains are [Gm]telling
+[Gm]Of that [Bb]new [F]life when
+sin [Bb]shall be no [A]more!
+On[Dm]ward we go,
+for still [F]we hear [Am]them sing,
+[Gm]"Come, [Bb]wear[F]y souls,
+for [C7]Jesus [F]bids you come";
 
 {verse 2}
-And through the dark, its echoes sweetly ringing,
-The music of the Gospel leads us home. Far,
-far away, like bells at ev''ning pealing,
-The voice of Jesus sounds o''er land and sea,
-And laden souls, by thousands meekly stealing,
-Kind Shepherd, turn their weary steps to Thee.
+[F]And through the [Bb]dark,
+[F]its echoes sweetly ringing,
+The mu[Bb]sic of [F]the Gospel leads us home.
+Far, [Dm]far away,
+like [F]bells at [Am]ev''ning [Gm]pealing,
+[Gm]The voice [Bb]of [F]Jesus
+sounds [Bb]o''er land and [A]sea,
+[F]And [Dm]laden souls,
+by thou[F]sands meek[Am]ly steal[Gm]ing,
+Kind [Bb]Shep[F]herd,
+turn their [C7]weary [F]steps to Thee.
 
 {verse 3}
-Faith''s journeys end in welcome to the weary,
-And Heav''n, the heart''s true home will come at last.
-Angels, sing on, your faithful watches keeping,
-Sing us sweet fragments of the songs above;
-Till morning''s joy shall end the night of weeping,
-And life''s long shadows break in cloudless love.
-', 'published', 'public_domain', 'Words: Frederick W. Faber, 1854.  Arranged and alt. by Mike Hosken, 2014. | Music: ''Finlandia'' Jean Sibelius, 1899.  Setting: from Jean Sibelius, 1900. | copyright: public domain.  All alterations to the lyrics are placed into the public domain by | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Faith''s journeys [Bb]end
+[F]in welcome to the weary,
+And Heav''n, [Bb]the heart''s
+[F]true home will come at last.
+An[Dm]gels, sing on,
+your [F]faithful [Am]watches [Gm]keeping,
+[Gm]Sing us [Bb]sweet [F]fragments
+of [Bb]the songs a[A]bove;
+[F]Till [Dm]morning''s joy shall end
+[F]the night [Am]of weep[Gm]ing,
+And [Bb]life''s [F]long shadows
+[C7]break in [F]cloudless love.
+', 'published', 'public_domain', 'Words: Frederick W. Faber, 1854.  Arranged and alt. by Mike Hosken, 2014. | Music: ''Finlandia'' Jean Sibelius, 1899.  Setting: from Jean Sibelius, 1900. | copyright: public domain.  All alterations to the lyrics are placed into the public domain by | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('im-but-a-stranger-here', 'I''m But A Stranger Here', 'thomas-rawson-taylor', 'worship', 'G', 120, '4/4', array[]::text[], 'Public Domain', 1836, null, '{verse 1}
-I''m but a stranger here, Heav''n is my home;
-Earth is a desert drear, Heav''n is my home.
-Danger and sorrow stand round me on every hand;
-Heav''n is my fatherland, Heav''n is my home.
+[G]I''m [A7]but a [D7]stranger here,
+Heav''n is my [G]home; Earth
+is a [Bm]desert [E7]drear,
+[D]Heav''n [Am]is my [D]home.
+[D7]Danger and [G]sorrow stand
+[D7]round [Em]me on [G]every hand;
+[G7]Heav''n [E]is my [Am]father[E]land,
+[G]Heav''n [D7]is my [G]home.
 
 {verse 2}
-What though the tempest rage, Heav''n is my home;
-Short is my pilgrimage, Heav''n is my home;
-Time''s wild and wintry blast
-soon shall be over past;
-I shall reach home at last, Heav''n is my home.
+[G]What [A7]though the [D7]tempest rage,
+Heav''n is my [G]home; Short
+is my [Bm]pilgrim[E7]age,
+[D]Heav''n [Am]is my [D]home;
+[D7]Time''s wild and [G]wintry blast
+[D7]soon [Em]shall be [G]over past;
+I [E]shall reach [Am]home at [E]last,
+[G]Heav''n [D7]is my [G]home.
 
 {verse 3}
-There at my Savior''s side Heav''n is my home;
-I shall be glorified, Heav''n is my home.
-There are the good and blest,
-those I loved most and best; There, too,
-I soon shall rest, Heav''n is my home.
+[G]There [A7]at my [D7]Savior''s
+side Heav''n is my [G]home;
+[G]I shall be [Bm]glori[E7]fied,
+[D]Heav''n [Am]is my [D]home.
+[D7]There are the [G]good and blest,
+[D7]those [Em]I loved [G]most and best;
+[G7]There, [E]too, I [Am]soon shall [E]rest,
+[G]Heav''n [D7]is my [G]home.
 
 {verse 4}
-Therefore I murmur not, Heav''n is my home;
-Whate''er my earthly lot, Heav''n is my home;
-And I shall surely stand there
-at my Lord''s right hand.
-Heav''n is my fatherland, Heav''n is my home.
-', 'published', 'public_domain', 'Words: Thomas Rawson Taylor, 1836. | Music: ''St. Edmund (Sullivan)'' Arthur Seymour Sullivan, 1872.  Setting: "Church Praise, with Tunes", 1885. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]There[A7]fore I [D7]murmur not,
+Heav''n is my [G]home; Whate''er
+my [Bm]earthly [E7]lot,
+[D]Heav''n [Am]is my [D]home;
+[D7]And I shall [G]surely stand [D7]there
+[Em]at my [G]Lord''s right hand.
+[G7]Heav''n [E]is my [Am]father[E]land,
+[G]Heav''n [D7]is my [G]home.
+', 'published', 'public_domain', 'Words: Thomas Rawson Taylor, 1836. | Music: ''St. Edmund (Sullivan)'' Arthur Seymour Sullivan, 1872.  Setting: "Church Praise, with Tunes", 1885. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('blest-be-the-tie-that-binds', 'Blest Be The Tie That Binds', 'john-fawcett', 'worship', 'C', 90, '3/4', array[]::text[], 'Public Domain', 1782, null, '{verse 1}
-Blest be the tie that binds
-Our hearts in Christian love;
-The fellowship of kindred
-minds Is like to that above.
+[C]Blest be the tie [F]that binds
+[C]Our hearts in Christ[G]ian love;
+[C]The fellowship of kindred minds
+[G7]Is like to that [C]above.
 
 {verse 2}
-Before our Father''s throne
-We pour our ardent prayers;
-Our fears, our hopes,
-our aims are one Our comforts and our cares.
+[C]Before our Fa[F]ther''s throne
+[C]We pour our ar[G]dent prayers;
+[C]Our fears, our hopes,
+our aims are one [G7]Our comforts and [C]our cares.
 
 {verse 3}
-We share each other''s woes,
-Our mutual burdens bear;
-And often for each other
-flows The sympathizing tear.
+[C]We share each o[F]ther''s woes,
+[C]Our mutual bur[G]dens bear;
+[C]And often for each other flows
+[G7]The sympathi[C]zing tear.
 
 {verse 4}
-When we asunder part, It gives us inward pain;
-But we shall still be joined in heart,
-And hope to meet again.
+[C]When we asun[F]der part,
+[C]It gives us in[G]ward pain;
+[C]But we shall still be joined in heart,
+[G7]And hope to meet [C]again.
 
 {verse 5}
-This glorious hope revives Our courage by the way;
-While each in expectation lives,
-And longs to see the day.
+[C]This glorious hope [F]revives
+[C]Our courage by [G]the way;
+[C]While each in expectation lives,
+[G7]And longs to see [C]the day.
 
 {verse 6}
-From sorrow, toil and pain, And sin,
-we shall be free,
-And perfect love and friendship
-reign Through all eternity.
-', 'published', 'public_domain', 'Words: John Fawcett, 1782. | Music: Music and Setting: ''Boylston'' Lowell Mason, 1832. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]From sorrow, toil and [F]pain, And sin,
+[C]we shall be [G]free,
+[C]And perfect love and friendship
+[G7]reign Through all eternity. [C]
+', 'published', 'public_domain', 'Words: John Fawcett, 1782. | Music: Music and Setting: ''Boylston'' Lowell Mason, 1832. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('blest-be-the-tie-that-binds-2', 'Blest Be The Tie That Binds', 'john-fawcett', 'worship', 'G', 110, '3/4', array[]::text[], 'Public Domain', 1782, null, '{verse 1}
-Blest be the tie that binds
-Our hearts in Christian love;
-The fellowship of kindred
-minds Is like to that above.
+[G]Blest be the tie [C]that binds Our
+hearts [Em]in Christ[Bm]ian love;
+[D]The fel[G]lowship [Bm]of kin[G]dred
+minds [C]Is like [G]to that above.
 
 {verse 2}
-Before our Father''s throne
-We pour our ardent prayers;
-Our fears, our hopes,
-our aims are one Our comforts and our cares.
+[G]Before our Fa[C]ther''s throne We
+pour [Em]our ar[Bm]dent prayers;
+[D]Our fears, [G]our hopes,
+[Bm]our aims [G]are one [C]Our
+com[G]forts and our cares.
 
 {verse 3}
-We share each other''s woes,
-Our mutual burdens bear;
-And often for each other
-flows The sympathizing tear.
+[G]We share each o[C]ther''s woes,
+Our mu[Em]tual bur[Bm]dens bear;
+[D]And of[G]ten for [Bm]each o[G]ther
+flows [C]The sym[G]pathizing tear.
 
 {verse 4}
-When we asunder part, It gives us inward pain;
-But we shall still be joined in heart,
-And hope to meet again.
+[G]When we asun[C]der part,
+It gives [Em]us in[Bm]ward pain;
+[D]But we [G]shall still [Bm]be joined [G]in heart,
+[C]And hope [G]to meet again.
 
 {verse 5}
-This glorious hope revives Our courage by the way;
-While each in expectation lives,
-And longs to see the day.
+[G]This glorious hope [C]revives
+Our cou[Em]rage by [Bm]the way;
+[D]While each [G]in ex[Bm]pecta[G]tion lives,
+[C]And longs [G]to see the day.
 
 {verse 6}
-From sorrow, toil and pain, And sin,
-we shall be free,
-And perfect love and friendship
-reign Through all eternity.
-', 'published', 'public_domain', 'Words: John Fawcett, 1782. | Music: ''Dennis'' Hans Georg Nägeli, circa 1828. Setting: Donna Snell, circa 1975, alt. | copyright: public domain.   Setting released into the public domain by Donna Snell 10 Nov 2010. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]From sorrow, toil and [C]pain, And sin,
+we [Em]shall [Bm]be free,
+[D]And [G]perfect [Bm]love [G]and friendship
+reign [C]Through all [G]eternity.
+', 'published', 'public_domain', 'Words: John Fawcett, 1782. | Music: ''Dennis'' Hans Georg Nägeli, circa 1828. Setting: Donna Snell, circa 1975, alt. | copyright: public domain.   Setting released into the public domain by Donna Snell 10 Nov 2010. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('behold-a-host-arrayed-in-white', 'Behold, A Host, Arrayed in White', 'hans-adolf-brorson-tr-composite', 'worship', 'Eb', 120, '6/4', array['Cross', 'Heaven']::text[], 'Public Domain', 1760, null, '{verse 1}
-Behold a host, arrayed in white,
-Like thousand snow clad mountains bright,
-With palms they stand.
-Who is this band Before the throne of light? Lo,
-these are they of glorious fame Who from the great affliction came
-And in the flood of Jesus'' blood
-Are cleansed from guilt and blame.
-Now gathered in the holy place
-Their voices they in worship raise,
-Their anthems swell where God doth dwell,
-Mid angels song of praise.
+[Eb]Behold a host, [Eb7]arrayed [F7]in white,
+[Ab]Like thousand snow [Fm]clad
+[Fm]moun[Eb]tains bright,
+[C7]With palms [Bb7]they stand.
+Who is [G7]this band [C7]Before
+[Bb]the throne [Bb7]of [Eb]light?
+Lo, these are [Eb7]they of glo[F7]rious [Ab]fame Who from the great [Fm]a[Eb]ffliction came
+[C7]And in [Bb7]the flood of Je[G7]sus'' blood
+[C7]Are cleansed [Bb]from guilt [Bb7]and [Eb]blame.
+[Eb]Now ga[Cm]thered in [Eb7]the ho[Eb]ly place
+[Cm]Their voi[Ab]ces they [C7]in wor[Eb]ship raise,
+[C7]Their an[Bb7]thems swell
+where God [G7]doth dwell,
+[C7]Mid an[Bb]gels song [Bb7]of [Eb]praise.
 
 {verse 2}
-Despised and scorned, they sojourned here;
-But now, how glorious they appear!
-Those martyrs stand a priestly band,
-God''s throne forever near. So oft,
-in troubled days gone by,
-In anguish they would weep and sigh.
-At home above the God of Love
-For aye their tears shall dry.
-They now enjoy their Sabbath rest,
-The paschal banquet of the blest; The Lamb,
-their Lord, at festal board
-Himself is Host and Guest.
+[Eb]Despised and scorned,
+[Eb7]they so[F7]journed here; [Ab]But now,
+how glo[Fm]rious they [Eb]appear!
+[C7]Those mar[Bb7]tyrs stand a priest[G7]ly band,
+[C7]God''s throne [Bb]forev[Bb7]er [Eb]near.
+So oft, in [Eb7]troubled days [F7]gone [Ab]by,
+In anguish they [Fm]would [Eb]weep and sigh.
+[C7]At home [Bb7]above the God [G7]of Love
+[C7]For aye [Bb]their tears [Bb7]shall [Eb]dry.
+[Eb]They now [Cm]enjoy [Eb7]their Sab[Eb]bath rest,
+[Cm]The pas[Ab]chal ban[C7]quet of [Eb]the blest;
+[C7]The Lamb, [Bb7]their Lord,
+at fest[G7]al board [C7]Himself
+[Bb]is Host [Bb7]and [Eb]Guest.
 
 {verse 3}
-Then hail, ye mighty legions, yea, All hail!
-Now safe and blest for aye, And praise the Lord,
-who with His Word Sustained you on the way.
-Ye did the joys of earth disdain,
-Ye toiled and sowed in tears and pain. Farewell,
-now bring your sheaves and
-sing Salvation''s glad refrain.
-Swing high your palms, lift up your song, Yea,
-make it myriad voices strong.
-Eternally shall praise to Thee, God,
-and the Lamb belong.
-', 'published', 'public_domain', 'Words: Hans Adolf Brorson, circa 1760.  Translation composite. | Music: ''Den Store Hvide Flok'' or ''Great White Host'' traditional Norwegian, 17th cent.  Setting: Edvard Grieg, 1907. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]Then hail, ye might[Eb7]y le[F7]gions, yea,
+[Ab]All hail! Now safe [Fm]and
+[Fm]blest [Eb]for aye,
+[C7]And praise [Bb7]the Lord,
+who with [G7]His Word [C7]Sustained
+[Bb]you on [Bb7]the [Eb]way.
+Ye did the [Eb7]joys of earth [F7]dis[Ab]dain,
+Ye toiled and sowed [Fm]in [Eb]tears and pain.
+[C7]Farewell, [Bb7]now bring your sheaves [G7]and
+sing [C7]Salva[Bb]tion''s glad [Bb7]re[Eb]frain.
+[Eb]Swing high [Cm]your palms,
+[Eb7]lift up [Eb]your song, [Cm]Yea,
+make [Ab]it my[C7]riad voi[Eb]ces strong.
+[C7]Eter[Bb7]nally shall praise [G7]to Thee,
+[C7]God, and [Bb]the Lamb [Bb7]be[Eb]long.
+', 'published', 'public_domain', 'Words: Hans Adolf Brorson, circa 1760.  Translation composite. | Music: ''Den Store Hvide Flok'' or ''Great White Host'' traditional Norwegian, 17th cent.  Setting: Edvard Grieg, 1907. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('built-on-the-rock', 'Built on the Rock', 'nikolai-f-s-grundtvig-tr-carl-dving', 'worship', 'F', 140, '3/4', array['Grace']::text[], 'Public Domain', 1857, null, '{verse 1}
-Built on the Rock the church doth stand,
-Even when steeples are falling;
-Crumbled have spires in every land,
-Bells still are chiming and calling;
-Calling the young and old to rest,
-But above all the soul distressed,
-Longing for rest everlasting.
+[Dm]Built on the Rock the [Bb]church doth [A]stand,
+[F]Even when [Dm]steeples are [A]fall[Dm]ing;
+[Bb]Crumbled have [F]spires in [Dm]every [F]land,
+Bells still are chiming and [A7]cal[Dm]ling;
+Calling the [Am]young and [F]old to rest,
+[G7]But above [Am]all the soul distressed,
+[A7]Longing for [Dm]rest ever[Am]last[Dm]ing.
 
 {verse 2}
-Surely in temples made with hands, God,
-the Most High, is not dwelling;
-High above earth His temple stands,
-All earthly temples excelling;
-Yet He whom heav''ns cannot contain
-Chose to abide on earth with men,
-Built in our bodies His temple.
+[Dm]Surely in temples [Bb]made with [A]hands,
+[F]God, the Most [Dm]High,
+is not [A]dwell[Dm]ing;
+[Bb]High above [F]earth His [Dm]temple [F]stands,
+All earthly temples ex[A7]cell[Dm]ing;
+Yet He whom [Am]heav''ns can[F]not contain
+[G7]Chose to a[Am]bide on earth with men,
+[A7]Built in our [Dm]bodies His [Am]tem[Dm]ple.
 
 {verse 3}
-We are God''s house of living stones,
-Built for His own habitation;
-He through baptismal grace us owns,
-Heirs of His wondrous salvation;
-Were we but two His Name to tell,
-Yet He would deign with us to dwell,
-With all His grace and His favor.
+[Dm]We are God''s house of [Bb]living [A]stones,
+[F]Built for His [Dm]own habi[A]ta[Dm]tion;
+[Bb]He through bap[F]tismal [Dm]grace us [F]owns,
+Heirs of His wondrous sal[A7]va[Dm]tion;
+Were we but [Am]two His [F]Name to tell,
+[G7]Yet He would [Am]deign with us to dwell,
+[A7]With all His [Dm]grace and His [Am]fa[Dm]vor.
 
 {verse 4}
-Now we may gather with our King;
-Ev''n in the lowliest dwelling:
-Praises to Him we there may bring,
-His wondrous mercy foretelling;
-Jesus His grace to us accords,
-Spirit and life are all His words,
-His truth doth hallow the temple.
+[Dm]Now we may gather [Bb]with our [A]King;
+[F]Ev''n in the [Dm]lowliest [A]dwell[Dm]ing:
+[Bb]Praises to [F]Him we [Dm]there may [F]bring,
+His wondrous mercy fore[A7]tell[Dm]ing;
+Jesus His [Am]grace to [F]us accords,
+[G7]Spirit and [Am]life are all His words,
+[A7]His truth doth [Dm]hallow the [Am]tem[Dm]ple.
 
 {verse 5}
-Still we our earthly temples rear,
-That we may herald His praises;
-They are the homes where He draws
-near And little children embraces,
-Beautiful things in them are said,
-God there with us His cov''nant made,
-Making us heirs of His kingdom.
-', 'published', 'public_domain', 'Words: Nikolai F. S. Grundtvig, 1857.  Translated Carl Døving, 1909. | Music: ''Kirken Den Er Et Gammelt Hus'' Ludvig M. Lindeman, 1840.  Setting: "The Lutheran Hymnary", 1913. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Dm]Still we our earthly [Bb]temples [A]rear,
+[F]That we may [Dm]herald His [A]prais[Dm]es;
+[Bb]They are the [F]homes where [Dm]He draws
+[F]near And little children em[A7]brac[Dm]es,
+Beautiful [Am]things in [F]them are said,
+[G7]God there with [Am]us His cov''nant made,
+[A7]Making us [Dm]heirs of His [Am]king[Dm]dom.
+', 'published', 'public_domain', 'Words: Nikolai F. S. Grundtvig, 1857.  Translated Carl Døving, 1909. | Music: ''Kirken Den Er Et Gammelt Hus'' Ludvig M. Lindeman, 1840.  Setting: "The Lutheran Hymnary", 1913. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('faith-of-our-fathers', 'Faith of Our Fathers', 'frederick-w-faber', 'worship', 'G', 120, '3/4', array[]::text[], 'Public Domain', 1849, 'V1, C, V2, C, V3, C', '{verse 1}
-Faith of our fathers, living still,
-In spite of dungeon, fire and sword;
-O how our hearts beat high with joy
-Whene''er we hear that glorious Word!
-Faith of our
+[G]Faith of our fathers, [Am]living [G]still,
+[C]In spite of [G]dungeon,
+[A7]fire and [D]sword;
+[G]O how our hearts beat [C]high with [Em]joy
+[C]Whene''er we [G]hear that [D]glorious [G]Word!
+[C]Faith of our
 
 {verse 2}
-Faith of our fathers,
-we will strive To win all nations unto Thee;
-And through the truth that comes from God,
-We all shall then be truly free.
+[G]Faith of our fathers,
+[Am]we will [G]strive [C]To win
+all [G]nations [A7]unto [D]Thee;
+[G]And through the truth that [C]comes from [Em]God,
+[C]We all shall [G]then be [D]truly [G]free.
 
 {verse 3}
-Faith of our fathers,
-we will love Both friend and foe in all our strife;
-And preach Thee, too,
-as love knows how By kindly words and virtuous life.
+[G]Faith of our fathers,
+[Am]we will [G]love [C]Both friend
+and [G]foe in [A7]all our [D]strife;
+[G]And preach Thee, too,
+as [C]love knows [Em]how [C]By kindly
+[G]words and [D]virtuous [G]life.
 
 {chorus}
-fathers, holy faith! We will be true to thee till death.
-', 'published', 'public_domain', 'Words: Frederick W. Faber, 1849. Refrain by James G. Walton, 1874. | Music: ''St. Catherine'' Henri F. Hemy (1818-1888).  Setting: James G. Walton, 1874. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]fathers, [D]holy [G]faith! We will be [C]true to [D]thee till [G]death.
+', 'published', 'public_domain', 'Words: Frederick W. Faber, 1849. Refrain by James G. Walton, 1874. | Music: ''St. Catherine'' Henri F. Hemy (1818-1888).  Setting: James G. Walton, 1874. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('for-all-the-saints', 'For All The Saints', 'william-w-how', 'worship', 'G', 130, '4/4', array['Cross', 'Holy Spirit', 'Trinity', 'Evening']::text[], 'Public Domain', 1864, 'V1, C, V2, C, V3, C, V4, C, V5, C, V6, C', '{verse 1}
-For all the saints, who from their labors rest,
-Who Thee by faith before the world confessed,
-Thy Name, O Jesus, be forever blessed.
-For the Evangelists, by whose blest word,
-Like fourfold streams, the garden of the Lord,
-Is fair and fruitful, be Thy Name adored.
+[D]For [Am]all the [Em]saints,
+[C]who from their [G]labors rest,
+[F#m]Who [Em]Thee by [D]faith
+before the world confessed,
+Thy [C]Name, [D]O [D7]Je[D]sus,
+[D7]be for[B7]ever [D]blessed.
+[Bm]For [Em]the Ev[G]angelists,
+by [D7]whose blest [G]word,
+[D]Like fourfold streams,
+the [G]garden of the [D]Lord,
+[G]Is fair [C]and [D]fruit[G]ful,
+[C]be Thy [G]Name a[D]dored.
 
 {verse 2}
-Thou wast their Rock,
-their Fortress and their Might;
-Thou, Lord, their Captain in the well fought fight;
-Thou, in the darkness drear,
-their one true Light. For Martyrs,
-who with rapture kindled eye,
-Saw the bright crown descending from the sky,
-And seeing, grasped it, Thee we glorify.
+[D]Thou [Am]wast their [Em]Rock,
+[C]their Fortress [G]and their Might; [F#m]Thou,
+[Em]Lord, their [D]Cap[Bm]tain
+[D]in the well fought fight;
+[C]Thou, [D]in the [D7]dark[D]ness [D7]drear,
+their [B7]one true [D]Light.
+[Bm]For [Em]Martyrs,
+[G]who with rapture [D7]kindled [G]eye,
+[D]Saw the bright crown
+de[G]scending from the [D]sky,
+[G]And see[C]ing, [D]grasped [G]it,
+[C]Thee we [G]glori[D]fy.
 
 {verse 3}
-For the Apostles'' glorious company,
-Who bearing forth the Cross o''er land and sea,
-Shook all the mighty world, we sing to Thee:
-O blest communion, fellowship divine!
-We feebly struggle, they in glory shine;
-All are one in Thee, for all are Thine.
+[D]For [Am]the A[Em]post[C]les'' glorious [G]company,
+[F#m]Who [Em]bearing [D]forth
+[Bm]the [D]Cross o''er land and sea,
+[C]Shook [D]all the [D7]migh[D]ty [D7]world,
+we [B7]sing to [D]Thee:
+O [Em]blest com[G]munion,
+fellow[D7]ship di[G]vine! [D]We feebly struggle,
+[G]they in glory [D]shine;
+[G]All [C]are [D]one [G]in [C]Thee,
+for [G]all are [D]Thine.
 
 {verse 4}
-The golden evening brightens in the west; Soon,
-soon to faithful warriors comes their rest;
-Sweet is the calm of paradise the blessed.
-O may Thy soldiers, faithful, true and bold,
-Fight as the saints who nobly fought of old,
-And win with them the victor''s crown of gold.
+[D]The [Am]golden [Em]eve[C]ning
+brightens [G]in the west;
+[F#m]Soon, [Em]soon to [D]faith[Bm]ful
+[D]warriors comes their rest;
+[C]Sweet [D]is the [D7]calm [D]of
+[D7]para[B7]dise the [D]blessed.
+O [Em]may Thy [G]soldiers, faithful,
+[D7]true and [G]bold,
+[D]Fight as the saints who
+[G]nobly fought of [D]old,
+[G]And win [C]with [D]them [G]the
+[C]victor''s [G]crown of [D]gold.
 
 {verse 5}
-But lo! there breaks a yet more glorious day;
-The saints triumphant rise in bright array;
-The King of glory passes on His way.
-And when the strife is fierce, the warfare long,
-Steals on the ear the distant triumph song,
-And hearts are brave, again,
-and arms are strong.
+[D]But [Am]lo! there [Em]breaks
+[C]a yet more [G]glorious day;
+The [F#m]saints [Em]tri[D]um[Bm]phant
+[D]rise in bright array;
+The [C]King [D]of [D7]glo[D]ry
+[D7]passes [B7]on His [D]way.
+[Bm]And [Em]when the [G]strife is fierce,
+the [D7]warfare [G]long,
+[D]Steals on the ear the [G]distant triumph [D]song,
+[G]And hearts [C]are [D]brave, [G]a[C]gain,
+and [G]arms are [D]strong.
 
 {verse 6}
-$1D$2 From earth''s wide bounds,
-from ocean''s farthest coast,
-Through gates of pearl streams
+[D]$1D$2 [Am]From earth''s [Em]wide bounds,
+[C]from ocean''s farthest [G]coast,
+[F#m]Through [Em]gates of [D]pearl streams
 in the countless host,
-And singing to Father, Son and Holy Ghost:
+And [C]singing [D]to [D7][D]Father, Son and Holy Ghost:
 
 {chorus}
-Alleluia, Alleluia!
-', 'published', 'public_domain', 'Words: William W. How, 1864. | Music: ''Sine Nomine'' Ralph Vaughan Williams, 1906.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+Al[Dm]le[E7]lu[G]ia, [D]Al[G]le[A7]lu[G]ia!
+Al[C]le[G]lu[C]ia, [G7]Al[E7]le[D7]lu[Em]ia!
+', 'published', 'public_domain', 'Words: William W. How, 1864. | Music: ''Sine Nomine'' Ralph Vaughan Williams, 1906.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('from-all-thy-saints-in-warfare', 'From All Thy Saints in Warfare', 'horatio-nelson', 'worship', 'F', 100, '4/4', array['Holy Spirit', 'Trinity']::text[], 'Public Domain', 1864, null, '{verse 1}
-From all Thy saints in warfare,
-for all Thy saints at rest To Thee O blessed Jesus,
-all praises be addressed. Thou,
-Lord didst win the battle that
-they might conquerors be;
-Their crowns of living glory
-are lit with rays from Thee.
+[Dm]From all Thy saints [Bb]in war[C]fare,
+[F]for all [Gm]Thy saints [F]at [Dm]rest
+[Dm]To Thee [C]O bless[Am]ed Je[Dm]sus,
+[C]all prais[F]es be [C]ad[F]dressed. [Dm]Thou,
+Lord [C]didst win [F]the bat[Dm]tle [Am]that
+they [F]might con[C]querors [Am]be;
+[Dm]Their crowns [Am]of liv[C]ing glory
+[F]are lit [Gm]with rays [F]from [Dm]Thee.
 
 {verse 2}
-2-18. Insert appropriate verse
+[Dm]2-18. Insert appropriate verse
 
 {verse 3}
-Apostles, prophets, martyrs,
-and all the sacred throng,
-Who wear the spotless raiment,
-who raise the ceaseless song; For these,
-passed on before us, Savior, we Thee adore, And,
-walking in their footsteps,
-would serve Thee more and more.
+[Dm]Apostles, pro[Bb]phets, mar[C]tyrs,
+[F]and all [Gm]the sac[F]red [Dm]throng,
+[Dm]Who wear [C]the spot[Am]less raim[Dm]ent,
+[C]who raise [F]the cease[C]less [F]song;
+[Dm]For these, [C]passed on [F]before [Dm]us,
+[Am]Savior, [F]we Thee [C]a[Am]dore, [Dm]And,
+walk[Am]ing in [C]their footsteps,
+[F]would serve [Gm]Thee more [F]and [Dm]more.
 
 {verse 4}
-$1D$2 Then praise we God the Father,
-and praise we God the Son,
-And God the Holy Spirit, eternal Three in One;
-Till all the ransomed number
-fall down before the throne,
-And honor, pow''r, and glory ascribe to God alone.
-', 'published', 'public_domain', 'Words: Horatio Nelson, 1864. | Music: ''Kings Lynn'' Traditional English.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Dm]$1D$2 Then praise we God [Bb]the Fa[C]ther,
+[F]and praise [Gm]we God [F]the [Dm]Son,
+[Dm]And God [C]the Ho[Am]ly Spir[Dm]it,
+[C]eter[F]nal Three [C]in [F]One;
+[Dm]Till all [C]the ran[F]somed num[Dm]ber
+[Am]fall down [F]before [C]the [Am]throne,
+[Dm]And hon[Am]or, pow''r,
+[C]and glory [F]ascribe [Gm]to God [F]a[Dm]lone.
+', 'published', 'public_domain', 'Words: Horatio Nelson, 1864. | Music: ''Kings Lynn'' Traditional English.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('hark-the-sound-of-holy-voices', 'Hark the Sound of Holy Voices', 'christopher-wordsworth', 'worship', 'D', 100, '4/4', array['Cross', 'Holy Spirit', 'Prayer', 'Trinity']::text[], 'Public Domain', 1862, null, '{verse 1}
-Hark the sound of holy voices,
-chanting at the crystal sea Halleluia!
-Halleluia! Halleluia! Lord to Thee.
-Multitude which none can number,
-like the stars in glory stand
-Clothed in white apparel,
-holding palms of vict''ry in their hand.
+[D]Hark the sound of holy [A]voices,
+[D]chanting [A]at the
+[C#m]crystal [A]sea [D]Halleluia!
+Halle[A]luia! [D]Halle[A]luia!
+[C#m]Lord to [A]Thee. [D]Multi[G]tude
+which [A]none can [D]number,
+like the [A]stars in [G]glory [A]stand
+[A]Clothed in [Em]white apparel,
+[D]holding [G]palms of [Em]vict''ry [D]in their hand.
 
 {verse 2}
-Patriarch and holy prophet,
-who prepared the way for Christ, King, Apostle,
-Saint, and Martyr Confessor, Evangelist,
-Saintly Maiden, godly Matron,
-Widows who have watched to prayer,
-Joined in holy concert singing
-to the Lord of all are there.
+[D]Patriarch and holy [A]prophet,
+[D]who pre[A]pared the [C#m]way for [A]Christ,
+[D]King, Apostle, Saint,
+and [A]Martyr [D]Confes[A]sor,
+E[C#m]vange[A]list, [D]Saintly [G]Maiden,
+[A]godly [D]Matron,
+Widows [A]who have [G]watched to [A]prayer,
+[A]Joined in [Em]holy concert [D]singing
+[G]to the [Em]Lord of [D]all are there.
 
 {verse 3}
-They have come from tribulation,
-and have washed their robes in Blood,
-Washed them in the Blood of Jesus;
-tried they were, and firm they stood; Mocked,
-imprisoned, stoned, tormented, sawn asunder,
-slain with sword,
-They have conquered Death and Satan,
-by the might of Christ the Lord.
+[D]They have come from tribu[A]lation,
+[D]and have [A]washed their [C#m]robes in [A]Blood,
+[D]Washed them in the Blood of [A]Jesus;
+[D]tried they [A]were,
+and [C#m]firm they [A]stood; [D]Mocked,
+im[G]prisoned, [A]stoned, tor[D]mented,
+sawn a[A]sunder, [G]slain with [A]sword,
+[A]They have [Em]conquered Death and [D]Satan,
+[G]by the [Em]might of [D]Christ the Lord.
 
 {verse 4}
-Marching with Thy Cross their banner they have
-triumphed following Thee the Captain of Salvation,
-Thee their Savior and their King; Gladly, Lord,
-with Thee they suffered; gladly, Lord,
-with Thee they died; And by death
-to Life immortal they were born,
-and glorified.
+[D]Marching with Thy Cross their [A]banner [D]they have
+[A]triumphed [C#m]follo[A]wing
+[D]Thee the Captain of Sal[A]vation,
+[D]Thee their [A]Savior [C#m]and their [A]King;
+[D]Gladly, [G]Lord, with [A]Thee they [D]suffered;
+gladly, [A]Lord, with [G]Thee they [A]died;
+[A]And by [Em]death to Life
+im[D]mortal [G]they were [Em]born,
+and [D]glorified.
 
 {verse 5}
-Now they reign in heav''nly glory,
-now they walk in golden light, Now they drink,
-as from a river, holy bliss and infinite;
-Love and Peace they taste forever,
-and all Truth and Knowledge see In the
-beatific vision of the Blessèd Trinity.
+[D]Now they reign in heav''nly [A]glory,
+[D]now they [A]walk in [C#m]golden [A]light,
+[D]Now they drink, as from a [A]river,
+[D]holy [A]bliss and [C#m]infi[A]nite;
+[D]Love and [G]Peace they [A]taste fo[D]rever,
+and all [A]Truth and [G]Knowledge [A]see In the
+[Em]beatific [D]vision [G]of
+the [Em]Blessèd [D]Trinity.
 
 {verse 6}
-$1D$2 God of God, the Onebegotten,
-Light of Light, Emmanuel,
-In whose Body joined together
-all the saints forever dwell,
-Pour upon us of Thy fullness,
-that we may forevermore God the Father,
-God the Son, and God the Holy Ghost adore.
-', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1862. | Music: ''O Durchbrecher''  Johann Anastasius Freylinghausen,  1704. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]$1D$2 God of God, the [A]Onebegotten,
+[D]Light [A]of Light, Emmanuel,
+[C#m]In [A]whose [D]Body joined together
+[A]all [D][A]the saints forever dwell,
+[C#m]Pour upon [A]us [D][G]of Thy fullness,
+that [A]we may [D]forevermore God the Father,
+God the [A]Son, and [G]God [A]the Holy Ghost adore.
+', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1862. | Music: ''O Durchbrecher''  Johann Anastasius Freylinghausen,  1704. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('lord-of-our-life', 'Lord Of Our Life', 'matthaus-apelles-von-lowenstern-tr-philip-pusey', 'worship', 'F', 120, '4/4', array['Heaven', 'Evening']::text[], 'Public Domain', 1644, null, '{verse 1}
-Lord of our life, and God of our salvation,
-Star of our night, and Hope of every nation,
-Hear and receive Thy church''s supplication,
-Lord God Almighty.
+[Dm]Lord of our [C]life,
+[Am]and [Bb]God of [F]our sal[C]va[Dm]tion,
+[Bb]Star [F]of our [C]night,
+[F]and [Dm]Hope of [F]every [C]na[Am]tion,
+[Dm]Hear [C]and re[F]ceive [Am]Thy
+[F]church''s [A7]suppli[Am]ca[Dm]tion,
+[Am]Lord [Bb]God Al[F]migh[Dm]ty.
 
 {verse 2}
-See round Thine Ark the hungry billows curling!
-See how Thy foes their banners are unfurling!
-Lord, while their darts envenomed they are hurling,
-Thou canst preserve us.
+[Dm]See round Thine [C]Ark [Am]the
+[Bb]hungry [F]billows [C]curl[Dm]ing!
+[Bb]See [F]how Thy [C]foes [F]their
+[Dm]banners [F]are un[C]furl[Am]ing!
+[Dm]Lord, [C]while their [F]darts
+envenomed [A7]they are [Am]hurl[Dm]ing,
+[Am]Thou [Bb]canst pre[F]serve [Dm]us.
 
 {verse 3}
-Lord, Thou canst help when earthly armor faileth;
-Lord, Thou canst save when sin itself assaileth;
-Lord, o''er Thy Rock nor death nor hell prevaileth;
-Grant us Thy peace, Lord.
+[Dm]Lord, Thou canst [C]help [Am]when
+[Bb]earthly [F]armor [C]fail[Dm]eth;
+[Bb]Lord, [F]Thou canst [C]save [F]when
+[Dm]sin it[F]self as[C]sail[Am]eth;
+[Dm]Lord, [C]o''er Thy [F]Rock [Am]nor
+[F]death nor [A7]hell pre[Am]vail[Dm]eth;
+[Am]Grant [Bb]us Thy [F]peace, [Dm]Lord.
 
 {verse 4}
-Peace, in our hearts, our evil thoughts assuaging,
-Peace, in Thy Church, where brothers are engaging,
-Peace, when the world its busy war is waging;
-Calm Thy foes raging!
+[Dm]Peace, in our [C]hearts,
+[Am]our [Bb]evil [F]thoughts as[C]suag[Dm]ing,
+[Bb]Peace, [F]in Thy [C]Church,
+[F]where [Dm]brothers [F]are en[C]ga[Am]ging,
+[Dm]Peace, [C]when the [F]world [Am]its
+[F]busy [A7]war is [Am]wa[Dm]ging;
+[Am]Calm [Bb]Thy foes [F]ra[Dm]ging!
 
 {verse 5}
-Grant us Thy help till backward they are driven;
-Grant them Thy Truth, that they may be forgiven;
-Grant peace on earth, and after we have striven,
-Peace in Thy Heaven.
-', 'published', 'public_domain', 'Words: Matthäus Apelles von Löwenstern, 1644.  Translated by Philip Pusey, 1840. | Music: ''Iste Confessor'' or ''Rouen'' from Poitiers Antiphoner, 1746. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Dm]Grant us Thy [C]help [Am]till
+[Bb]backward [F]they are [C]dri[Dm]ven;
+[Bb]Grant [F]them Thy [C]Truth,
+[F]that [Dm]they may [F]be for[C]giv[Am]en;
+[Dm]Grant [C]peace on [F]earth,
+[Am]and [F]after [A7]we have [Am]stri[Dm]ven,
+[Am]Peace [Bb]in Thy [F]Hea[Dm]ven.
+', 'published', 'public_domain', 'Words: Matthäus Apelles von Löwenstern, 1644.  Translated by Philip Pusey, 1840. | Music: ''Iste Confessor'' or ''Rouen'' from Poitiers Antiphoner, 1746. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-churchs-one-foundation', 'The Church''s One Foundation', 'samuel-john-stone', 'worship', 'D', 130, '4/4', array['Cross', 'Grace', 'Trinity', 'Evening']::text[], 'Public Domain', 1866, null, '{verse 1}
-The Church''s one foundation
-Is Jesus Christ her Lord,
-She is His new creation By water and the Word.
-From heav''n He came and sought
-her To be His holy bride;
-With His own blood He bought
-her And for her life He died.
+[D]The Church''s one founda[A]tion
+[D]Is Je[G]sus Christ [D]her Lord,
+[A]She is [D]His new [F#7]crea[G]tion
+[A7]By wa[A]ter and [Bm]the [A]Word.
+[A]From heav''n He came [G]and sought
+her [Bm]To be His ho[B]ly [Em]bride;
+[A]With His [D]own blood He bought
+[G]her And for [Em]her life [D]He died.
 
 {verse 2}
-She is from every nation,
-Yet one o''er all the earth;
-Her charter of salvation, One Lord, one faith,
-one birth; One holy Name she blesses,
-Partakes one holy food,
-And to one hope she presses,
-With every grace endued.
+[D]She is from every na[A]tion,
+[D]Yet one [G]o''er all [D]the earth;
+[A]Her char[D]ter of [F#7]salva[G]tion,
+[A7]One Lord, [A]one faith, [Bm]one [A]birth;
+[A]One holy Name [G]she blesses,
+[Bm]Partakes one ho[B]ly [Em]food,
+[A]And to [D]one hope she press[G]es,
+With ev[Em]ery grace [D]endued.
 
 {verse 3}
-The Church shall never perish!
-Her dear Lord to defend, To guide, sustain,
-and cherish, Is with her to the end:
-Though there be those who hate her,
-And false sons in her pale,
-Against or foe or traitor She ever shall prevail.
+[D]The Church shall never per[A]ish!
+[D]Her dear [G]Lord to [D]defend, [A]To guide,
+[D]sustain, [F#7]and cher[G]ish,
+[A7]Is with [A]her to [Bm]the [A]end:
+[A]Though there be those [G]who hate her,
+[Bm]And false sons in [B]her [Em]pale,
+[A]Against [D]or foe or trai[G]tor
+She ev[Em]er shall [D]prevail.
 
 {verse 4}
-Though with a scornful wonder
-Men see her sore oppressed,
-By schisms rent asunder, By heresies distressed:
-Yet saints their watch are keeping,
-Their cry goes up,
-''How long?'' And soon the night of
-weeping Shall be the morn of song!
+[D]Though with a scornful won[A]der
+[D]Men see [G]her sore [D]oppressed,
+[A]By schi[D]sms rent [F#7]asun[G]der,
+[A7]By her[A]esies [Bm]dis[A]tressed:
+[A]Yet saints their watch [G]are keeping,
+[Bm]Their cry goes up,
+[B]''How [Em]long?'' [A]And soon [D]the night of
+weep[G]ing Shall be [Em]the morn [D]of song!
 
 {verse 5}
-''Mid toil and tribulation,
-And tumult of her war,
-She waits the consummation Of peace forevermore;
-Till, with the vision glorious,
-Her longing eyes are blest,
-And the great Church victorious
-Shall be the Church at rest.
+[D]''Mid toil and tribula[A]tion,
+[D]And tu[G]mult of [D]her war,
+[A]She waits [D]the con[F#7]summa[G]tion
+[A7]Of peace [A]forev[Bm]er[A]more;
+[A]Till, with the vi[G]sion glorious,
+[Bm]Her longing eyes [B]are [Em]blest,
+[A]And the [D]great Church victor[G]ious
+Shall be [Em]the Church [D]at rest.
 
 {verse 6}
-Yet she on earth hath union
-With God the Three in One,
-And mystic sweet communion
-With those whose rest is won,
-With all her sons and daughters Who,
-by the Master''s hand Led through the deathly waters,
-Repose in Eden land.
+[D]Yet she on [A]earth hath union
+[D]With [G]God the [D]Three in One,
+[A]And mystic [D]sweet communion [F#7] [G]
+[A7]With [A]those whose [Bm]rest [A]is won,
+[A]With all her sons [G]and daughters Who,
+by [Bm]the Master''s hand [B]Led [Em]through the deathly waters,
+[A]Repose in [D]Eden land.
 
 {verse 7}
-O happy ones and holy! Lord,
-give us grace that we Like them,
-the meek and lowly, On high may dwell with Thee:
-There, past the border mountains,
-Where in sweet vales the Bride With Thee
-by living fountains Forever shall abide!
-', 'published', 'public_domain', 'Words: Samuel John Stone, 1866.  Music: ''Aurelia'' Samuel Sebastian Wesley, 1864. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]O happy ones [A]and holy! Lord,
+[D]give [G]us grace [D]that we Like them,
+[A]the meek [D]and lowly, [F#7][G]On high may dwell with Thee:
+[A7]There, [A]past the [Bm]border [A]mountains,
+[A]Where in sweet vales [G]the Bride With Thee
+by [Bm]living fountains Forever [B]shall [Em]abide!
+', 'published', 'public_domain', 'Words: Samuel John Stone, 1866.  Music: ''Aurelia'' Samuel Sebastian Wesley, 1864. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('through-the-night-of-doubt-and-sorrow', 'Through the Night of Doubt and Sorrow', 'bernhardt-s-ingemann-tr-sabine-baringgould', 'worship', 'A', 120, '4/4', array['Easter', 'Cross', 'Evening']::text[], 'Public Domain', 1826, null, '{verse 1}
-Through the night of doubt and
-sorrow Onward goes the pilgrim band,
-Singing songs of expectation,
-Marching to the Promised Land.
-Clear before us through the darkness
-Gleams and burns the guiding light:
-Brother clasps the hand of brother,
-Stepping fearless through the night.
+[A]Through the [F#m]night of [A]doubt and [E]sorrow
+[A]Onward [D]goes the [E]pilgrim [A]band,
+[A]Singing songs of [F#m]expec[Bm]tation,
+[B7]Marching [C#m]to the [Bm]Promised [E]Land.
+[E]Clear before us [C#m]through the [F#m]darkness
+Gleams and [A]burns the [E]guiding light:
+[C#m]Brother clasps the [A]hand of [E]brother,
+[A]Stepping [D]fearless [E]through the [A]night.
 
 {verse 2}
-One the light of God''s own presence,
-O''er His ransomed people shed,
-Chasing far the gloom and terror,
-Bright''ning all the path we tread:
-One the object of our journey,
-One the faith which never tires,
-One the earnest looking forward,
-One the hope our God inspires.
+[A]One the [F#m]light of [A]God''s own [E]presence,
+[A]O''er His [D]ransomed [E]people [A]shed,
+[A]Chasing far the [F#m]gloom and [Bm]terror,
+[B7]Bright''ning [C#m]all the [Bm]path we [E]tread:
+[E]One the object [C#m]of our [F#m]journey,
+One the [A]faith which [E]never tires,
+[C#m]One the earnest [A]looking [E]forward,
+[A]One the [D]hope our [E]God in[A]spires.
 
 {verse 3}
-One the strain that lips of thousands
-Lift as from the heart of one;
-One the conflict,
-one the peril One the march in God begun:
-One the gladness of rejoicing
-On the far eternal shore,
-Where the One Almighty Father
-Reigns in love for evermore.
+[A]One the [F#m]strain that [A]lips of [E]thousands
+[A]Lift as [D]from the [E]heart of [A]one;
+[A]One the conflict,
+[F#m]one the [Bm]peril [B7]One the
+[C#m]march in [Bm]God be[E]gun:
+[E]One the gladness [C#m]of re[F#m]joicing
+On the [A]far e[E]ternal shore,
+[C#m]Where the One Al[A]mighty [E]Father
+[A]Reigns in [D]love for [E]ever[A]more.
 
 {verse 4}
-Onward, therefore, pilgrim brothers, Onward,
-with the cross our aid! Bear its shame,
-and fight its battle,
-Till we rest beneath its shade.
-Soon shall come the great awaking,
-Soon the rending of the tomb;
-Then the scatt''ring of all shadows,
-And the end of toil and gloom.
-', 'published', 'public_domain', 'Words: Bernhardt S. Ingemann, 1826. Translated by Sabine Baring-Gould, 1867. | Music: ''Rex Gloriae'' Henry Thomas Smart, 1868. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[A]Onward, [F#m]therefore,
+[A]pilgrim [E]brothers, [A]Onward,
+[D]with the [E]cross our [A]aid!
+[A]Bear its shame, and [F#m]fight its [Bm]battle,
+[B7]Till we [C#m]rest be[Bm]neath its [E]shade.
+[E]Soon shall come the [C#m]great a[F#m]waking,
+Soon the [A]rending [E]of the tomb;
+[C#m]Then the scatt''ring [A]of all [E]shadows,
+[A]And the [D]end of [E]toil and [A]gloom.
+', 'published', 'public_domain', 'Words: Bernhardt S. Ingemann, 1826. Translated by Sabine Baring-Gould, 1867. | Music: ''Rex Gloriae'' Henry Thomas Smart, 1868. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('when-the-roll-is-called-up-yonder', 'When The Roll Is Called Up Yonder', 'james-milton-black', 'worship', 'Ab', 100, '4/4', array['Easter', 'Morning']::text[], 'Public Domain', 1893, 'V1, C, V2, C, V3, C', '{verse 1}
-When the trumpet of the Lord shall sound,
-and time shall be no more,
-And the morning breaks, eternal,
-bright and fair; When the saved of earth
-shall gather over on the other shore,
-And the roll is called up yonder, I''ll be there.
+[Ab]When the trumpet of the Lord shall sound,
+and time shall [Db]be no more,
+[Ab]And the morning breaks, eternal,
+[Eb]bright and fair; [Ab]When the saved of earth
+[Ab]shall gather over on the [Db]other shore,
+[Ab]And the roll is [Eb]called up yonder,
+[Ab]I''ll be there.
 
 {verse 2}
-On that bright and cloudless morning
-when the dead in Christ shall rise,
-And the glory of His resurrection share;
-When His chosen ones shall gather
-to their home beyond the skies,
+[Ab]On that bright and cloudless morning
+when the dead in [Db]Christ shall rise,
+[Ab]And the glory of His resur[Eb]rection share;
+[Ab]When His chosen ones shall gather
+to their home be[Db]yond the skies,
 
 {verse 3}
-Let us labor for the Master
-from the dawn till setting sun,
-Let us talk of all His wondrous love and care;
-Then when all of life is over,
-and our work on earth is done,
+[Ab]Let us labor for the Master
+from the dawn till [Db]setting sun,
+[Ab]Let us talk of all His
+wondrous [Eb]love and care;
+[Ab]Then when all of life is over,
+and our work on [Db]earth is done,
 
 {chorus}
-When the roll is called up yonder, When the roll
-When the roll is called up yonder, I''ll be there, When the roll
-is called up yonder, When the roll is called up
-is called up yonder, I''ll be there, When the roll is called up
-yonder, When the roll is called up yonder, I''ll be there.
-', 'published', 'public_domain', 'Words: James Milton Black, 1893. | Music: ''When The Roll Is Called Up Yonder'' James Milton Black, 1893. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]When the roll is called up yon[Fm]der, When the roll
+[Ab]When the roll is called up yonder, [Fm]I''ll be there, When the roll
+[Eb7]is [Eb]called up yonder, [Ab]When the roll [Db]is called up
+[Eb7]is [Eb]called up yonder, [Ab]I''ll be there, When [Db]the roll is called up
+[Db]yonder, When the roll is [Eb]called up yonder, [Ab]I''ll be there.
+', 'published', 'public_domain', 'Words: James Milton Black, 1893. | Music: ''When The Roll Is Called Up Yonder'' James Milton Black, 1893. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('guide-me-o-thou-great-jehovah', 'Guide Me, O Thou Great Jehovah', 'william-williams-tr-peter-williams', 'worship', 'G', 120, '4/4', array['Communion', 'Heaven']::text[], 'Public Domain', 1745, null, '{verse 1}
-Guide me, O Thou great Jehovah,
-Pilgrim through this barren land. I am weak,
-but Thou art mighty; Hold me with Thy pow''rful hand.
-Bread of Heaven, Bread of Heaven,
-Feed me till I want no more;
-Feed me till I want no more.
+[G]Guide me, O Thou great Je[D]hovah,
+[G]Pilgrim [C]through this [D]barren [G]land.
+I am weak, but Thou art [D]mighty;
+[G]Hold me with Thy [D]pow''rful [G]hand.
+[D7]Bread of [D]Heaven, [G]Bread of Heaven,
+Feed me [D]till I want no [D7]more;
+[Bm]Feed me [G]till I [D]want no [G]more.
 
 {verse 2}
-Open now the crystal fountain,
-Whence the healing stream doth flow;
-Let the fire and cloudy pillar
-Lead me all my journey through.
-Strong Deliv''rer, strong Deliv''rer,
-Be Thou still my Strength and Shield;
-Be Thou still my Strength and Shield.
+[G]Open now the crystal [D]fountain,
+[G]Whence the [C]healing [D]stream doth [G]flow;
+Let the fire and cloudy [D]pillar
+[G]Lead me all my [D]journey [G]through.
+[D7]Strong De[D]liv''rer, [G]strong Deliv''rer,
+Be Thou [D]still my Strength and [D7]Shield;
+[Bm]Be Thou [G]still my [D]Strength and [G]Shield.
 
 {verse 3}
-Lord, I trust Thy mighty power,
-Wondrous are Thy works of old;
-Thou deliver''st Thine from thralldom,
-Who for naught themselves had sold:
-Thou didst conquer, Thou didst conquer, Sin,
-and Satan and the grave, Sin,
-and Satan and the grave.
+[G]Lord, I trust Thy mighty [D]power,
+[G]Wondrous [C]are Thy [D]works of [G]old;
+Thou deliver''st Thine from [D]thralldom,
+[G]Who for naught them[D]selves had [G]sold:
+[D7]Thou didst [D]conquer,
+[G]Thou didst conquer, Sin,
+and [D]Satan and the [D7]grave, [Bm]Sin,
+and [G]Satan [D]and the [G]grave.
 
 {verse 4}
-When I tread the verge of Jordan,
-Bid my anxious fears subside; Death of deaths,
-and hell''s destruction,
-Land me safe on Canaan''s side. Songs of praises,
-songs of praises, I will ever give to Thee;
-I will ever give to Thee.
+[G]When I tread the verge of [D]Jordan,
+[G]Bid my [C]anxious [D]fears sub[G]side;
+Death of deaths, and hell''s de[D]struction,
+[G]Land me safe on [D]Canaan''s [G]side.
+[D7]Songs of [D]praises, [G]songs of praises,
+I will [D]ever give to [D7]Thee;
+[Bm]I will [G]ever [D]give to [G]Thee.
 
 {verse 5}
-Musing on my habitation,
-Musing on my heav''nly home,
-Fills my soul with holy longings: Come,
-my Jesus, quickly come; Vanity is all I see;
-Lord, I long to be with Thee! Lord,
-I long to be with Thee!
-', 'published', 'public_domain', 'Words: William Williams, 1745.  Translated by Peter Williams, 1771. | Music: ''Cwm Rhondda'' John Hughes, 1907.  Setting: "The Methodist Hymnbook" (UK), 1933. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]Musing on my habi[D]tation,
+[G]Musing [C]on my [D]heav''nly [G]home,
+Fills my soul with holy [D]longings: [G]Come,
+my Jesus, [D]quickly [G]come;
+[D7]Vani[D]ty is [G]all I see; Lord,
+I [D]long to be with [D7]Thee! [Bm]Lord,
+I [G]long to [D]be with [G]Thee!
+', 'published', 'public_domain', 'Words: William Williams, 1745.  Translated by Peter Williams, 1771. | Music: ''Cwm Rhondda'' John Hughes, 1907.  Setting: "The Methodist Hymnbook" (UK), 1933. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('he-leadeth-me', 'He Leadeth Me', 'joseph-h-gilmore', 'worship', 'D', 100, '4/4', array['Grace']::text[], 'Public Domain', 1862, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-He leadeth me, O blessèd thought!
-O words with heav''nly comfort fraught!
-Whate''er I do,
-where''er I be Still ''tis God''s hand that leadeth me.
+[D]He leadeth me, O bless[G]èd thought!
+O words [D]with heav''nly com[A]fort fraught!
+[D]Whate''er I do,
+where''er [G]I be Still ''tis [D]God''s
+hand [Bm]that lead[D]eth me.
 
 {verse 2}
-Sometimes mid scenes of deepest gloom,
-Sometimes where Eden''s bowers bloom,
-By waters still, ov''r troubled sea,
-Still ''tis His hand that leadeth me.
+[D]Sometimes mid scenes of deep[G]est gloom,
+Sometimes [D]where Eden''s bow[A]ers bloom,
+[D]By waters still, ov''r troub[G]led sea,
+Still ''tis [D]His hand [Bm]that lead[D]eth me.
 
 {verse 3}
-Lord, I would place my hand in Thine,
-Nor ever murmur nor repine; Content,
-whatever lot I see,
-Since ''tis my God that leadeth me.
+[D]Lord, I would place my hand [G]in Thine,
+Nor e[D]ver murmur nor [A]repine; [D]Content,
+whatever lot [G]I see,
+Since ''tis [D]my God [Bm]that lead[D]eth me.
 
 {verse 4}
-And when my task on earth is done,
-When by Thy grace the vict''ry''s won,
-E''en death''s cold wave I will not flee,
-Since God through Jordan leadeth me.
+[D]And when my task on earth [G]is done,
+When by [D]Thy grace the vic[A]t''ry''s won,
+[D]E''en death''s cold wave I will [G]not flee,
+Since God [D]through Jor[Bm]dan lead[D]eth me.
 
 {chorus}
-He leadeth me, He leadeth me, By His own hand He leadeth me;
-His faithful follow''r I would be, For by His hand He leadeth me.
-', 'published', 'public_domain', 'Words: Joseph H. Gilmore, 1862. | Music: Music and Setting: ''He Leadeth Me'' William B. Bradbury, 1864. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]He lead[F#m]eth me, [G]He leadeth me, [D]By His own hand [Bm]He lead[A]eth me;
+[D]His faith[F#m]ful fol[A7]low''r I [G]would be, [D]For by His hand [Bm]He lead[D]eth me.
+', 'published', 'public_domain', 'Words: Joseph H. Gilmore, 1862. | Music: Music and Setting: ''He Leadeth Me'' William B. Bradbury, 1864. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('heavenly-father-send-thy-blessing', 'Heavenly Father Send Thy Blessing', 'christopher-wordsworth', 'worship', 'Eb', 120, '3/2', array['Holy Spirit']::text[], 'Public Domain', 1863, null, '{verse 1}
-Heav''nly Father,
-send Thy blessing On Thy children gathered here,
-May they all, Thy Name confessing,
-Be to Thee forever dear; May they be,
-like Joseph, loving, Dutiful, and chaste,
-and pure; And their faith, like David, proving,
-Steadfast unto death endure.
+[Eb]Heav''nly Father,
+[Cm]send Thy blessing [Eb]On
+Thy children gathered here,
+[Eb]May they all, Thy [Cm]Name confessing,
+[Eb]Be to Thee forever dear; May they be,
+like [Ab]Joseph, loving, [Eb]Dutiful,
+and [Ab]chaste, and pure; [Eb]And their faith,
+like [Cm]David, proving,
+[Eb]Steadfast unto death endure.
 
 {verse 2}
-Holy Savior,
-who in meekness Didst vouchsafe a child to be,
-Guide their steps, and help their weakness,
-Bless and make them like to Thee;
-Bear Thy lambs, when they are weary,
-In Thine arms and at Thy breast;
-Through life''s desert, dry and dreary,
-Bring them to Thy heav''nly rest.
+[Eb]Holy Savior,
+[Cm]who in meekness [Eb]Didst
+vouchsafe a child to be,
+[Eb]Guide their steps,
+and [Cm]help their weakness,
+[Eb]Bless and make them like to Thee;
+[Eb]Bear Thy lambs, when [Ab]they are weary,
+[Eb]In Thine arms and [Ab]at Thy breast;
+[Eb]Through life''s desert, [Cm]dry and dreary,
+[Eb]Bring them to Thy heav''nly rest.
 
 {verse 3}
-Spread Thy golden pinions o''er them,
-Holy Spirit, from above, Guide them, lead them,
-go before them, Give them peace, and joy,
-and love; Thy true temples, Holy Spirit,
-May they with Thy glory shine,
-And immortal bliss inherit,
-And for evermore be Thine.
-', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1863. | Music: ''Ripley (Gregorian)'' from a Gregorian Chant.  Setting: Lowell Mason, 1839. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]Spread Thy golden [Cm]pinions o''er them,
+[Eb]Holy Spirit, from above, Guide them,
+lead them, [Cm]go before them,
+[Eb]Give them peace, and joy, and love;
+[Eb]Thy true temples, [Ab]Holy Spirit,
+[Eb]May they with Thy [Ab]glory shine,
+[Eb]And immortal [Cm]bliss inherit,
+[Eb]And for evermore be Thine.
+', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1863. | Music: ''Ripley (Gregorian)'' from a Gregorian Chant.  Setting: Lowell Mason, 1839. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('lord-thee-i-love-with-all-my-heart', 'Lord, Thee I Love with All My Heart', 'martin-schalling-tr-catherine-winkworth', 'worship', 'Bb', 120, '4/4', array['Cross', 'Grace', 'Prayer']::text[], 'Public Domain', 1571, null, '{verse 1}
-Lord, Thee I love with all my heart;
-I pray Thee, ne''er from me depart;
-With tender mercy cheer me.
-Earth has no pleasure I would share, Yea,
-Heav''n itself were void and bare If Thou, Lord,
-wert not near me. And should
-my heart for sorrow break,
-My trust in Thee can nothing shake.
-Thou art the portion I have sought;
-Thy precious blood my soul has bought.
-Lord Jesus Christ, My God and Lord,
-my God and Lord, Forsake me not!
-I trust Thy Word.
+[Bb]Lord, [F]Thee I love with [Eb]all my [Bb]heart;
+I [Dm]pray Thee,
+[F]ne''er from [Eb]me de[Dm]part;
+[Dm]With [Eb]tender [Bb]mer[F]cy cheer [Bb]me.
+Earth [F]has no pleasure [Eb]I would [Bb]share,
+[Gm]Yea, [Dm]Heav''n it[F]self were
+[Eb]void and [Dm]bare If [Eb]Thou,
+Lord, [Bb]wert [F]not near [Bb]me.
+And should my heart for [Gm]sorrow [F]break,
+My [Bb]trust in Thee can nothing [F]shake.
+[Bb]Thou art the [F]portion I have [Bb]sought;
+Thy pre[Gm]cious blood [C7]my
+soul [F]has [Bb]bought.
+[F]Lord [Gm]Jesus [F]Christ,
+My [Eb]God and [Gm]Lord,
+my [Dm]God and [Bb]Lord, For[Eb]sake me [F]not!
+I [F7]trust Thy [Bb]Word.
 
 {verse 2}
-Yea, Lord, ''twas Thy rich bounty gave My body,
-soul, and all I have In this poor life of labor.
-Lord, grant that I in every place May glorify
-Thy lavish grace And serve and help my neighbor.
-Let no false doctrine me beguile,
-Let Satan not my soul defile.
-Give strength and patience unto me
-To bear my cross and follow Thee.
-Lord Jesus Christ, My God and Lord,
-my God and Lord, In death Thy comfort still afford.
+[Bb]Yea, [F]Lord,
+''twas Thy rich [Eb]bounty [Bb]gave [Gm]My [Dm]body,
+[F]soul, and [Eb]all I [Dm]have In
+[Eb]this poor [Bb]life [F]of la[Bb]bor.
+Lord, [F]grant that I in [Eb]every [Bb]place [Gm]May [Dm]glori[F]fy Thy
+[Eb]lavish [Dm]grace And [Eb]serve
+and [Bb]help [F]my neigh[Bb]bor.
+Let no false doctrine [Gm]me be[F]guile,
+Let [Bb]Satan not my soul de[F]file.
+[Bb]Give strength and [F]patience unto [Bb]me To
+bear [Gm]my cross [C7]and fol[F]low [Bb]Thee.
+[F]Lord [Gm]Jesus [F]Christ,
+My [Eb]God and [Gm]Lord,
+my [Dm]God and [Bb]Lord,
+In [Eb]death Thy [F]comfort [F7]still a[Bb]fford.
 
 {verse 3}
-Lord, let at last Thine angels come,
-To Abr''am''s bosom bear me home,
-That I may die unfearing;
-And in its narrow chamber keep My body safe
-in peaceful sleep Until Thy reappearing.
-And then from death awaken me,
-That these mine eyes with joy may see,
-O Son of God, Thy glorious face,
-My Savior and my fount of grace.
-Lord Jesus Christ, My prayer attend,
-my prayer attend,
-And I will praise Thee without end!
-', 'published', 'public_domain', 'Words: Martin Schalling, circa 1571.  Translated by Catherine Winkworth, 1858. | Music: ''Herzlich Lieb hab ich Dich O Herr'' Strassburg, 1577.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Bb]Lord, [F]let at last Thine [Eb]angels [Bb]come,
+[Gm]To [Dm]Abr''am''s [F]bosom [Eb]bear me [Dm]home,
+[Dm]That [Eb]I may [Bb]die [F]unfear[Bb]ing;
+And [F]in its narrow [Eb]chamber [Bb]keep [Gm]My [Dm]body [F]safe
+in [Eb]peaceful [Dm]sleep Un[Eb]til
+Thy [Bb]re[F]appear[Bb]ing.
+And then from death a[Gm]waken [F]me,
+That [Bb]these mine eyes with joy may [F]see,
+[Bb]O Son of [F]God, Thy glorious [Bb]face,
+My Sa[Gm]vior and [C7]my fount [F]of [Bb]grace.
+[F]Lord [Gm]Jesus [F]Christ,
+My [Eb]prayer at[Gm]tend,
+my [Dm]prayer at[Bb]tend,
+And [Eb]I will [F]praise Thee [F7]without [Bb]end!
+', 'published', 'public_domain', 'Words: Martin Schalling, circa 1571.  Translated by Catherine Winkworth, 1858. | Music: ''Herzlich Lieb hab ich Dich O Herr'' Strassburg, 1577.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('more-love-to-thee', 'More Love to Thee', 'elizabeth-payson-prentis', 'worship', 'Ab', 75, '4/4', array['Prayer']::text[], 'Public Domain', 1856, null, '{verse 1}
-More love to Thee, O Christ; More love to Thee;
-Hear Thou the pray''r I make On bended knee;
-This is my earnest plea, More love, O Christ,
-to Thee, More love to Thee; More love to Thee.
+[Ab]More love to Thee, O Christ;
+More [Gm]love to [Eb]Thee;
+[Ab]Hear Thou the pray''r I
+make [Bbm]On [Eb]bended [Ab]knee;
+[Db]This is my earnest [Ab]plea, [Eb7]More love,
+O Christ, to [Ab]Thee,
+[Db]More love to [Ab]Thee;
+[Bbm]More [Eb]love to [Ab]Thee.
 
 {verse 2}
-Once earthly joy I craved,
-Sought peace and rest; Now thee alone I seek,
-Give what is best; This all my pray''r shall be,
-More love, O Christ, to Thee, More love to Thee;
-More love to Thee.
+[Ab]Once earthly joy I craved,
+Sought [Gm]peace and [Eb]rest;
+[Ab]Now thee alone I seek,
+[Bbm]Give [Eb]what is [Ab]best;
+[Db]This all my pray''r shall [Ab]be,
+[Eb7]More love, O Christ, to [Ab]Thee,
+[Db]More love to [Ab]Thee;
+[Bbm]More [Eb]love to [Ab]Thee.
 
 {verse 3}
-Then shall my latest breath, Whisper Thy praise,
-This be the parting cry My heart shall raise;
-This still its pray''r shall be, More love,
-O Christ, to Thee, More love to Thee;
-More love to Thee.
-', 'published', 'public_domain', 'Words: Elizabeth Payson Prentis, 1856. | Music: ''More Love to Thee'' William Howard Doane, 1870.  Setting: William Howard Doane, 1870, alt. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Then shall my latest breath,
+Whis[Gm]per Thy [Eb]praise,
+[Ab]This be the parting cry
+[Bbm]My [Eb]heart shall [Ab]raise;
+[Db]This still its pray''r shall [Ab]be,
+[Eb7]More love, O Christ, to [Ab]Thee,
+[Db]More love to [Ab]Thee;
+[Bbm]More [Eb]love to [Ab]Thee.
+', 'published', 'public_domain', 'Words: Elizabeth Payson Prentis, 1856. | Music: ''More Love to Thee'' William Howard Doane, 1870.  Setting: William Howard Doane, 1870, alt. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('my-faith-looks-up-to-thee', 'My Faith Looks Up To Thee', 'ray-palmer', 'worship', 'D', 100, '4/4', array['Cross', 'Grace', 'Prayer']::text[], 'Public Domain', 1830, null, '{verse 1}
-My faith looks up to Thee, Thou Lamb of Calvary,
-Savior divine! Now hear me while I pray,
+[D]My faith looks [A]up to [D]Thee,
+[A]Thou Lamb of [A7]Calva[A]ry,
+Sa[Em]vior di[A7]vine!
+[D]Now hear me while I pray,
 take all my guilt away,
-O let me from this day be wholly Thine!
+O [A]let me [D]from this
+day be [G]whol[A]ly [D]Thine!
 
 {verse 2}
-May Thy rich grace impart
-Strength to my fainting heart,
-my zeal inspire! As Thou hast died for me,
-O may my love to Thee, Pure warm,
-and changeless be, a living fire!
+[D]May Thy rich [A]grace im[D]part
+[A]Strength to my [A7]fainting [A]heart,
+[D]my [Em]zeal in[A7]spire!
+[D]As Thou hast died for me,
+O may my love to Thee, [Bm]Pure [A]warm,
+and [D]changeless be, a [G]liv[A]ing [D]fire!
 
 {verse 3}
-While life''s dark maze I tread,
-And griefs around me spread, be Thou my Guide;
-Bid darkness turn to day,
+[D]While life''s dark [A]maze I [D]tread,
+[A]And griefs a[A7]round me [A]spread,
+[D]be [Em]Thou my [A7]Guide;
+[D]Bid darkness turn to day,
 wipe sorrow''s tears away,
-Nor let me ever stray from Thee aside.
+[Bm]Nor [A]let me [D]ever stray
+from [G]Thee [A]a[D]side.
 
 {verse 4}
-When ends life''s transient dream,
-When death''s cold sullen stream over me roll;
-Blest Savior, then in love,
-fear and distrust remove; O bear me safe above,
-a ransomed soul!
-', 'published', 'public_domain', 'Words: Ray Palmer, 1830.  Music and Setting: ''Olivet'' Lowell Mason, 1832. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]When ends life''s [A]transient [D]dream,
+[A]When death''s cold [A7]sullen
+[A]stream [D]ov[Em]er me [A7]roll;
+[D]Blest Savior, then in love,
+fear and distrust remove;
+O [A]bear me [D]safe above,
+a [G]ran[A]somed [D]soul!
+', 'published', 'public_domain', 'Words: Ray Palmer, 1830.  Music and Setting: ''Olivet'' Lowell Mason, 1832. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('not-worthy-lord-to-gather-up-the-crumbs', 'Not Worthy, Lord, to Gather Up the Crumbs', 'edward-henry-bickersteth', 'worship', 'Eb', 100, '4/4', array['Communion', 'Prayer']::text[], 'Public Domain', 1872, null, '{verse 1}
-Not worthy, Lord,
-to gather up the crumbs With trembling
-hand that from Thy table fall,
-A weary, heavy laden sinner comes To
-plead Thy promise and obey Thy call.
+[Eb]Not [Bb]worthy, [Cm]Lord,
+[Eb]to [Ab]gather [C7]up the [Eb]crumbs With [Cm]trembling
+[Ab]hand [Eb]that [Fm]from Thy [Eb]table [Bb]fall,
+A weary, [Cm]hea[Eb]vy [Ab]laden [C]sinner [Fm]comes [Bb7]To
+[Gm]plead Thy [Eb]promise [Cm]and
+o[Eb]bey [Bb]Thy [Eb]call.
 
 {verse 2}
-I am not worthy to be thought Thy child,
-Nor sit the last and lowest at Thy board;
-Too long a wanderer and too oft beguiled;
-I only ask one reconciling word.
+I [Bb]am not [Cm]wor[Eb]thy
+[Ab]to be [C7]thought Thy [Eb]child,
+Nor [Cm]sit the [Ab]last [Eb]and
+[Fm]lowest [Eb]at Thy [Bb]board;
+[Eb]Too [Bb]long a [Cm]wan[Eb]derer
+[Ab]and too [C]oft be[Fm]guiled;
+I [Gm]only [Eb]ask one
+[Cm]recon[Eb]cil[Bb]ing [Eb]word.
 
 {verse 3}
-One word from Thee, my Lord, one smile,
-one look, And I could face the cold,
-rough world again; And with that treasure in my heart
-could brook The wrath of
-devils and the scorn of men.
+[Eb]One [Bb]word from [Cm]Thee, [Eb]my [Ab]Lord,
+one [C7]smile, one [Eb]look,
+And [Cm]I could [Ab]face [Eb]the [Fm]cold,
+rough [Eb]world a[Bb]gain;
+[Eb]And [Bb]with that [Cm]trea[Eb]sure [Ab]in my [C]heart could [Fm]brook
+[Bb7]The [Gm]wrath of [Eb]devils
+[Cm]and the [Eb]scorn [Bb]of [Eb]men.
 
 {verse 4}
-And is not mercy Thy prerogative- Free mercy,
-boundless, fathomless, divine? Me, Lord,
-the chief of sinners, me forgive,
-And Thine the greater glory, only Thine.
+[Eb]And [Bb]is not [Cm]mer[Eb]cy [Ab]Thy
+pre[C7]roga[Eb]tive- Free [Cm]mercy,
+[Ab]bound[Eb]less, [Fm]fathom[Eb]less,
+di[Bb]vine? [Eb]Me, [Bb]Lord,
+the [Cm]chief [Eb]of [Ab]sinners,
+[C]me for[Fm]give,
+[Bb7]And [Gm]Thine the [Eb]greater [Cm]glory,
+on[Bb]ly [Eb]Thine.
 
 {verse 5}
-I hear Thy voice; Thou bid''st me come and rest;
-I come, I kneel, I clasp Thy piercèd feet;
-Thou bid''st me take my place,
-a welcome guest Among Thy saints,
-and of Thy banquet eat.
+I [Bb]hear Thy [Cm]voice;
+[Eb]Thou [Ab]bid''st me [C7]come and [Eb]rest;
+I [Cm]come, I [Ab]kneel,
+I [Fm]clasp Thy [Eb]piercèd [Bb]feet;
+[Eb]Thou [Bb]bid''st me [Cm]take [Eb]my [Ab]place,
+a [C]welcome [Fm]guest
+A[Gm]mong Thy [Eb]saints,
+and [Cm]of Thy [Eb]ban[Bb]quet [Eb]eat.
 
 {verse 6}
-My praise can only breathe itself in prayer,
-My prayer can only lose itself in Thee;
-Dwell Thou forever in my heart, and there, Lord,
-let me sup with Thee; sup Thou with me.
-', 'published', 'public_domain', 'Words: Edward Henry Bickersteth, 1872.  Music: ''Eventide'' William H. Monk, 1861.  Setting: William H. Monk, 1861. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]My [Bb]praise [Cm]can only breathe itself in prayer,
+[Eb]My [Ab]prayer [C7]can only [Eb]lose itself [Cm]in Thee;
+[Ab]Dwell [Eb]Thou [Fm]forever in [Eb]my [Bb]heart, and there, Lord,
+let me [Cm][Eb]sup [Ab]with [C]Thee; [Fm]sup [Bb7]Thou with me.
+', 'published', 'public_domain', 'Words: Edward Henry Bickersteth, 1872.  Music: ''Eventide'' William H. Monk, 1861.  Setting: William H. Monk, 1861. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-that-the-lord-would-guide-my-ways', 'O That The Lord Would Guide My Ways', 'isaac-watts', 'worship', 'Ab', 130, '3/2', array['Grace']::text[], 'Public Domain', 1719, null, '{verse 1}
-O that the Lord would guide my
-ways To keep His statutes still!
-O that my God would grant me
-grace To know and do His will!
+[Ab]O that the Lord [Eb7]would guide my
+ways [Ab]To keep His sta[F7]tutes still!
+[Ab]O that my God [Eb7]would grant me
+grace [Ab]To know and do His will!
 
 {verse 2}
-O send Thy Spirit down to
-write Thy law upon my heart!
-Nor let my tongue indulge deceit,
-Nor act the liar''s part.
+[Ab]O send Thy Spi[Eb7]rit down to
+write [Ab]Thy law upon [F7]my heart!
+[Ab]Nor let my tongue [Eb7]indulge deceit,
+[Ab]Nor act the liar''s part.
 
 {verse 3}
-From vanity turn off mine eyes;
-Let no corrupt design,
-Nor covetous desires arise Within this soul of mine.
+[Ab]From vanity [Eb7]turn off mine eyes;
+[Ab]Let no corrupt [F7]design,
+[Ab]Nor covetous [Eb7]desires arise
+[Ab]Within this soul of mine.
 
 {verse 4}
-Order my footsteps by Thy Word,
-And make my heart sincere;
-Let sin have no dominion, Lord,
-But keep my conscience clear.
+[Ab]Order my foot[Eb7]steps by Thy Word,
+[Ab]And make my heart [F7]sincere;
+[Ab]Let sin have no [Eb7]dominion, Lord,
+[Ab]But keep my conscience clear.
 
 {verse 5}
-Assist my soul, too apt to stray,
-A stricter watch to keep;
-And should I e''er forget Thy way,
-Restore Thy wand''ring sheep.
+[Ab]Assist my soul, [Eb7]too apt to stray,
+[Ab]A stricter watch [F7]to keep;
+[Ab]And should I e''er [Eb7]forget Thy way,
+[Ab]Restore Thy wand''ring sheep.
 
 {verse 6}
-Make me to walk in Thy commands,
-''Tis a delightful road; Nor let my head,
-or heart, or hands, Offend against my God.
-', 'published', 'public_domain', 'Words: Isaac Watts, 1719, alt. | Music: ''Evan'' or ''Eva'' William H. Havergal, 1847.  Setting: Lowell Mason, 1850. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Make me to walk [Eb7]in Thy commands,
+''Tis [Ab]a delightful road; [F7]Nor let my head,
+[Ab]or heart, or hands, [Eb7]Offend against my God.
+', 'published', 'public_domain', 'Words: Isaac Watts, 1719, alt. | Music: ''Evan'' or ''Eva'' William H. Havergal, 1847.  Setting: Lowell Mason, 1850. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('on-my-heart-imprint-thine-image', 'On My Heart Imprint Thine Image', 'thomas-hansen-kingo-tr-peer-olsen-strmme', 'worship', 'C', 100, '4/4', array['Cross', 'Grace']::text[], 'Public Domain', 1689, null, '{verse 1}
-On my heart imprint Thine image, Blessed Jesus,
-King of Grace That life''s riches, cares,
-and pleasures, Have no pow''r to Thee efface;
-This the superscription be:
-Jesus crucified for me, Is my life,
-my hope''s foundation, And my glory and salvation.
-', 'published', 'public_domain', 'Words: Thomas Hansen Kingo, 1689.  Translated by Peer Olsen Strømme, 1898, alt. | Music: ''Der Am Kreuz'' Johann Balthasar König, 1738.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Am]On my [F]heart im[C]print Thine [E]image,
+[Am]Blessed [F]Jesus,
+[E7]King of [Am]Grace That life''s [F]riches,
+[C]cares, and [E]pleasures,
+[Am]Have no [F]pow''r to [E7]Thee ef[Am]face;
+[C]This the super[A7]scription [F]be:
+[C]Jesus [Am]cruci[G]fied for [C]me,
+[C]Is my [Dm]life, my [F]hope''s foun[E]dation,
+[Am]And my [Dm]glory [Am]and sal[Em]va[Am]tion.
+', 'published', 'public_domain', 'Words: Thomas Hansen Kingo, 1689.  Translated by Peer Olsen Strømme, 1898, alt. | Music: ''Der Am Kreuz'' Johann Balthasar König, 1738.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('pass-me-not-o-gentle-savior', 'Pass Me Not, O Gentle Savior', 'fanny-j-crosby', 'worship', 'Ab', 100, '4/4', array['Grace']::text[], 'Public Domain', 1868, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-Pass me not, O gentle Savior,
-Hear my humble cry; While
-on others Thou art calling,
-Do not pass me by.
+[Ab]Pass me [Db]not, O gentle [Ab]Savior,
+[Eb7]Hear my [Eb]humble [Ab]cry;
+[Ab]While on [Db]others Thou art [Ab]calling,
+[Eb7]Do not [Eb]pass me [Ab]by.
 
 {verse 2}
-Let me at Thy throne of mercy Find a sweet relief,
-Kneeling there in deep contrition;
-Help my unbelief.
+[Ab]Let me [Db]at Thy throne of [Ab]mercy
+[Eb7]Find a [Eb]sweet re[Ab]lief,
+[Ab]Kneeling [Db]there in deep con[Ab]trition;
+[Eb7]Help my [Eb]unbe[Ab]lief.
 
 {verse 3}
-3, Trusting only in Thy merit,
-Would I seek Thy face; Heal my wounded,
-broken spirit, Save me by Thy grace.
+[Ab]3, Trusting [Db]only in Thy [Ab]merit,
+[Eb7]Would I [Eb]seek Thy [Ab]face;
+[Ab]Heal my [Db]wounded, broken [Ab]spirit,
+[Eb7]Save me [Eb]by Thy [Ab]grace.
 
 {verse 4}
-Thou the Spring of all my comfort,
-More than life to me,
-Whom have I on earth beside Thee?
-Whom in Heav''n but Thee?
+[Ab]Thou the [Db]Spring of all my [Ab]comfort,
+[Eb7]More than [Eb]life to [Ab]me,
+[Ab]Whom have [Db]I on earth be[Ab]side Thee?
+[Eb7]Whom in [Eb]Heav''n but [Ab]Thee?
 
 {chorus}
-Savior, Savior, Hear my humble cry;
-While on others Thou art calling, Do not pass me by.
-', 'published', 'public_domain', 'Words: Fanny J. Crosby, 1868. | Music: ''Pass Me Not O Gentle Savior'' William Howard Doane, 1870.  Setting: "The Coronation", 1872. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Savior, [Db]Savior, [Ab]Hear my humble [Eb]cry;
+[Ab]While on [Db]others Thou art [Ab]calling, [Eb7]Do not [Eb]pass me [Ab]by.
+', 'published', 'public_domain', 'Words: Fanny J. Crosby, 1868. | Music: ''Pass Me Not O Gentle Savior'' William Howard Doane, 1870.  Setting: "The Coronation", 1872. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('savior-like-a-shepherd-lead-us', 'Savior, Like A Shepherd Lead Us', 'attr-dorothy-ann-thrupp', 'worship', 'Eb', 100, '4/4', array['Grace', 'Prayer']::text[], 'Public Domain', 1836, null, '{verse 1}
-Savior, like a shepherd lead us,
-much we need Thy tender care;
-In Thy pleasant pastures feed us,
-for our use Thy folds prepare. Blessèd Jesus,
-blessèd Jesus! Thou hast bought us,
-Thine we are. Blessèd Jesus, blessèd Jesus!
-Thou hast bought us, Thine we are.
+[Eb]Savior, like a shepherd lead us,
+[Bb]much we [Bb7]need Thy tender [Eb]care;
+[Eb]In Thy pleasant pastures feed us,
+[Bb]for our [Bb7]use Thy folds pre[Eb]pare.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+Thou hast [Bb]bought us, Thine we [Eb]are.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+Thou hast bought us, [Bb7]Thine we [Eb]are.
 
 {verse 2}
-We are Thine, Thou dost befriend us,
-be the guardian of our way; Keep Thy flock,
-from sin defend us, seek us when we go astray.
-Blessèd Jesus, blessèd Jesus! Hear,
-O hear us when we pray. Blessèd Jesus,
-blessèd Jesus! Hear, O hear us when we pray.
+[Eb]We are Thine, Thou dost befriend us,
+[Bb]be the [Bb7]guardian of our [Eb]way;
+[Eb]Keep Thy flock, from sin defend us,
+[Bb]seek us [Bb7]when we go a[Eb]stray.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus! Hear,
+O [Bb]hear us when we [Eb]pray.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus! Hear,
+O hear us [Bb7]when we [Eb]pray.
 
 {verse 3}
-Thou hast promised to receive us,
-poor and sinful though we be;
-Thou hast mercy to relieve us,
-grace to cleanse and pow''r to free.
-Blessèd Jesus, blessèd Jesus!
-We will early turn to Thee. Blessèd Jesus,
-blessèd Jesus! We will early turn to Thee.
+[Eb]Thou hast promised to receive us,
+[Bb]poor and [Bb7]sinful though we [Eb]be;
+[Eb]Thou hast mercy to relieve us,
+[Bb]grace to [Bb7]cleanse and pow''r to [Eb]free.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+We will [Bb]early turn to [Eb]Thee.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+We will early [Bb7]turn to [Eb]Thee.
 
 {verse 4}
-Early let us seek Thy favor,
-early let us do Thy will;
-Blessèd Lord and only Savior,
-with Thy love our bosoms fill. Blessèd Jesus,
-blessèd Jesus! Thou hast loved us,
-love us still. Blessèd Jesus, blessèd Jesus!
-Thou hast loved us, love us still.
-', 'published', 'public_domain', 'Words: attr. Dorothy Ann Thrupp, 1836. | Music: Music and Setting: ''Bradbury'' William B. Bradbury, 1859. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]Early let us seek Thy favor,
+[Bb]early [Bb7]let us do Thy [Eb]will;
+[Eb]Blessèd Lord and only Savior,
+[Bb]with Thy [Bb7]love our bosoms [Eb]fill.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+Thou hast [Bb]loved us, love us [Eb]still.
+[Eb]Blessèd [Ab]Jesus, blessèd [Eb]Jesus!
+Thou hast loved us, [Bb7]love us [Eb]still.
+', 'published', 'public_domain', 'Words: attr. Dorothy Ann Thrupp, 1836. | Music: Music and Setting: ''Bradbury'' William B. Bradbury, 1859. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('take-my-life-and-let-it-be', 'Take My Life And Let It Be', 'frances-r-havergal', 'worship', 'G', 140, '3/4', array[]::text[], 'Public Domain', 1874, null, '{verse 1}
-Take my life, and let it be consecrated, Lord,
-to Thee. Take my moments and my days;
-let them flow in ceaseless praise.
+[G]Take my [D]life,
+and [D7]let it [G]be conse[Am]crated,
+[G]Lord, to [D]Thee. [G]Take my
+[D]moments [D7]and my [G]days;
+let them [Am]flow in [G]ceaseless praise.
 
 {verse 2}
-Take my hands,
-and let them move at the impulse of Thy love.
-Take my feet,
-and let them be swift and beautiful for Thee.
+[G]Take my [D]hands,
+and [D7]let them [G]move at the
+[Am]impulse [G]of Thy [D]love.
+[G]Take my [D]feet,
+and [D7]let them [G]be swift
+and [Am]beauti[G]ful for Thee.
 
 {verse 3}
-Take my voice, and let me sing always, only,
-for my King. Take my lips,
-and let them be filled with messages from Thee.
+[G]Take my [D]voice, and [D7]let me [G]sing always,
+[Am]only, [G]for my [D]King. [G]Take my [D]lips,
+and [D7]let them [G]be filled
+with [Am]messa[G]ges from Thee.
 
 {verse 4}
-Take my silver and my gold;
-not a mite would I withhold. Take my intellect,
-and use every pow''r as Thou shalt choose.
+[G]Take my [D]silver [D7]and my [G]gold;
+not a [Am]mite would [G]I with[D]hold.
+[G]Take my [D]intell[D7]ect,
+and [G]use every [Am]pow''r as [G]Thou shalt choose.
 
 {verse 5}
-Take my will, and make it Thine;
-it shall be no longer mine. Take my heart,
-it is Thine own; it shall be Thy royal throne.
+[G]Take my [D]will, and [D7]make it [G]Thine;
+it shall [Am]be no [G]longer [D]mine.
+[G]Take my [D]heart, it [D7]is Thine [G]own;
+it shall [Am]be Thy [G]royal throne.
 
 {verse 6}
-Take my love, my Lord,
-I pour at Thy feet its treasure store.
-Take myself, and I will be ever, only,
-all for Thee.
-', 'published', 'public_domain', 'Words: Frances R. Havergal, 1874.  Music: ''Mozart'' Wolfgang Amadeus Mozart (1756-1791). | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]Take my [D]love, my Lord,
+I [D7]pour at [G]Thy [Am]feet its treasure store.
+[G]Take myself, [D]and [G]I will be ever, only,
+[D]all [D7]for Thee. [G]
+', 'published', 'public_domain', 'Words: Frances R. Havergal, 1874.  Music: ''Mozart'' Wolfgang Amadeus Mozart (1756-1791). | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('take-thou-my-hand-and-lead-me', 'Take Thou My Hand and Lead Me', 'julie-katharina-von-hausmann', 'worship', 'F', 120, '4/4', array['Grace', 'Evening']::text[], 'Public Domain', 1862, null, '{verse 1}
-Take Thou my hand,
-and lead me o''er life''s rough way,
-with Heav''nly Manna feed me from day to day.
-Alone my footsteps falter and straggle wide,
-Lord who my life canst alter be Thou my guide.
+[F]Take Thou [Am]my hand,
+[F]and lead [C]me [F]o''er life''s [Dm]rough [F]way,
+[F]with Heav''n[Am]ly Man[F]na feed
+[C]me [F]from day [Dm]to [F]day.
+[F]Alone [C]my foot[F]steps fal[C]ter
+[F]and strag[Gm]gle [C]wide,
+[C7]Lord who [Bb]my life [F]canst
+al[Dm]ter [Bb]be Thou [F]my guide.
 
 {verse 2}
-Take Thou my heart and hide it in folds of grace
-Though pain or woe betide it to know Thy face Draw,
-Lord, of Thy good pleasure Thy child to Thee,
-And grant me faith''s full
-measure though naught I see.
+[F]Take Thou [Am]my heart [F]and hide [C]it [F]in folds [Dm]of [F]grace
+[F]Though pain [Am]or woe [F]betide [C]it
+[F]to know [Dm]Thy [F]face Draw,
+Lord, [C]of Thy [F]good plea[C]sure
+[F]Thy child [Gm]to [C]Thee,
+[C7]And grant [Bb]me faith''s [F]full
+mea[Dm]sure [Bb]though naught [F]I see.
 
 {verse 3}
-Though oft I think Thou hidest Thy wondrous might,
-Still to my goal Thou guidest me through dark night,
-Take, then, my hands and lead me till life is o''er,
-With heav''nly manna feed me forevermore.
-', 'published', 'public_domain', 'Words: Julie Katharina von Hausmann, 1862. | Music: ''So Nimm Denn Meine Hände'' Friedrich Silcher, 1842.  Setting: Donna Snell, circa 1975. | copyright: public domain. Setting released into the public domain by Donna Snell 10 Nov 2010. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Though oft [Am]I think [F]Thou
+hid[C]est [F]Thy won[Dm]drous [F]might,
+[F]Still to [Am]my goal [F]Thou guid[C]est
+[F]me through [Dm]dark [F]night,
+[F]Take, then,
+[C]my hands [F]and lead [C]me
+[F]till life [Gm]is [C]o''er,
+[C7]With heav''n[Bb]ly man[F]na
+feed [Dm]me [Bb]forev[F]ermore.
+', 'published', 'public_domain', 'Words: Julie Katharina von Hausmann, 1862. | Music: ''So Nimm Denn Meine Hände'' Friedrich Silcher, 1842.  Setting: Donna Snell, circa 1975. | copyright: public domain. Setting released into the public domain by Donna Snell 10 Nov 2010. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('whiter-than-snow', 'Whiter Than Snow', 'james-nicholson', 'worship', 'A', 80, '3/4', array['Cross']::text[], 'Public Domain', 1872, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-Lord Jesus, I long to be perfectly whole;
+[A]Lord Jesus, I long to be perfectly whole;
 I want Thee forever to live in my soul,
-Break down ev''ry idol, cast out ev''ry foe;
-Now wash me and I shall be whiter than snow.
+Break down ev[D]''ry idol, cast out ev''ry foe;
+[A]Now wash me and I shall
+[E]be whiter [A]than snow.
 
 {verse 2}
-Lord Jesus, look down from Thy throne in the skies,
-And help me to make a complete sacrifice;
-I give up myself, and whatever I know,
-Now wash me and I shall be whiter than snow.
+[A]Lord Jesus,
+look down from Thy throne in the skies,
+And help [D]me to make a complete sacrifice;
+I give up [D]myself, and whatever I know,
+[A]Now wash me and I shall
+[E]be whiter [A]than snow.
 
 {verse 3}
-Lord Jesus, for this I most humbly entreat,
+[A]Lord Jesus, for this I most humbly entreat,
 I wait, blessed Lord, at Thy crucified feet,
-By faith, for my cleansing,
-I see Thy blood flow,
-Now wash me and I shall be whiter than snow.
+By faith, for [D]my cleansing,
+[A]I see Thy blood flow,
+[A]Now wash me and I shall
+[E]be whiter [A]than snow.
 
 {verse 4}
-Lord Jesus, Thou seest I patiently wait,
+[A]Lord Jesus, Thou seest I patiently wait,
 Come now, and within me a new heart create;
-To those who have sought Thee,
-Thou never said''st ``No,'''' Now wash
-me and I shall be whiter than snow.
+To those who [D]have sought Thee,
+Thou never said''st ``No,'''' [A]Now wash
+me and I shall [E]be whiter [A]than snow.
 
 {chorus}
-Whiter than snow, yes, whiter than snow;
-Now wash me, and I shall be whiter than snow.
-', 'published', 'public_domain', 'Words: James Nicholson, 1872. | Music: ''Whiter Than Snow'' William Gustavus Fischer, 1872.  Setting: "Pentecostal Hymns, No. 2", 1898. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[A]Whiter [E7]than snow, [F#m]yes, whiter [D]than snow;
+[D]Now wash me, and I shall [E]be whiter [A]than snow.
+', 'published', 'public_domain', 'Words: James Nicholson, 1872. | Music: ''Whiter Than Snow'' William Gustavus Fischer, 1872.  Setting: "Pentecostal Hymns, No. 2", 1898. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('happy-the-man-who-feareth-god', 'Happy the Man Who Feareth God', 'martin-luther-tr-richard-massie', 'worship', 'D', 100, '4/4', array['Communion', 'Heaven']::text[], 'Public Domain', 1524, null, '{verse 1}
-Happy the man who feareth God,
-Whose feet His holy ways have trod;
-Thine own good hand shall nourish thee,
-And well and happy shalt thou be.
+[D]Hap[A]py the [D]man who [G]feareth [D]God,
+Whose [G]feet His holy [A]ways have [D]trod;
+Thine own good [Bm]hand shall [G]nourish [D]thee,
+And well [A]and [Em]happy shalt [A]thou be.
 
 {verse 2}
-Thy wife shall, like a fruitful vine,
-Fill all thy house with clusters fine;
-Thy children all be fresh and sound,
-Like olive- plants thy table round.
+[D]Thy [A]wife shall, [D]like a [G]fruitful [D]vine,
+Fill [G]all thy house with [A]clusters [D]fine;
+Thy children [Bm]all be [G]fresh and [D]sound,
+Like ol[A]ive- [Em]plants thy ta[A]ble round.
 
 {verse 3}
-Lo! to the man these blessings cleave
-Who in God''s holy fear doth live;
-From him the ancient curse hath
-fled By Adam''s race inherited.
+[D]Lo! [A]to the [D]man these [G]blessings [D]cleave
+Who [G]in God''s holy [A]fear doth [D]live;
+From him the [Bm]ancient [G]curse hath
+[D]fled By A[A]dam''s [Em]race inher[A]ited.
 
 {verse 4}
-Out of Mount Zion God shall send,
-And crown with joy thy latter end;
-That thou Jerusalem mayst see,
-In favor and prosperity.
+[D]Out [A]of Mount [D]Zion [G]God shall [D]send,
+And [G]crown with joy thy [A]latter [D]end;
+That thou Je[Bm]rusa[G]lem mayst [D]see,
+In fa[A]vor [Em]and prosper[A]ity.
 
 {verse 5}
-He shall be with thee in thy ways,
-And give thee health and length of days Yea,
-thou shalt children''s children see,
-And peace on Israel shall be.
-', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translated by Richard Massie, 1854. | Music: ''Wo Gott Zum Haus (Walter)'' from Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]He [A]shall be [D]with thee [G]in thy [D]ways,
+And [G]give thee health and
+[A]length of [D]days Yea,
+thou shalt [Bm]children''s [G]children [D]see,
+And peace [A]on [Em]Israel [A]shall be.
+', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translated by Richard Massie, 1854. | Music: ''Wo Gott Zum Haus (Walter)'' from Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('happy-the-man-who-feareth-god-2', 'Happy the Man Who Feareth God', 'martin-luther-tr-richard-massie', 'worship', 'Eb', 100, '4/4', array['Communion', 'Heaven']::text[], 'Public Domain', 1524, null, '{verse 1}
-Happy the man who feareth God,
-Whose feet His holy ways have trod;
-Thine own good hand shall nourish thee,
-And well and happy shalt thou be.
+[Eb]Happy the man who feareth [Bb]God,
+Whose [Eb]feet His [Fm]holy [Eb]ways have trod;
+[Eb]Thine [Ab]own good [Eb]hand
+shall [Fm]nourish [Cm]thee,
+And [Gm]well and [Eb]happy [Fm]shalt thou [Eb]be.
 
 {verse 2}
-Thy wife shall, like a fruitful vine,
-Fill all thy house with clusters fine;
-Thy children all be fresh and sound,
-Like olive- plants thy table round.
+[Eb]Thy wife shall, like a fruitful [Bb]vine,
+Fill [Eb]all thy [Fm]house with [Eb]clusters fine;
+[Eb]Thy [Ab]children [Eb]all
+be [Fm]fresh and [Cm]sound,
+Like [Gm]olive- [Eb]plants thy [Fm]table [Eb]round.
 
 {verse 3}
-Lo! to the man these blessings cleave
-Who in God''s holy fear doth live;
-From him the ancient curse hath
-fled By Adam''s race inherited.
+[Eb]Lo! to the man these blessings [Bb]cleave
+Who [Eb]in God''s [Fm]holy [Eb]fear doth live;
+[Eb]From [Ab]him the [Eb]ancient [Fm]curse hath
+[Cm]fled By [Gm]Adam''s [Eb]race in[Fm]herit[Eb]ed.
 
 {verse 4}
-Out of Mount Zion God shall send,
-And crown with joy thy latter end;
-That thou Jerusalem mayst see,
-In favor and prosperity.
+[Eb]Out of Mount Zion God shall [Bb]send,
+And [Eb]crown with [Fm]joy thy [Eb]latter end;
+[Eb]That [Ab]thou Je[Eb]rusa[Fm]lem mayst [Cm]see,
+In [Gm]favor [Eb]and pros[Fm]perit[Eb]y.
 
 {verse 5}
-He shall be with thee in thy ways,
-And give thee health and length of days Yea,
-thou shalt children''s children see,
-And peace on Israel shall be.
-', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translated by Richard Massie, 1854. | Music: ''Wo Gott Zum Haus'' Klug''s Geistliche Lieder, Wittenberg, 1533. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]He shall be with thee in thy [Bb]ways,
+And [Eb]give thee [Fm]health
+and [Eb]length of days Yea,
+[Ab]thou shalt [Eb]children''s [Fm]children [Cm]see,
+And [Gm]peace on [Eb]Isra[Fm]el shall [Eb]be.
+', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translated by Richard Massie, 1854. | Music: ''Wo Gott Zum Haus'' Klug''s Geistliche Lieder, Wittenberg, 1533. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('he-who-would-valiant-be', 'He Who Would Valiant Be', 'john-bunyan', 'worship', 'D', 120, '4/4', array['Evening']::text[], 'Public Domain', 1684, null, '{verse 1}
-He who would valiant be ''gainst all disaster,
-Let him in constancy follow the Master.
-There''s no discouragement shall make him once
-relent His first avowed intent to be a pilgrim.
+[D]He who would [Bm]valiant [G]be
+[A7]''gainst [D]all dis[A]aster,
+[D]Let him in [Bm]constan[G]cy
+[A7]fol[D]low the [A]Master.
+[D]There''s [Bm]no dis[Em]courage[G]ment [Em]shall [D]make him once
+re[A]lent [D]His [A]first a[G]vowed
+in[A]tent to [D]be a pilgrim.
 
 {verse 2}
-Who so beset him round with dismal stories Do but
-themselves confound his strength the more is.
-No foes shall stay his might;
-though he with giants fight,
-He will make good his right to be a pilgrim.
+[D]Who so be[Bm]set him [G]round [A7]with [D]dismal [A]stories [D]Do
+but them[Bm]selves con[G]found
+[A7]his [D]strength the [A]more is.
+[D]No [Bm]foes shall [Em]stay his [G]might;
+[Em]though [D]he with giants [A]fight,
+[D]He [A]will make [G]good his
+[A]right to [D]be a pilgrim.
 
 {verse 3}
-Since, Lord, Thou dost defend us with Thy Spirit,
-We know we at the end, shall life inherit.
-Then fancies flee away!
-I''ll fear not what men say,
-I''ll labor night and day to be a pilgrim.
-', 'published', 'public_domain', 'Words: John Bunyan, 1684. Modified by Percy Dearmer, 1906. | Music: ''Monks Gate'' traditional English.  Setting: Ralph Vaughan Williams, 1904. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]Since, Lord,
+Thou [Bm]dost de[G]fend
+[A7]us [D]with Thy [A]Spirit,
+[D]We know we [Bm]at the [G]end,
+[A7]shall [D]life in[A]herit.
+[D]Then [Bm]fancies [Em]flee a[G]way!
+[Em]I''ll [D]fear not what men [A]say,
+[D]I''ll [A]labor [G]night and
+[A]day to [D]be a pilgrim.
+', 'published', 'public_domain', 'Words: John Bunyan, 1684. Modified by Percy Dearmer, 1906. | Music: ''Monks Gate'' traditional English.  Setting: Ralph Vaughan Williams, 1904. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('let-us-ever-walk-with-jesus', 'Let Us Ever Walk With Jesus', 'sigmund-von-birken-tr-j-adam-rimbach', 'worship', 'D', 100, '4/4', array['Easter', 'Cross', 'Heaven']::text[], 'Public Domain', 1652, null, '{verse 1}
-Let us ever walk with Jesus,
-Follow His example pure, Flee the world,
-which would deceive us And to sin our souls allure.
-Ever in His footsteps treading, Body here,
-yet soul above, Full of faith and hope and love,
-Let us do the Father''s bidding. Faithful Lord,
-abide with me; Savior, lead, I follow Thee.
+[D]Let us [Em]ever [G]walk with [A]Jesus,
+[Bm]Follow [D]His e[A]xample [D]pure,
+[D]Flee the [Em]world,
+which [G]would de[A]ceive us [Bm]And
+to [D]sin our [A]souls al[D]lure.
+[D]Ever [Bm]in His [E7]footsteps [A]treading,
+[G]Body [Em]here, yet [A]soul above,
+[A]Full of [G]faith and [Bm]hope and [A]love,
+Let us [Bm]do the [E7]Father''s [A]bidding.
+[G]Faithful [Bm]Lord, a[A]bide with me;
+[Bm]Savior, [D]lead, I [A]follow [D]Thee.
 
 {verse 2}
-Let us suffer here with Jesus, To His image,
-e''er conform; Heaven''s glory soon will please us,
-Sunshine follow on the storm.
-Though we sow in tears of sorrow,
-We shall reap with heav''nly joy;
-And the fears that now annoy
-Shall be laughter on the morrow.
-Christ, I suffer here with Thee; There, oh,
-share Thy joy with me!
+[D]Let us [Em]suffer [G]here with [A]Jesus,
+[Bm]To His [D]image, [A]e''er con[D]form;
+[D]Heaven''s [Em]glory [G]soon will [A]please us,
+[Bm]Sunshine [D]follow [A]on the [D]storm.
+[D]Though we [Bm]sow in [E7]tears of [A]sorrow,
+[G]We shall [Em]reap with [A]heav''nly joy;
+[A]And the [G]fears that [Bm]now an[A]noy
+Shall be [Bm]laughter [E7]on the [A]morrow.
+[G]Christ, I [Bm]suffer [A]here with Thee;
+[Bm]There, oh, [D]share Thy [A]joy with [D]me!
 
 {verse 3}
-Let us also die with Jesus.
-His death from the second death,
-From our soul''s destruction, frees us,
-Quickens us with life''s glad breath.
-Let us mortify, while living,
-Flesh and blood and die to sin;
-And the grave that shuts us in
-Shall but prove the gate to heaven.
-Jesus, here I die to Thee There to live eternally.
+[D]Let us [Em]also [G]die with [A]Jesus.
+[Bm]His death [D]from the [A]second [D]death,
+[D]From our [Em]soul''s de[G]struction,
+[A]frees us,
+[Bm]Quickens [D]us with [A]life''s glad [D]breath.
+[D]Let us [Bm]morti[E7]fy, while [A]living,
+[G]Flesh and [Em]blood and [A]die to sin;
+[A]And the [G]grave that [Bm]shuts us [A]in
+Shall but [Bm]prove the [E7]gate to [A]heaven.
+[G]Jesus, [Bm]here I [A]die to Thee
+[Bm]There to [D]live e[A]ternal[D]ly.
 
 {verse 4}
-Let us gladly live with Jesus;
-Since He''s risen from the dead,
-Death and grave must soon release us. Jesus,
-Thou art now our Head,
-We are truly Thine own members;
-Where Thou livest, there live we.
-Take and own us constantly, Faithful Friend,
-as Thy dear brethren. Jesus,
-here I live to Thee, Also there eternally.
-', 'published', 'public_domain', 'Words: Sigmund von Birken, 1652.  Translated by J. Adam Rimbach, 1900. | Music: ''Lasset Uns Mit Jesu Ziehen (Boltze)'' or ''Walk With Jesus'' or ''Let Us Ever Walk With Jesus'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]Let us [Em]gladly [G]live with [A]Jesus;
+[Bm]Since He''s [D]risen [A]from the [D]dead,
+[D]Death and [Em]grave must [G]soon re[A]lease us.
+[Bm]Jesus, [D]Thou art [A]now our [D]Head,
+[D]We are [Bm]truly [E7]Thine own [A]members;
+[G]Where Thou [Em]livest, [A]there live we.
+[A]Take and [G]own us [Bm]constant[A]ly,
+Faithful [Bm]Friend, as [E7]Thy dear [A]brethren.
+[G]Jesus, [Bm]here I [A]live to Thee,
+[Bm]Also [D]there e[A]ternal[D]ly.
+', 'published', 'public_domain', 'Words: Sigmund von Birken, 1652.  Translated by J. Adam Rimbach, 1900. | Music: ''Lasset Uns Mit Jesu Ziehen (Boltze)'' or ''Walk With Jesus'' or ''Let Us Ever Walk With Jesus'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-wants-all-of-his-children', 'Jesus Wants All Of His Children', 'mrs-james-w-wood', 'worship', 'D', 100, '4/4', array[]::text[], 'Public Domain', 1909, null, '{verse 1}
 Jesus wants all of His children to be good and true;
 He will help if we but ask Him,
@@ -1810,103 +2120,116 @@ He has paid for me!
 Jesus knew that we would fail Him so He came
 to be Life to all the poor and lost ones,
 life eternally!
-', 'published', 'public_domain', 'Words: verses 1-5 Mrs. James W. Wood, 1909. verses 6-7 Brian J. Dumont, 2008. | Music: Music and Setting: ''Blessed Are They'' Mrs. James W. Wood, from "Service in Song", Standard Pub. Co., 1909. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+', 'published', 'public_domain', 'Words: verses 1-5 Mrs. James W. Wood, 1909. verses 6-7 Brian J. Dumont, 2008. | Music: Music and Setting: ''Blessed Are They'' Mrs. James W. Wood, from "Service in Song", Standard Pub. Co., 1909. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('my-jesus-as-thou-wilt', 'My Jesus, As Thou Wilt', 'benjamin-schmolck-tr-jane-l-borthwick', 'worship', 'Eb', 100, '4/4', array['Heaven']::text[], 'Public Domain', 1704, null, '{verse 1}
-My Jesus, as Thou wilt! Oh,
-may Thy will be mine! Into Thy hand
-of love I would my all resign;
-Through sorrow, or through joy,
-conduct me as Thine own,
-And help me still to say, my Lord,
-Thy will be done!
+[Eb]My Jesus, [Bb]as Thou wilt! [Eb]Oh,
+may Thy will be mine! [Ab]Into Thy [Eb]hand
+of love I [Bb]would my [Eb]all re[Bb]sign;
+[Eb]Through sorrow, [Bb]or through joy,
+[Eb]conduct me [Eb7]as Thine [Ab]own,
+[Ab]And help me [Eb]still to say, my Lord,
+Thy will [Bb]be [Eb]done!
 
 {verse 2}
-My Jesus, as Thou wilt! If needy here and poor,
-Give me Thy people''s bread,
-their portion rich and sure.
-The manna of Thy Word Let my soul feed upon;
-And if all else should fail, my Lord,
-thy will be done!
+[Eb]My Jesus, [Bb]as Thou wilt!
+[Eb]If needy here and poor,
+[Ab]Give me Thy [Eb]people''s bread,
+their [Bb]portion [Eb]rich and [Bb]sure.
+[Eb]The manna [Bb]of Thy Word
+[Eb]Let my soul [Eb7]feed up[Ab]on;
+[Ab]And if all [Eb]else should fail, my Lord,
+thy will [Bb]be [Eb]done!
 
 {verse 3}
-My Jesus, as Thou wilt!
-Though seen through many''a tear,
-Let not my star of hope grow dim or disappear;
-Since Thou on earth hast wept,
-and sorrowed oft alone,
-If I must weep with Thee, my Lord,
-Thy will be done!
+[Eb]My Jesus, [Bb]as Thou wilt!
+[Eb]Though seen through many''a tear,
+[Ab]Let not my [Eb]star of hope
+grow [Bb]dim or [Eb]disap[Bb]pear;
+[Eb]Since Thou on [Bb]earth hast wept,
+[Eb]and sorrowed [Eb7]oft a[Ab]lone,
+[Ab]If I must [Eb]weep with Thee, my Lord,
+Thy will [Bb]be [Eb]done!
 
 {verse 4}
-My Jesus, as Thou wilt!
-All shall be well for me;
-Each changing future scene I gladly trust with Thee:
-Straight to my home above I travel calmly on,
-And sing, in life or death, my Lord,
-Thy will be done!
-', 'published', 'public_domain', 'Words: Benjamin Schmolck, circa 1704.  Translated by Jane L. Borthwick, 1854. | Music: ''Jewett'' or ''Weber'' Carl M. von Weber, 1821.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]My Jesus, [Bb]as Thou wilt!
+[Eb]All shall be well for me;
+[Ab]Each changing [Eb]future scene I
+[Bb]gladly [Eb]trust with [Bb]Thee:
+[Eb]Straight to my [Bb]home above
+[Eb]I travel [Eb7]calmly [Ab]on,
+[Ab]And sing, in [Eb]life or death, my Lord,
+Thy will [Bb]be [Eb]done!
+', 'published', 'public_domain', 'Words: Benjamin Schmolck, circa 1704.  Translated by Jane L. Borthwick, 1854. | Music: ''Jewett'' or ''Weber'' Carl M. von Weber, 1821.  Setting: "Evangelical Lutheran Hymn-Book", 1931. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('now-sin-with-reign-unbroken', 'Now Sin, With Reign Unbroken', 'thomas-hansen-kingo-tr-paul-christian-paulsen', 'worship', 'F', 100, '4/4', array['Easter', 'Grace', 'Prayer', 'Morning']::text[], 'Public Domain', 1699, null, '{verse 1}
-Now sin with reign unbroken,
-no more can rule my life,
-Since God the Word hath spoken,
-That wins for me the strife; Baptized,
-reborn by grace I am redeem''d from evil,
-And have renounced the devil
-and all his works and ways.
+[F]Now sin [C]with reign [Bb]unbro[C]ken,
+[F]no more [Bb]can rule [F]my life,
+[F]Since God the Word [Dm]hath spo[C7]ken,
+[F]That wins for me [Bb]the [F]strife;
+[F]Baptized,
+reborn by [C]grace [Am]I am
+[C]redeem''d [D7]from e[Dm]vil,
+[F]And have renounced the de[Am]vil
+[D7]and all [F]his works and [Bb]ways.
 
 {verse 2}
-How can I rightly treasure My Savior''s death for me,
-When seeking worldly pleasure,
-I turn to that in glee? Oh,
-lest I go astray And unto sin surrender,
-Dear Lord, be my Defender, My Life, my Light,
-my Way.
+[F]How can [C]I right[Bb]ly trea[C]sure
+[F]My Sa[Bb]vior''s death [F]for me,
+[F]When seeking world[Dm]ly plea[C7]sure,
+[F]I turn to that [Bb]in [F]glee? Oh,
+lest I go a[C]stray [Am]And
+un[C]to sin [D7]surren[Dm]der,
+[F]Dear Lord, be my Defen[Am]der, [D7]My Life,
+[F]my Light, my [Bb]Way.
 
 {verse 3}
-What profits Easter morning,
-The temple curtain rent,
-When I neglect God''s warning To pray and to repent,
-When wandering abroad And yeilding to temptation,
-I lose my soul''s salvation, My home, my hope,
-my God.
+[F]What pro[C]fits Ea[Bb]ster mor[C]ning,
+[F]The tem[Bb]ple cur[F]tain rent,
+[F]When I neglect [Dm]God''s war[C7]ning
+[F]To pray and to [Bb]re[F]pent,
+[F]When wandering a[C]broad [Am]And
+yeil[C]ding to [D7]tempta[Dm]tion,
+[F]I lose my soul''s salva[Am]tion, [D7]My home,
+[F]my hope, my [Bb]God.
 
 {verse 4}
-My Jesus and my Savior, My Friend,
-my soul''s delight Oh help me not to waver,
-Though Adam offers fight!
-Help me to hate all sin,
-And with the utmost candor
-My heart to Thee Surrender,
-The crown of life to win.
-', 'published', 'public_domain', 'Words: Thomas Hansen Kingo, 1699. Translated by Paul Christian Paulsen, 1927. | Music: ''Au Meines Herzens Grunde'' or ''I Døden Jesus Blunded'' or ''Jeg Vil Din Pris Udsjunge'', David Wolder, 1598. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]My Je[C]sus and [Bb]my Sa[C]vior,
+[F]My Friend,
+[Bb]my soul''s [F]delight Oh
+help me not [Dm]to wa[C7]ver,
+[F]Though Adam of[Bb]fers [F]fight!
+[F]Help me to hate all [C]sin,
+[Am]And with [C]the ut[D7]most can[Dm]dor
+[F]My heart to Thee Surren[Am]der,
+[D7]The crown [F]of life to [Bb]win.
+', 'published', 'public_domain', 'Words: Thomas Hansen Kingo, 1699. Translated by Paul Christian Paulsen, 1927. | Music: ''Au Meines Herzens Grunde'' or ''I Døden Jesus Blunded'' or ''Jeg Vil Din Pris Udsjunge'', David Wolder, 1598. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('where-he-leads-me', 'Where He Leads Me', 'edward-or-ernest-william-blandy', 'worship', 'F', 100, '4/4', array['Cross', 'Grace']::text[], 'Public Domain', 1890, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-I can hear my Savior calling,
-I can hear my Savior calling,
-I can hear my Savior calling,
-"Take thy cross and follow, follow Me."
+[F]I can hear my Savior call[C]ing,
+[C7]I can hear [F]my Savior calling,
+[F]I can hear my Sa[Bb]vior calling,
+"Take thy cross and [C]follow, fol[F]low Me."
 
 {verse 2}
-I''ll go with Him through the garden,
-I''ll go with Him through the garden,
-I''ll go with Him through the garden,
-I''ll go with Him, with Him all the way.
+[F]I''ll go with Him through the gar[C]den,
+[C7]I''ll go with [F]Him through the garden,
+[F]I''ll go with Him through [Bb]the garden,
+I''ll go with Him, [C]with Him all [F]the way.
 
 {verse 3}
-I''ll go with Him through the judgment,
-I''ll go with Him through the judgment,
-I''ll go with Him through the judgment,
-I''ll go with Him, with Him all the way.
+[F]I''ll go with Him through the judg[C]ment,
+[C7]I''ll go with [F]Him through the judgment,
+[F]I''ll go with Him through [Bb]the judgment,
+I''ll go with Him, [C]with Him all [F]the way.
 
 {verse 4}
-He will give me grace and glory,
-He will give me grace and glory,
-He will give me grace and glory, And go with me,
-with me all the way.
+[F]He will give me grace and glo[C]ry,
+[C7]He will give [F]me grace and glory,
+[F]He will give me grace [Bb]and glory,
+And go with me, [C]with me all [F]the way.
 
 {chorus}
-Where He leads me I will follow, Where He leads me I will follow,
-Where He leads me I will follow; I''ll go with Him, with Him, all the way.
-', 'published', 'public_domain', 'Words: Edward (or Ernest) William Blandy, 1890. | Music: ''Blandy'' or ''Norris'' attr. John Samuel Norris (1844-1907) or Philip Paul Bliss (1838-1876). | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Where He leads me I will fol[C]low, [C7]Where He leads [F]me I will follow,
+[F]Where He leads me I [Bb]will follow; I''ll go with Him, [C]with Him, all [F]the way.
+', 'published', 'public_domain', 'Words: Edward (or Ernest) William Blandy, 1890. | Music: ''Blandy'' or ''Norris'' attr. John Samuel Norris (1844-1907) or Philip Paul Bliss (1838-1876). | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('did-you-think-to-pray', 'Did You Think To Pray?', 'mary-a-pepper-kidder', 'worship', 'F', 120, '4/4', array['Holy Spirit', 'Grace', 'Prayer', 'Morning']::text[], 'Public Domain', 1876, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
 Ere you left your room this morning,
 Did you think to pray?
@@ -1935,1029 +2258,1171 @@ Balm of Gilead did you borrow At the gates of day?
 
 {chorus}
 change the night to day; So when life seems dark and dreary, Don''t forget to pray.
-', 'published', 'public_domain', 'Words: Mary A. Pepper Kidder, 1876. | Music: ''Stockbridge'' or ''Did You Think To Pray'' William Oscar Perkins, 1876. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+', 'published', 'public_domain', 'Words: Mary A. Pepper Kidder, 1876. | Music: ''Stockbridge'' or ''Did You Think To Pray'' William Oscar Perkins, 1876. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-lord-my-god-i-thirst-for-you', 'O Lord, My God, I Thirst For You', 'traditional', 'worship', 'G', 100, '4/4', array['Prayer', 'Evening']::text[], 'Public Domain', null, null, '{verse 1}
-O Lord, my God, I thirst for You,
-I long to see your face,
-Just as the hunted deer is
-stressed I falter in the race;
-My heart cries out, my tears run down,
-I am in deep distress,
-''Where is your God?'' men say to me,
-They taunt me and oppress.
+[Em]O Lord, my God, [D7]I thirst [Em]for You,
+[G]I long to see [C]your [D]face,
+[G]Just as [C]the hunt[D]ed deer [Em]is
+stressed [G]I falter in [Am]the [Em]race;
+[Em]My heart [Bm]cries out,
+[G]my tears [D]run down,
+[G]I am in deep [C]dis[D]tress,
+[G]''Where is [C]your God?'' [Am]men say [Em]to me,
+[G]They taunt [Bm]me and [Am]op[Em]press.
 
 {verse 2}
-Lord, when will I be helped by You,
-I struggle day and night? O hear my prayer,
-enable me to stand in your great might;
-I look back on those days gone by when, Lord,
-You were so near,
-when in your house with festive
-throng I praised your Name so dear.
+[Em]Lord, when will I [D7]be helped [Em]by You,
+[G]I struggle day [C]and [D]night?
+[G]O hear [C]my prayer,
+[D]enab[Em]le me [G]to stand
+in your [Am]great [Em]might;
+[Em]I look [Bm]back on [G]those
+days [D]gone by [G]when,
+Lord, You were [C]so [D]near,
+[G]when in [C]your house [Am]with fes[Em]tive
+throng [G]I praised [Bm]your Name [Am]so [Em]dear.
 
 {verse 3}
-So why am I cast down, O Lord,
-and why should I feel low? You are my God,
-my Savior strong, Your praise from me shall flow;
-I think of all your works, O Lord,
-Your saving pow''r of old,
-So when beset and overwhelmed,
-I will your strength take hold.
+[Em]So why am I [D7]cast down, [Em]O Lord,
+[G]and why should I [C]feel [D]low?
+[G]You are [C]my God, [D]my Sa[Em]vior strong,
+[G]Your praise from me [Am]shall [Em]flow;
+[Em]I think [Bm]of all [G]your works, [D]O Lord,
+[G]Your saving pow''r [C]of [D]old,
+[G]So when [C]beset [Am]and o[Em]verwhelmed,
+[G]I will [Bm]your strength [Am]take [Em]hold.
 
 {verse 4}
-Your loving- kindness fills my days,
-Your song at night I sing,
-And when my fears assail again
-to You I''ll tightly cling;
-My hope is fixed on God, my Rock,
-His own He won''t forget; Be still my soul,
-my face will shine And I will praise Him yet.
-', 'published', 'public_domain', 'Words: unknown | Music: unknown | copyright: music and setting public domain.  Words: Copyright 2010, Anthony Robertson. These lyrics may be | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Em]Your loving- kind[D7]ness fills [Em]my days,
+[G]Your song at night [C]I [D]sing,
+[G]And when [C]my fears [D]assail [Em]again
+[G]to You I''ll tight[Am]ly [Em]cling;
+[Em]My hope [Bm]is fixed [G]on God, [D]my Rock,
+[G]His own He won''t [C]for[D]get;
+[G]Be still [C]my soul,
+[Am]my face [Em]will shine [G]And
+I [Bm]will praise [Am]Him [Em]yet.
+', 'published', 'public_domain', 'Words: unknown | Music: unknown | copyright: music and setting public domain.  Words: Copyright 2010, Anthony Robertson. These lyrics may be | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('our-father-thou-in-heaven-above', 'Our Father Thou in Heaven Above', 'martin-luther-tr-composite', 'worship', 'Bb', 140, '4/4', array['Cross', 'Holy Spirit', 'Prayer', 'Heaven']::text[], 'Public Domain', 1539, null, '{verse 1}
-Our Father, Thou in heav''n above,
-Who biddest us to dwell in love,
-As brethren of one family,
-To cry in ev''ry need to Thee,
-Teach us no thoughtless word to say,
-But from our inmost heart to pray.
+[Cm]Our [Eb]Father, [Bb]Thou in [Cm]heav''n a[C]bove,
+[Cm]Who [Gm]biddest [Bb]us to [Ab]dwell in [G]love,
+[Cm]As [Gm]brethren [Eb]of one [Cm]fami[C]ly,
+[F]To [Bb]cry in ev''ry [Gm]need to [G]Thee,
+[F]Teach [Bb]us no [Gm]thoughtless word to [Eb]say,
+[Cm]But [G7]from our [Ab]inmost
+[Cm]heart to [C]pray.
 
 {verse 2}
-Thy name be hallowed. Help us, Lord,
-In purity to keep Thy Word,
-That to the glory of Thy Name We
-walk before Thee free from blame.
-Let no false doctrine us pervert; All poor,
-deluded souls convert.
+[Cm]Thy [Eb]name be [Bb]hallowed. [Cm]Help us,
+[C]Lord, [Cm]In [Gm]puri[Bb]ty
+to [Ab]keep Thy [G]Word,
+[Cm]That [Gm]to the [Eb]glory [Cm]of Thy [C]Name
+[F]We [Bb]walk before Thee [Gm]free from [G]blame.
+[F]Let [Bb]no false [Gm]doctrine us per[Eb]vert;
+[Cm]All [G7]poor, de[Ab]luded [Cm]souls con[C]vert.
 
 {verse 3}
-Thy kingdom come. Thine let it
-be In time and in eternity.
-Let Thy good Spirit e''er be nigh
-Our hearts with graces to supply.
-Break Satan''s pow''r, defeat his rage;
-Preserve Thy Church from age to age.
+[Cm]Thy [Eb]kingdom [Bb]come.
+Thine [Cm]let it [C]be [Cm]In
+[Gm]time and [Bb]in e[Ab]terni[G]ty.
+[Cm]Let [Gm]Thy good [Eb]Spirit [Cm]e''er be [C]nigh
+[F]Our [Bb]hearts with graces [Gm]to sup[G]ply.
+[F]Break [Bb]Satan''s [Gm]pow''r,
+defeat his [Eb]rage; [Cm]Pre[G7]serve
+Thy [Ab]Church from [Cm]age to [C]age.
 
 {verse 4}
-Thy gracious will on earth be done
-As ''tis in heav''n before Thy throne;
-Obedience in our weal and woe And
-patience in all grief bestow.
-Curb flesh and blood and ev''ry ill
-That sets itself against Thy will.
+[Cm]Thy [Eb]gracious [Bb]will on [Cm]earth be [C]done
+[Cm]As [Gm]''tis in [Bb]heav''n
+be[Ab]fore Thy [G]throne;
+O[Gm]bedience [Eb]in our [Cm]weal and [C]woe
+[F]And [Bb]patience in all [Gm]grief be[G]stow.
+[F]Curb [Bb]flesh and [Gm]blood and ev''ry [Eb]ill
+[Cm]That [G7]sets it[Ab]self
+a[Cm]gainst Thy [C]will.
 
 {verse 5}
-Give us this day our daily bread
-And let us all be clothed and fed.
-From war and strife be our Defense,
-From famine and from pestilence,
-That we may live in godly peace,
-Free from all care and avarice.
+[Cm]Give [Eb]us this [Bb]day our [Cm]daily [C]bread
+[Cm]And [Gm]let us [Bb]all
+be [Ab]clothed and [G]fed.
+[Cm]From [Gm]war and [Eb]strife
+be [Cm]our De[C]fense,
+[F]From [Bb]famine and from [Gm]pesti[G]lence,
+[F]That [Bb]we may [Gm]live in godly [Eb]peace,
+[Cm]Free [G7]from all [Ab]care and [Cm]ava[C]rice.
 
 {verse 6}
-Forgive our sins, Lord, we implore,
-Remove from us their burden sore,
-As we their trespasses forgive
-Who by offenses us do grieve.
-Thus let us dwell in charity And
-serve our brother willingly.
+[Cm]Forgive [Eb]our [Bb]sins, Lord, [Cm]we [C]implore,
+[Cm]Remove [Gm]from [Bb]us their [Ab]burden sore, [G]
+[Cm]As [Gm]we [Eb]their trespasses [Cm][C]forgive
+[F]Who [Bb]by offenses us [Gm]do grieve. [G]
+[F]Thus [Bb]let us [Gm]dwell in charity [Eb]And
+[Cm]serve [G7]our brother [Ab]willingly.
 
 {verse 7}
-Into temptation lead us not.
-When evil foes against us plot
-And vex our souls on every hand,
-Oh, give us strength that we
-may stand Firm in the faith,
-a wellarmed host, Through comfort of the Holy Ghost!
+[Cm]Into [Eb]temptation [Bb]lead us [Cm]not. [C]
+[Cm]When [Gm]evil [Bb]foes against [Ab]us plot [G]
+[Cm]And [Gm]vex [Eb]our souls [Cm][C]on every hand,
+[F]Oh, [Bb]give us strength [Gm]that we [G]
+[F]may [Bb]stand Firm [Gm]in the faith, [Eb]
+[Cm]a [G7]wellarmed host, [Ab]Through comfort of the Holy Ghost!
 
 {verse 8}
-From evil, Lord, deliver us;
-The times and days are perilous.
-Redeem us from eternal death,
-And when we yield our dying breath, Console us,
-grant us calm release,
-And take our souls to Thee in peace.
+[Cm]From [Eb]evil, [Bb]Lord, deliver [Cm]us; [C]
+[Cm]The [Gm]times [Bb]and days [Ab]are perilous. [G]
+[Cm]Redeem [Gm]us [Eb]from eternal [Cm][C]death,
+[F]And [Bb]when we yield [Gm]our dying [G]breath, Console us,
+[F]grant [Bb]us calm [Gm]release, [Eb]
+[Cm]And [G7]take our [Ab]souls to Thee in peace.
 
 {verse 9}
-Amen, that is, So shall it be.
-Confirm our faith and hope in
-Thee That we may doubt not,
-but believe What here we ask we shall receive.
-Thus in Thy name and at Thy word We say: Amen.
-Oh, hear us, Lord! Amen.
-', 'published', 'public_domain', 'Words: Martin Luther, 1539. Translation composite. | Music: ''Vater Unser im Himmelreich'' attr. Martin Luther, found in Valentin Schumann''s Geistliche Lieder, Leipzig, 1539. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Cm]Amen, [Eb]that [Bb]is, So [Cm]shall [C]it be.
+[Cm]Confirm [Gm]our [Bb]faith and [Ab]hope in [G]
+[Cm]Thee [Gm]That [Eb]we may [Cm][C]doubt not,
+[F]but [Bb]believe What here [Gm]we ask [G]we shall receive.
+[F]Thus [Bb]in Thy [Gm]name and at [Eb]Thy word We say: Amen.
+[Cm]Oh, [G7]hear us, [Ab]Lord! Amen.
+', 'published', 'public_domain', 'Words: Martin Luther, 1539. Translation composite. | Music: ''Vater Unser im Himmelreich'' attr. Martin Luther, found in Valentin Schumann''s Geistliche Lieder, Leipzig, 1539. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('we-now-implore-god-the-holy-ghost', 'We Now Implore God the Holy Ghost', 'v1-ancient-german-martin-luther-tr-composite', 'worship', 'F', 140, '4/4', array['Cross', 'Holy Spirit', 'Grace']::text[], 'Public Domain', 1524, null, '{verse 1}
-We now implore God the Holy
-Ghost For the true faith,
-which we need the most,
-That in our last moments He may befriend us And,
-as homeward we journey, attend us. Lord,
-have mercy.
+[F]We [C]now im[F]plore [Bb]God [F]the
+Ho[Gm]ly [F]Ghost For the [Bb]true [C]faith,
+[Dm]which [F]we [Bb]need [Gm]the [F]most,
+That in [Am]our last [F]moments He
+[C]may be[A]friend [Dm]us [Gm]And,
+as [F]homeward [Bb]we jour[Am]ney,
+at[Dm]tend [C]us. [Bb]Lord, have [F]mercy.
 
 {verse 2}
-Shine in our hearts, O most precious Light,
-That we Jesus Christ may know aright,
-Clinging to our Savior,
-whose blood hath bought us.
-Who again to our homeland hath brought us. Lord,
-have mercy.
+[F]Shine [C]in our [F]hearts,
+O most [Bb]pre[Gm]cious [F]Light,
+That we [Bb]Je[C]sus [Dm]Christ
+[F]may [Bb]know [Gm]a[F]right,
+Clinging [Am]to our [F]Savior,
+whose [C]blood hath [A]bought [Dm]us.
+[Gm]Who a[F]gain to [Bb]our
+home[Am]land hath [Dm]brought [C]us.
+[Bb]Lord, have [F]mercy.
 
 {verse 3}
-Thou sacred Love, grace on us bestow,
-Set our hearts with heav''nly fire aglow
-That with hearts united we love each other,
-Of one mind, in peace with ev''ry brother. Lord,
-have mercy!
+[F]Thou [C]sacred [F]Love,
+[Bb]grace [F]on [Bb]us [Gm]be[F]stow,
+Set our [Bb]hearts [C]with [Dm]heav''n[F]ly [Bb]fire [Gm]a[F]glow
+That with [Am]hearts u[F]nited
+we [C]love each [A]o[Dm]ther,
+[Gm]Of one [F]mind,
+in [Bb]peace with [Am]ev''ry [Dm]bro[C]ther.
+[Bb]Lord, have [F]mercy!
 
 {verse 4}
-Thou highest Comfort in ev''ry need,
-Grant that neither shame nor death we heed,
-That e''en then our courage may never fail
-us When the Foe shall accuse and assail us.
-Lord, have mercy!
-', 'published', 'public_domain', 'Words: v.1 ancient German.  verses 2-4 Martin Luther, 1524.  Translation composite. | Music: ''Nun Bitten wir den Heiligen Geist'' ancient German found in Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Thou [C]highest [F]Com[Bb]fort
+[F]in [Bb]ev[Gm]''ry [F]need,
+Grant that [Bb]nei[C]ther [Dm]shame
+[F]nor [Bb]death [Gm]we [F]heed,
+That e''en [Am]then our [F]courage may [C]never [A]fail [Dm]us
+[Gm]When the [F]Foe shall [Bb]accuse
+[Am]and as[Dm]sail [C]us.
+[Bb]Lord, have [F]mercy!
+', 'published', 'public_domain', 'Words: v.1 ancient German.  verses 2-4 Martin Luther, 1524.  Translation composite. | Music: ''Nun Bitten wir den Heiligen Geist'' ancient German found in Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('all-creatures-of-our-god-and-king', 'All Creatures of Our God and King', 'francis-of-assisi-tr-william-h-draper', 'praise', 'D', 160, '6/4', array['Trinity', 'Heaven', 'Evening']::text[], 'Public Domain', 1225, 'V1, C, V2, C, V3, C, V4, C, V5, C, V6, C, V7, C', '{verse 1}
-All creatures of our God and King
-Lift up your voice and with us sing,
-Alleluia! Alleluia! Thou
-burning sun with golden beam,
-Thou silver moon with softer gleam!
-O praise Him!
+[D]All creatures of our [Bm]God and [A]King
+[D]Lift up [Bm]your voice and [A7]with us sing,
+A[A]llelu[D]ia! A[C#7]llelu[D]ia!
+Thou [A]burning [F#m]sun with gol[E7]den beam,
+[Bm]Thou sil[D]ver moon [Bm]with softer [B7]gleam!
+O [A]praise Him!
 
 {verse 2}
-Thou rushing wind that art so strong
-Ye clouds that sail in Heaven along,
-O praise Him! Alleluia! Thou rising moon,
-in praise rejoice, Ye lights of evening,
-find a voice!
+[D]Thou rushing wind that [Bm]art so [A]strong
+[D]Ye clouds [Bm]that sail in [A7]Heaven along,
+O [A]praise [D]Him! A[C#7]llelu[D]ia!
+Thou [A]rising [F#m]moon, in praise [E7]rejoice,
+[Bm]Ye lights [D]of eve[Bm]ning,
+find a [B7]voice!
 
 {verse 3}
-Thou flowing water, pure and clear,
-Make music for thy Lord to hear, O praise Him!
-Alleluia! Thou fire so masterful and bright,
-That givest man both warmth and light.
+[D]Thou flowing water, [Bm]pure and [A]clear,
+[D]Make mu[Bm]sic for thy [A7]Lord to hear,
+O [A]praise [D]Him! A[C#7]llelu[D]ia!
+Thou [A]fire so [F#m]masterful [E7]and bright,
+[Bm]That giv[D]est man
+[Bm]both warmth and [B7]light.
 
 {verse 4}
-Dear mother earth,
-who day by day Unfoldest blessings on our way,
-O praise Him! Alleluia!
-The flowers and fruits that in thee grow,
-Let them His glory also show.
+[D]Dear mother earth,
+who [Bm]day by [A]day [D]Unfold[Bm]est
+blessings [A7]on our way,
+O [A]praise [D]Him! A[C#7]llelu[D]ia!
+The [A]flowers and [F#m]fruits
+that in [E7]thee grow,
+[Bm]Let them [D]His glo[Bm]ry also [B7]show.
 
 {verse 5}
-And all ye men of tender heart,
-Forgiving others, take your part, O sing ye!
-Alleluia! Ye who long pain and sorrow bear,
-Praise God and on Him cast your care!
+[D]And all ye men of [Bm]tender [A]heart,
+[D]Forgiv[Bm]ing others, [A7]take your part,
+O [A]sing [D]ye! A[C#7]llelu[D]ia!
+Ye [A]who long [F#m]pain and sor[E7]row bear,
+[Bm]Praise God [D]and on [Bm]Him cast your [B7]care!
 
 {verse 6}
-And thou most kind and gentle Death,
-Waiting to hush our latest breath, O praise Him!
-Alleluia! Thou leadest home the child of God,
-And Christ our Lord the way hath trod.
+[D]And thou most kind [Bm]and gentle [A]Death,
+[D]Waiting to [Bm]hush our latest [A7]breath, O praise Him!
+[A][D]Alleluia! [C#7][D]Thou leadest home the child of God,
+And [A]Christ [F#m]our Lord [E7]the way hath trod.
 
 {verse 7}
-$1D$2 Let all things their Creator bless,
-And worship Him in humbleness, O praise Him!
-Alleluia! Praise, praise the Father,
-praise the Son, And praise the Spirit,
-Three in One!
+[D]$1D$2 Let all things [Bm]their Creator [A]bless,
+[D]And worship [Bm]Him in humbleness, [A7]O praise Him!
+[A][D]Alleluia! [C#7][D]Praise, praise the Father,
+praise [A]the [F#m]Son, And [E7]praise the Spirit,
+[Bm]Three [D]in One! [Bm] [B7]
 
 {chorus}
-O praise Him! Alleluia! Alleluia! Alleluia!
-', 'published', 'public_domain', 'Words: Francis of Assisi circa 1225. Translated by William H. Draper, 1919. | Music: ''Lasst Uns Erfreuen'' from Geistliche Kirchengesäng, Köln, 1623. Setting: Ralph Vaughan Williams, 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+O [A]praise [Em]Him! A[G]llelu[D]ia! Alleluia! A[A]lle[Em]lu[E7]ia!
+', 'published', 'public_domain', 'Words: Francis of Assisi circa 1225. Translated by William H. Draper, 1919. | Music: ''Lasst Uns Erfreuen'' from Geistliche Kirchengesäng, Köln, 1623. Setting: Ralph Vaughan Williams, 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('all-people-that-on-earth-do-dwell', 'All People That On Earth Do Dwell', 'william-kethe', 'praise', 'G', 120, 'none', array[]::text[], 'Public Domain', 1561, null, '{verse 1}
-All people that on earth do dwell,
-sing to the Lord with cheerful voice.
-Serve him with fear, his praise forth tell,
-come ye before him and rejoice!
+[G]All people [Em]that on earth [D]do [G]dwell,
+sing to the Lord [Em]with cheer[C]ful [G]voice.
+[Em]Serve [D]him with fear,
+his [C]praise [D]forth [G]tell,
+come ye [Em]before [Am]him and [D7]re[D]joice!
 
 {verse 2}
-Know that the Lord is God indeed;
-Without our aid he did us make;
-We are His flock, he doth us feed,
-And for His sheep He doth us take.
+[G]Know that the [Em]Lord is God [D]in[G]deed;
+Without our aid [Em]he did [C]us [G]make;
+[Em]We [D]are His flock,
+he [C]doth [D]us [G]feed,
+And for [Em]His sheep [Am]He doth [D7]us [D]take.
 
 {verse 3}
-O enter then his gates with praise,
-Approach with joy his courts unto: Praise, laud,
-and bless his Name always,
-For it is seemly so to do.
+[G]O enter [Em]then his gates [D]with [G]praise,
+Approach with joy [Em]his courts [C]un[G]to:
+[Em]Praise, [D]laud,
+and bless his [C]Name [D]al[G]ways,
+For it [Em]is seem[Am]ly so [D7]to [D]do.
 
 {verse 4}
-For why? The Lord our God is good,
-His mercy is forever sure:
-His truth at all times firmly stood,
-And shall from age to age endure.
-', 'published', 'public_domain', 'Words: William Kethe, circa 1561, alt.  Music: ''Old 100th'' Genevan Psalter, attr. Louis Bourgeois, c. 1551. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]For why? The [Em]Lord our God [D]is [G]good,
+His mercy is [Em]forev[C]er [G]sure:
+[Em]His [D]truth at all times [C]firm[D]ly [G]stood,
+And shall [Em]from age [Am]to age [D7]en[D]dure.
+', 'published', 'public_domain', 'Words: William Kethe, circa 1561, alt.  Music: ''Old 100th'' Genevan Psalter, attr. Louis Bourgeois, c. 1551. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('alleluia-alleluia-hearts-to-heaven-and-voices-raise', 'Alleluia, Alleluia! Hearts to Heaven and Voices Raise', 'christopher-wordsworth', 'praise', 'G', 115, '4/4', array['Easter', 'Cross', 'Grace', 'Thanksgiving']::text[], 'Public Domain', 1865, null, '{verse 1}
-Alleluia, alleluia! Hearts
-to Heav''n and voices raise:
-Sing to God a hymn of gladness,
-sing to God a hymn of praise. He,
-who on the cross a Victim,
-for the world''s salvation bled, Jesus Christ,
-the King of glory, now is risen from the dead.
+[G]Alleluia, [D]alle[G]luia!
+Hearts to [Am]Heav''n and [G]voices [D]raise:
+[G]Sing to [C]God a hymn of gladness,
+[G]sing to [D]God a [D7]hymn of [G]praise.
+[D]He, who [G]on the [D7]cross a [G]Victim,
+[D7]for the [B]world''s sal[Em]vation [D]bled,
+[G]Jesus [C]Christ, the King of glory,
+[G]now is [D]risen [D7]from the [G]dead.
 
 {verse 2}
-Now the iron bars are broken,
-Christ from death to life is born,
-Glorious life, and life immortal,
-on the holy Easter morn. Christ has triumphed,
-and we conquer by His mighty enterprise:
-We with Him to life eternal
-by His resurrection rise.
+[G]Now the iron [D]bars are [G]broken,
+Christ from [Am]death to [G]life is [D]born,
+[G]Glorious [C]life, and life immortal,
+[G]on the [D]holy [D7]Easter [G]morn.
+[D]Christ has [G]triumphed,
+[D7]and we [G]conquer [D7]by His
+[B]mighty [Em]enter[D]prise:
+[G]We with [C]Him to life eternal
+[G]by His [D]resur[D7]rection [G]rise.
 
 {verse 3}
-Christ is risen, Christ,
-the first fruits of the holy harvest field,
-Which will all its full abundance
-at His second coming yield:
-Then the golden ears of harvest
-will their heads before Him wave,
-Ripened by His glorious sunshine
-from the furrows of the grave.
+[G]Christ is risen, [D]Christ,
+the [G]first fruits of the
+[Am]holy [G]harvest [D]field,
+[G]Which will [C]all its full abundance
+[G]at His [D]second [D7]coming [G]yield:
+[D]Then the [G]golden [D7]ears of [G]harvest
+[D7]will their [B]heads be[Em]fore Him [D]wave,
+[G]Ripened [C]by His glorious sunshine
+[G]from the [D]furrows [D7]of the [G]grave.
 
 {verse 4}
-Christ is risen, we are risen!
-Shed upon us heav''nly grace,
-Rain and dew and gleams of glory
-from the brightness of Thy face;
-That we, with our hearts in Heaven,
-here on earth may fruitful be,
-And by angel hands be gathered, and be ever,
-Lord, with Thee.
+[G]Christ is risen, [D]we are [G]risen!
+Shed up[Am]on us [G]heav''nly [D]grace,
+[G]Rain and [C]dew and gleams of glory
+[G]from the [D]brightness [D7]of Thy [G]face;
+[D]That we, [G]with our [D7]hearts in [G]Heaven,
+[D7]here on [B]earth may [Em]fruitful [D]be,
+[G]And by [C]angel hands be gathered,
+[G]and be [D]ever, [D7]Lord, with [G]Thee.
 
 {verse 5}
-$1D$2 Alleluia, alleluia!
-Glory be to God on high; Alleluia!
-to the Savior who has gained the victory;
-Alleluia! to the Spirit,
-fount of love and sanctity: Alleluia, alleluia!
-to the Triune Majesty.
-', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1865. | Music: ''Ode to Joy'' Ludwig van Beethoven; Adapted by Edward Hodges, 1824. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]$1D$2 Alleluia, [D]alle[G]luia!
+Glory [Am]be to [G]God on [D]high;
+[G]Alle[C]luia! to the Savior [G]who
+has [D]gained the [D7]victo[G]ry;
+[D]Alle[G]luia! [D7]to the [G]Spirit,
+[D7]fount of [B]love and [Em]sancti[D]ty:
+[G]Alle[C]luia, alleluia!
+[G]to the [D]Triune [D7]Majes[G]ty.
+', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1865. | Music: ''Ode to Joy'' Ludwig van Beethoven; Adapted by Edward Hodges, 1824. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('angel-voices-ever-singing', 'Angel Voices, Ever Singing', 'francis-pott', 'worship', 'C', 100, '4/4', array['Holy Spirit', 'Trinity', 'Heaven', 'Evening']::text[], 'Public Domain', 1861, null, '{verse 1}
-Angel voices, ever singing,
-round Thy throne of light, Angel harps,
-forever ringing, rest not day or night;
-Thousands only live to bless Thee,
-and confess Thee Lord of might.
+[C]Angel voices, [F]ever [G]singing,
+[Am]round Thy [G7]throne of [G]light,
+[C]Angel [Am]harps, for[D]ever [G]ringing,
+[Am]rest not day or [G]night;
+[Em]Thousands [A]only [Dm]live to [G]bless Thee,
+[C]and con[F]fess Thee [G]Lord of [C]might.
 
 {verse 2}
-Thou Who art beyond the
-farthest mortal eye can scan,
-Can it be that Thou regardest songs of sinful man?
-Can we feel that Thou art near us and wilt hear us?
-Yea, we can.
+[C]Thou Who art be[F]yond the [G]farthest
+[Am]mortal [G7]eye can [G]scan,
+[C]Can it [Am]be that [D]Thou
+re[G]gardest [Am]songs of sinful [G]man?
+[Em]Can we [A]feel that [Dm]Thou art
+[G]near us [C]and wilt [F]hear us?
+[G]Yea, we [C]can.
 
 {verse 3}
-Lord, we know Thy love rejoices
-o''er each work of Thine;
-Thou didst ears and hands and
-voices for Thy praise combine;
-Craftsman''s art and music''s measure
-for Thy pleasure didst design.
+[C]Lord, we know Thy [F]love re[G]joices
+[Am]o''er each [G7]work of [G]Thine;
+[C]Thou didst [Am]ears and [D]hands and
+[G]voices [Am]for Thy praise com[G]bine;
+[Em]Craftsman''s [A]art and [Dm]music''s [G]measure
+[C]for Thy [F]pleasure [G]didst de[C]sign.
 
 {verse 4}
-Here, great God,
-today we offer of Thine own to Thee;
-And for Thine acceptance proffer,
-all unworthily, Hearts and minds,
-and hands and voices, in our choicest melody.
+[C]Here, great God,
+to[F]day we [G]offer [Am]of
+Thine [G7]own to [G]Thee;
+[C]And for [Am]Thine ac[D]ceptance [G]proffer,
+[Am]all unworthi[G]ly, [Em]Hearts and [A]minds,
+and [Dm]hands and [G]voices,
+[C]in our [F]choicest [G]melo[C]dy.
 
 {verse 5}
-$1D$2 Honor, glory, might and merit,
-Thine shall ever be, Father, Son,
-and Holy Spirit, blessed Trinity;
-Of the best that Thou hast given
-Earth and Heaven render Thee.
-', 'published', 'public_domain', 'Words: Francis Pott, 1861.  Music: ''Angel Voices (Monk)'' Edwin G. Monk, 1861. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]$1D$2 Honor, glory, [F]might and [G]merit,
+[Am]Thine shall [G7]ever [G]be, [C]Father,
+[Am]Son, and [D]Holy [G]Spirit,
+[Am]blessed Trini[G]ty;
+[Em]Of the [A]best that [Dm]Thou hast [G]given
+[C]Earth and [F]Heaven [G]render [C]Thee.
+', 'published', 'public_domain', 'Words: Francis Pott, 1861.  Music: ''Angel Voices (Monk)'' Edwin G. Monk, 1861. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('ascribe-to-the-lord-honor', 'Ascribe To the Lord Honor', 'bola-omodun-ilori', 'worship', 'Eb', 120, '4/4', array[]::text[], 'Public Domain', null, null, '{verse 1}
-Ascribe to the Lord, honor,
-And glory due His Name Worship in His holiness,
-Worthy is His pow''r and fame.
+[Eb]Ascribe [Bb]to the [Gm]Lord, hon[Eb]or,
+And glory due [Cm]His Name [Bb]Worship
+[Eb]in His [Gm]holi[Bb7]ness,
+[Cm]Worthy [Eb]is His [Bb7]pow''r and [Eb]fame.
 
 {verse 2}
-The Lord of glory thunders
-O''er great and mighty seas;
-His voice is so majestic,
-It breaks cedar to pieces.
+[Eb]The Lord [Bb]of glo[Gm]ry thun[Eb]ders
+O''er great and might[Cm]y seas;
+[Bb]His voice [Eb]is so [Gm]majest[Bb7]ic,
+[Cm]It breaks [Eb]cedar [Bb7]to piec[Eb]es.
 
 {verse 3}
-His voice like a mighty flash,
-Shakes the desert of Kadesh,
-It makes bare the thick forest
-No other voice is its match.
+[Eb]His voice [Bb]like a [Gm]mighty [Eb]flash,
+Shakes the desert [Cm]of Ka[Bb]desh,
+[Bb]It makes [Eb]bare the [Gm]thick for[Bb7]est
+[Cm]No o[Eb]ther voice [Bb7]is its [Eb]match.
 
 {verse 4}
-The Lord sits upon His throne,
-That''s set upon the flood.
-He gives strength to His people,
-Who put their trust in His word.
+[Eb]The Lord [Bb]sits up[Gm]on His [Eb]throne,
+That''s set upon [Cm]the flood.
+[Bb]He gives [Eb]strength to [Gm]His peo[Bb7]ple,
+[Cm]Who put [Eb]their trust [Bb7]in His [Eb]word.
 
 {verse 5}
-Ascribe to the Lord, honor,
-And glory due His Name,
-Worship Him in holiness
-Worthy is His might and fame.
-', 'published', 'public_domain', 'Words: Bola Omodun Ilori, 2012. | Music: ''Iyin Oluwa'' traditional Yoruba tune. | copyright: Tune public domain.  Lyrics and Setting Copyright 2012, Bola Omodun Ilori. These lyrics and this | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]Ascribe [Bb]to the [Gm]Lord, hon[Eb]or,
+And glory due [Cm]His Name,
+[Bb]Worship [Eb]Him in [Gm]holi[Bb7]ness
+[Cm]Worthy [Eb]is His [Bb7]might and [Eb]fame.
+', 'published', 'public_domain', 'Words: Bola Omodun Ilori, 2012. | Music: ''Iyin Oluwa'' traditional Yoruba tune. | copyright: Tune public domain.  Lyrics and Setting Copyright 2012, Bola Omodun Ilori. These lyrics and this | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('hallelujah-praise-jehovah-o-my-soul', 'Hallelujah, Praise Jehovah, O My Soul', 'psalm-146-tr-united-presbyterian-board-of-publication', 'praise', 'Eb', 120, '3/2', array['Heaven']::text[], 'Public Domain', 1909, null, '{verse 1}
-Hallelujah, praise Jehovah, O my soul,
-Jehovah praise; I will sing the glorious
-praises Of my God through all my days.
-Put no confidence in princes,
-Nor for help on man depend; He shall die,
-to dust returning, And his purposes shall end.
+[Eb]Hallelujah, [Cm]praise Jehovah,
+[Eb]O my soul, Jehovah praise;
+[Eb]I will sing the [Cm]glorious praises
+[Eb]Of my God through all my days.
+[Eb]Put no confi[Ab]dence in princes,
+[Eb]Nor for help on [Ab]man depend;
+[Eb]He shall die, to [Cm]dust returning,
+[Eb]And his purposes shall end.
 
 {verse 2}
-Happy is the man that chooses
-Israel''s God to be his aid;
-He is blest whose hope of blessing
-On the Lord his God is stayed.
-Heav''n and earth the Lord created,
-Seas and all that they contain;
-He delivers from oppression,
-Righteousness He will maintain.
+[Eb]Happy is the [Cm]man that chooses
+[Eb]Israel''s God to be his aid;
+[Eb]He is blest whose [Cm]hope of blessing
+[Eb]On the Lord his God is stayed.
+[Eb]Heav''n and earth the [Ab]Lord created,
+[Eb]Seas and all that [Ab]they contain;
+[Eb]He delivers [Cm]from oppression,
+[Eb]Righteousness He will maintain.
 
 {verse 3}
-Food He daily gives the hungry,
-Sets the mourning pris''ner free,
-Raises those bowed down with anguish,
-Makes the sightless eye to see.
-Well Jehovah loves the righteous,
-And the stranger He befriends,
-Helps the fatherless and widow,
-Judgment on the wicked sends.
+[Eb]Food He daily [Cm]gives the hungry,
+[Eb]Sets the mourning pris''ner free,
+[Eb]Raises those bowed [Cm]down with anguish,
+[Eb]Makes the sightless eye to see.
+[Eb]Well Jehovah [Ab]loves the righteous,
+[Eb]And the stranger [Ab]He befriends,
+[Eb]Helps the father[Cm]less and widow,
+[Eb]Judgment on the wicked sends.
 
 {verse 4}
-Hallelujah, praise Jehovah, O my soul,
-Jehovah praise; I will sing the glorious
-praises Of my God through all my days.
-Over all God reigns forever,
-Through all ages He is King; Unto Him, your God,
-O Zion, Joyful hallelujahs sing.
-', 'published', 'public_domain', 'Words: Psalm 146.  Translated by United Presbyterian Board of Publication, 1909. | Music: ''Ripley (Gregorian)'' from a Gregorian Chant.  Setting: Lowell Mason, 1839. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]Hallelujah, [Cm]praise Jehovah,
+[Eb]O my soul, Jehovah praise;
+[Eb]I will sing the [Cm]glorious praises
+[Eb]Of my God through all my days.
+[Eb]Over all God [Ab]reigns forever,
+[Eb]Through all ages [Ab]He is King;
+[Eb]Unto Him, your [Cm]God, O Zion,
+[Eb]Joyful hallelujahs sing.
+', 'published', 'public_domain', 'Words: Psalm 146.  Translated by United Presbyterian Board of Publication, 1909. | Music: ''Ripley (Gregorian)'' from a Gregorian Chant.  Setting: Lowell Mason, 1839. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('he-keeps-me-singing', 'He Keeps Me Singing', 'luther-b-bridgers', 'worship', 'Ab', 100, '4/4', array['Grace']::text[], 'Public Domain', 1910, 'V1, C, V2, C, V3, C, V4, C, V5, C', '{verse 1}
-There''s within my heart a melody
-Jesus whispers sweet and low,
-"Fear not, I am with thee, peace,
-be still," In all of life''s ebb and flow.
+[Ab]There''s within my heart a [Bb7]melody
+[Eb]Jesus whispers sweet and [Ab]low,
+[Ab]"Fear not, I am with thee, [Bb7]peace,
+be still," [Eb]In all of life''s ebb and [Ab]flow.
 
 {verse 2}
-All my life was wrecked by sin and strife,
-Discord filled my heart with pain,
-Jesus swept across the broken strings,
-Stirred the slumb''ring chords again.
+[Ab]All my life was wrecked by [Bb7]sin and strife,
+[Eb]Discord filled my heart with [Ab]pain,
+[Ab]Jesus swept across the [Bb7]broken strings,
+[Eb]Stirred the slumb''ring chords a[Ab]gain.
 
 {verse 3}
-Feasting on the riches of His grace,
-Resting ''neath His shelt''ring wing,
-Always looking on His smiling face,
-That is why I shout and sing.
+[Ab]Feasting on the riches [Bb7]of His grace,
+[Eb]Resting ''neath His shelt''ring [Ab]wing,
+[Ab]Always looking on His [Bb7]smiling face,
+[Eb]That is why I shout and [Ab]sing.
 
 {verse 4}
-Though sometimes He leads through waters deep,
-Trials fall across the way,
-Though sometimes the path seems rough and steep,
-See His footprints all the way.
+[Ab]Though sometimes He leads
+through [Bb7]waters deep,
+[Eb]Trials fall across the [Ab]way,
+[Ab]Though sometimes the path
+seems [Bb7]rough and steep,
+[Eb]See His footprints all the [Ab]way.
 
 {verse 5}
-Soon He''s coming back to welcome me,
-Far beyond the starry sky;
-I shall wing my flight to worlds unknown,
-I shall reign with Him on high.
+[Ab]Soon He''s coming back to [Bb7]welcome me,
+[Eb]Far beyond the starry [Ab]sky;
+[Ab]I shall wing my flight to [Bb7]worlds unknown,
+[Eb]I shall reign with Him on [Ab]high.
 
 {chorus}
-Jesus, Jesus, Jesus,- Sweetest name I know,
-Fills my ev''ry longing, Keeps me singing as I go.
-', 'published', 'public_domain', 'Words: Luther B. Bridgers, 1910. | Music: ''He Keeps Me Singing'' or ''Melody of Love'' Hans Engelmann, 1903. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Jesus, Jesus, [Eb7]Je[Eb]sus,- Sweetest name I [Ab]know,
+[Ab]Fills my ev''ry [Db]long[Bbm]ing, [Eb]Keeps me singing as I [Ab]go.
+', 'published', 'public_domain', 'Words: Luther B. Bridgers, 1910. | Music: ''He Keeps Me Singing'' or ''Melody of Love'' Hans Engelmann, 1903. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('i-sing-the-mighty-power-of-god', 'I Sing the Mighty Power of God', 'isaac-watts', 'praise', 'Bb', 130, '4/4', array[]::text[], 'Public Domain', 1709, null, '{verse 1}
-I sing the mighty pow''r of God,
-That made the mountains rise;
-That spread the flowing seas abroad,
-And built the lofty skies.
-I sing the wisdom that ordained
-The sun to rule the day:
-The moon shines full at His command,
-And all the stars obey.
+[Bb]I sing [Dm]the migh[Gm]ty pow''r of God,
+[Bb]That made the moun[F]tains [Bb]rise;
+[Bb]That spread [Dm]the flow[Gm]ing seas abroad,
+[Bb]And built [Gm]the lof[F]ty [Bb]skies.
+[Bb]I sing [F]the wis[Eb]dom that [F]ordained
+[Bb]The sun [F]to rule [Eb]the [F]day:
+[Bb]The moon [Dm]shines full [Gm]at His command,
+[Bb]And all [Gm]the stars [F]o[Bb]bey.
 
 {verse 2}
-I sing the goodness of the Lord,
-That filled the earth with food:
-He formed the creatures with His word,
-And then pronounced them good. Lord,
-how Thy wonders are displayed,
-Where''er I turn my eye;
-If I survey the ground I tread,
-Or gaze upon the sky.
+[Bb]I sing [Dm]the good[Gm]ness of the Lord,
+[Bb]That filled the earth [F]with [Bb]food:
+[Bb]He formed [Dm]the crea[Gm]tures with His word,
+[Bb]And then [Gm]pronounced [F]them [Bb]good.
+[Bb]Lord, how [F]Thy won[Eb]ders are [F]displayed,
+[Bb]Where''er [F]I turn [Eb]my [F]eye;
+[Bb]If I [Dm]survey [Gm]the ground I tread,
+[Bb]Or gaze [Gm]upon [F]the [Bb]sky.
 
 {verse 3}
-There''s not a plant or flow''r below,
-But makes Thy glories known;
-And clouds arise and tempests blow,
-By order from Thy throne.
-Creatures that borrow life from
-Thee Are subject to Thy care:
-There''s not a place where we can flee,
-But God is present there.
-', 'published', 'public_domain', 'Words: Isaac Watts, 1709. | Music: ''Ellacombe'' from Gesangbuch der Herzogl. Hofkapelle, Wurttemberg, 1784. Setting: "Amore Dei", 1897. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Bb]There''s not [Dm]a plant [Gm]or flow''r below,
+[Bb]But makes Thy glo[F]ries [Bb]known;
+[Bb]And clouds [Dm]arise [Gm]and tempests blow,
+[Bb]By or[Gm]der from [F]Thy [Bb]throne.
+[Bb]Creatures [F]that bor[Eb]row life [F]from
+Thee [Bb]Are sub[F]ject to [Eb]Thy [F]care:
+[Bb]There''s not [Dm]a place [Gm]where we can flee,
+[Bb]But God [Gm]is pre[F]sent [Bb]there.
+', 'published', 'public_domain', 'Words: Isaac Watts, 1709. | Music: ''Ellacombe'' from Gesangbuch der Herzogl. Hofkapelle, Wurttemberg, 1784. Setting: "Amore Dei", 1897. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('immortal-invisible-god-only-wise', 'Immortal, Invisible, God Only Wise', 'walter-chalmers-smith', 'worship', 'G', 120, '3/4', array['Grace']::text[], 'Public Domain', 1876, null, '{verse 1}
-Immortal, invisible, God only wise,
-In light inaccessible hid from our eyes,
-Most blessèd, most glorious,
-the Ancient of Days, Almighty, victorious,
-Thy great Name we praise.
+[C]Immortal, [D]invisi[Em]ble, God on[G]ly wise,
+[C]In light in[D]accessi[Em]ble
+hid from [G]our eyes,
+[Em]Most blessèd, [G]most glorious,
+[Em]the Ancient [Bm]of Days, [C]Almighty,
+[D]victorious, [Em]Thy great Name [G]we praise.
 
 {verse 2}
-Unresting, unhasting, and silent as light,
-Nor wanting, nor wasting, Thou rulest in might;
-Thy justice, like mountains,
-high soaring above Thy clouds,
-which are fountains of goodness and love.
+[C]Unresting, [D]unhasting,
+[Em]and silent [G]as light, [C]Nor wanting,
+[D]nor wasting, [Em]Thou rulest [G]in might;
+[Em]Thy justice, [G]like mountains,
+[Em]high soaring [Bm]above [C]Thy clouds,
+which [D]are fountains [Em]of goodness [G]and love.
 
 {verse 3}
-To all, life Thou givest,
-to both great and small;
-In all life Thou livest, the true life of all;
-We blossom and flourish as leaves on the tree,
-And wither and perish but naught changeth Thee.
+[C]To all, life [D]Thou givest,
+[Em]to both great [G]and small;
+[C]In all life [D]Thou livest,
+[Em]the true life [G]of all;
+[Em]We blossom [G]and flourish
+[Em]as leaves on [Bm]the tree,
+[C]And wither [D]and perish
+[Em]but naught chang[G]eth Thee.
 
 {verse 4}
-Great Father of glory, pure Father of light,
-Thine angels adore Thee,
-all veiling their sight;
-But of Thy rich graces this grace, Lord,
-impart Take the veil from our face,
-the vile from our heart.
+[C]Great Father [D]of glory,
+[Em]pure Father [G]of light,
+[C]Thine angels [D]adore Thee,
+[Em]all veiling [G]their sight;
+[Em]But of Thy [G]rich graces [Em]this grace,
+Lord, [Bm]impart [C]Take the veil [D]from our face,
+[Em]the vile from [G]our heart.
 
 {verse 5}
-All laud we would render;
-O help us to see ''Tis only the
-splendor of light hideth Thee,
-And so let Thy glory, almighty, impart,
-Through Christ in His story,
-Thy Christ to the heart.
-', 'published', 'public_domain', 'Words: Walter Chalmers Smith, 1876. | Music: ''St. Denio'' or ''Joanna'' or ''Palestrina'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]All laud we [D]would render;
+[Em]O help us [G]to see [C]''Tis only [D]the
+splendor [Em]of light hid[G]eth Thee,
+[Em]And so let [G]Thy glory, [Em]almighty,
+[Bm]impart, [C]Through Christ in [D]His story,
+[Em]Thy Christ to [G]the heart.
+', 'published', 'public_domain', 'Words: Walter Chalmers Smith, 1876. | Music: ''St. Denio'' or ''Joanna'' or ''Palestrina'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('jesus-is-all-the-world-to-me', 'Jesus Is All the World To Me', 'will-l-thompson', 'worship', 'Ab', 120, '6/8', array['Thanksgiving', 'Evening']::text[], 'Public Domain', 1904, null, '{verse 1}
-Jesus is all the world to me, My life, my joy,
-my all; He is my strength from day to day,
-Without Him I would fall. When I am sad,
-to Him I go, No other one can cheer me so;
-When I am sad, He makes me glad, He''s my friend.
+[Ab]Jesus is [Db]all the [Ab]world to me,
+My life, my [Eb]joy, my [Ab]all;
+[Ab]He [Eb]is my strength from [Ab]day to day,
+With[Eb]out Him [Bb7]I would [Eb7]fall.
+[Ab]When I am sad, to Him I go,
+No other one can cheer me so;
+[Ab]When I am [E]sad, [Ab]He makes me glad,
+He''s [Eb7]my [Ab]friend.
 
 {verse 2}
-Jesus is all the world to me,
-my friend in trials sore;
-I go to Him for blessings and
-He gives them ov''r and o''er.
-He sends the sunshine and the rain,
+[Ab]Jesus is [Db]all the [Ab]world to me,
+my friend in [Eb]trials [Ab]sore;
+I [Eb]go to Him for [Ab]blessings and
+He [Eb]gives them [Bb7]ov''r and [Eb7]o''er.
+[Ab]He sends the sunshine and the rain,
 He sends the harvest''s golden grain;
-Sunshine and rain, harvest of grain,
-He''s my friend.
+[Ab]Sunshine and [E]rain, [Ab]harvest of grain,
+He''s [Eb7]my [Ab]friend.
 
 {verse 3}
-Jesus is all the world to me,
-and true to Him I''ll be;
-O how could I this friend deny,
-when He''s so true to me?
-Following Him I know I''m right,
-He watches o''er me day and night; Following Him,
-by day and night, He''s my friend.
+[Ab]Jesus is [Db]all the [Ab]world to me,
+and true to [Eb]Him I''ll [Ab]be;
+O [Eb]how could I this [Ab]friend deny,
+when [Eb]He''s so [Bb7]true to [Eb7]me?
+[Ab]Following Him I know I''m right,
+He watches o''er me day and night;
+[Ab]Following [E]Him, [Ab]by day and night,
+He''s [Eb7]my [Ab]friend.
 
 {verse 4}
-Jesus is all the world to me,
-I want no better friend; I trust Him now,
-I''ll trust Him when Life''s fleeting days shall end.
-Beautiful life with such a friend;
-beautiful life that has no end; Eternal life,
-eternal joy, He''s my friend.
-', 'published', 'public_domain', 'Words: Will L. Thompson, 1904.   Music ''Jesus Is All the World To Me'' Will L. Thompson, 1904. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Jesus is [Db]all the [Ab]world to me,
+I want no [Eb]better [Ab]friend;
+I [Eb]trust Him now,
+I''ll [Ab]trust Him when Life''s
+[Eb]fleeting [Bb7]days shall [Eb7]end.
+[Ab]Beautiful life with such a friend;
+[Ab]beautiful life that [E]has [Ab]no end;
+[Ab]Eternal [E]life, [Ab]eternal joy,
+He''s [Eb7]my [Ab]friend.
+', 'published', 'public_domain', 'Words: Will L. Thompson, 1904.   Music ''Jesus Is All the World To Me'' Will L. Thompson, 1904. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2015 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('my-soul-now-praise-thy-maker', 'My Soul, Now Praise Thy Maker', 'johann-graumann-tr-catherine-winkworth', 'praise', 'G', 140, '3/4', array['Grace']::text[], 'Public Domain', 1525, null, '{verse 1}
-My soul, now praise thy maker!
-Let all within me bless His name Who maketh thee
-partaker Of mercies more than thou dar''st claim.
-Forget Him not whose meekness
-Still bears with all thy sin,
-Who healeth all thy weakness,
-Renews thy life within.
-Whose grace and care are endless
-And saved thee through the past;
-Who leaves no suff''rer friendless,
-But rights the wronged at last.
+[Em]My soul, [C]now praise [G]thy ma[C]ker!
+[Em]Let all within [Am]me bless [G]His name [Em]Who mak[C]eth thee
+[G]parta[C]ker [Em]Of mercies more
+[Am]than thou [G]dar''st claim.
+[C]Forget [G]Him not [Bm]whose meek[E]ness
+[A]Still bears [A7]with all [D]thy sin,
+[G]Who heal[Em]eth all [G]thy weakness,
+Renews [Am]thy life [A]within.
+[G]Whose grace [C]and care [E7]are end[D7]less
+[G]And saved [Bm]thee through the [D]past;
+[Em]Who leaves [E7]no suf[D]f''rer friendless,
+[C]But rights [G]the wronged at last.
 
 {verse 2}
-He shows to man His treasure Of judgment, truth,
-and righteousness, His love beyond all measure,
-His yearning pity o''er distress,
-Nor treats us as we merit,
-But lays His anger by. The humble,
-contrite spirit Finds His compassion nigh;
-And high as Heav''n above us,
-As break from close of day, So far,
-since He doth love us, He puts our sins away.
+[Em]He shows [C]to man [G]His
+trea[C]sure [Em]Of judgment,
+truth, [Am]and right[G]eousness,
+[Em]His love [C]beyond [G]all mea[C]sure,
+[Em]His yearning pi[Am]ty o''er [G]distress,
+[C]Nor treats [G]us as [Bm]we mer[E]it,
+[A]But lays [A7]His an[D]ger by.
+[G]The hum[Em]ble,
+con[G]trite spirit Finds His [Am]compas[A]sion nigh;
+[G]And high [C]as Heav''n [E7]above [D7]us,
+[G]As break [Bm]from close of [D]day,
+[Em]So far, [E7]since He [D]doth love us,
+[C]He puts [G]our sins away.
 
 {verse 3}
-For as a tender father Hath
-pity on his children here,
-He in His arms will gather All
-who are His in childlike fear.
-He knows how frail our powers
-Who but from dust are made;
-We flourish like the flowers,
-And even so we fade; The wind but o''er them passes,
-And all their bloom is o''er-
-We wither like the grasses,
-Our place knows us no more.
+[Em]For as [C]a ten[G]der fa[C]ther
+[Em]Hath pity on [Am]his child[G]ren here,
+[Em]He in [C]His arms [G]will ga[C]ther
+[Em]All who are His [Am]in child[G]like fear.
+[C]He knows [G]how frail [Bm]our pow[E]ers
+[A]Who but [A7]from dust [D]are made;
+[G]We flour[Em]ish like [G]the flowers,
+And ev[Am]en so [A]we fade;
+[G]The wind [C]but o''er [E7]them pass[D7]es,
+[G]And all [Bm]their bloom is [D]o''er-
+[Em]We with[E7]er like [D]the grasses,
+[C]Our place [G]knows us no more.
 
 {verse 4}
-God''s grace alone endureth,
-And children''s children yet shall prove How He with
-strength assureth The hearts
-of all that seek His love.
-In Heav''n is fixed His dwelling,
-His rule is over all; Angels,
-in might excelling, Bright hosts,
-before Him fall. Praise Him who ever reigneth,
-All ye who hear His Word,
-Nor our poor hymns disdaineth- My soul,
-O praise the Lord!
-', 'published', 'public_domain', 'Words: Johann Graumann, 1525.  Translated by Catherine Winkworth, 1863. | Music: ''Nun Lob, Mein Seel'' from Johannes Kugelmann`s Concentus Novi, 1540 | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Em]God''s grace [C]alone [G]endur[C]eth,
+[Em]And children''s child[Am]ren yet [G]shall prove [Em]How He [C]with
+strength [G]assur[C]eth [Em]The hearts
+of all [Am]that seek [G]His love.
+[C]In Heav''n [G]is fixed [Bm]His dwell[E]ing,
+[A]His rule [A7]is o[D]ver all; [G]Angels,
+[Em]in might [G]excelling, Bright hosts,
+[Am]before [A]Him fall.
+[G]Praise Him [C]who ev[E7]er reign[D7]eth,
+[G]All ye [Bm]who hear His [D]Word,
+[Em]Nor our [E7]poor hymns
+[D]disdaineth- [C]My soul,
+[G]O praise the Lord!
+', 'published', 'public_domain', 'Words: Johann Graumann, 1525.  Translated by Catherine Winkworth, 1863. | Music: ''Nun Lob, Mein Seel'' from Johannes Kugelmann`s Concentus Novi, 1540 | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-lord-we-praise-thee', 'O Lord We Praise Thee', 'martin-luther-tr-composite', 'praise', 'D', 160, '4/4', array['Cross', 'Communion', 'Grace', 'Heaven']::text[], 'Public Domain', 1524, null, '{verse 1}
-O Lord, we praise Thee, bless Thee,
-and adore Thee, In thanksgiving bow before Thee Thou with Thy body
-and Thy blood didst nourish Our
-weak souls that they may flourish:
-O Lord, have mercy! May Thy body, Lord,
-born of Mary, That our sins and sorrows did carry,
-And Thy blood for us plead In all trial, fear,
-and need: O Lord, have mercy!
+O [D]Lord, we [E]praise [A]Thee,
+[Bm]bless Thee, [D]and a[E]dore [A]Thee,
+[Em]In [Bm]thanks[A]giv[E7]ing [Em]bow [Bm]be[F#7]fore [F#m]Thee [A]Thou [D]with Thy [E]bo[A]dy [Bm]and
+Thy [D]blood didst [E]nou[A]rish [Em]Our [Bm]weak
+[A]souls [E7]that [Em]they
+[Bm]may [F#7]flou[F#m]rish:
+[D]O Lord, have [Bm]mer[A]cy!
+[A]May [F#m]Thy [E]bo[A]dy, [D]Lord,
+born of [Em]Ma[A]ry,
+That [D]our [E]sins [A]and
+[D]sor[Bm]rows [A]did carry,
+[D]And [Bm]Thy [A]blood [Bm]for [E]us
+[A]plead In [G]all [D]tri[A]al,
+[D]fear, [A]and [D]need: O Lord,
+have [Bm]mer[A]cy!
 
 {verse 2}
-Thy holy body into death was given,
-Life to win for us in heaven.
-No greater love than this to Thee could bind us;
-May this feast thereof remind us! O Lord,
-have mercy! Lord,
-Thy kindness did so constrain Thee That
-Thy blood should bless and sustain me.
-All our debt Thou hast paid;
-Peace with God once more is made: O Lord,
-have mercy.
+[A]Thy [D]holy [E]bo[A]dy [Bm]into
+[D]death was [E]gi[A]ven,
+[Em]Life [Bm]to [A]win [E7]for
+[Em]us [Bm]in [F#7]hea[F#m]ven.
+[A]No [D]greater [E]love [A]than
+[Bm]this to [D]Thee could [E]bind [A]us;
+[Em]May [Bm]this [A]feast
+[E7]there[Em]of [Bm]re[F#7]mind [F#m]us!
+[D]O Lord, have [Bm]mer[A]cy! Lord,
+[F#m]Thy [E]kind[A]ness [D]did so con[Em]strain [A]Thee That
+[D]Thy [E]blood [A]should
+[D]bless [Bm]and [A]sustain me.
+[D]All [Bm]our [A]debt [Bm]Thou [E]hast [A]paid;
+[A]Peace [G]with [D]God
+[A]once [D]more [A]is [D]made:
+O Lord, have [Bm]mer[A]cy.
 
 {verse 3}
-May God bestow on us His grace and favor To please Him with our behavior And
-live as brethren here in love and
-union Nor repent this blest Communion!
-O Lord, have mercy! Let not
-Thy good Spirit forsake us;
-Grant that heav''nly- minded He make us;
-Give Thy Church, Lord,
-to see Days of peace and unity: O Lord,
-have mercy!
-', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translation composite. | Music: ''Gott Sei Gelobet und Gebenedeiet'' or ''Enchiridion'' or ''Gud Være Lovet Evig Nu'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[A]May [D]God be[E]stow [A]on [Bm]us His [D]grace and [E]fa[A]vor [Em]To [Bm]please [A]Him [E7]with [Em]our [Bm]be[F#7]ha[F#m]vior
+[A]And [D]live as [E]breth[A]ren [Bm]here in [D]love and [E]un[A]ion
+[Em]Nor [Bm]re[A]pent [E7]this
+[Em]blest [Bm]Co[F#7]mmun[F#m]ion!
+[D]O Lord, have [Bm]mer[A]cy!
+[A]Let [F#m]not [E]Thy [A]good
+[D]Spirit for[Em]sake [A]us;
+Grant [D]that [E]heav''n[A]ly-
+[D]min[Bm]ded [A]He make us;
+[D]Give [Bm]Thy [A]Church, [Bm]Lord,
+[E]to [A]see Days [G]of
+[D]peace [A]and [D]u[A]ni[D]ty:
+O Lord, have [Bm]mer[A]cy!
+', 'published', 'public_domain', 'Words: Martin Luther, 1524.  Translation composite. | Music: ''Gott Sei Gelobet und Gebenedeiet'' or ''Enchiridion'' or ''Gud Være Lovet Evig Nu'' | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('lord-of-life-all-praise-excelling', 'Lord of Life, All Praise Excelling', 'clement-c-moore', 'praise', 'F', 130, '3/4', array['Prayer', 'Thanksgiving']::text[], 'Public Domain', 1808, null, '{verse 1}
-Lord of life, all praise excelling, Thou,
-in glory unconfined,
-Deignst to make Thy humble dwelling
-With the poor of humble mind.
-As Thy love, through all creation,
-Beams like Thy diffusive light;
-So the high and humble station
-Both are equal in Thy sight.
+[F]Lord of life, all praise ex[C]celling,
+[Am]Thou, in [F]glory [Bb]uncon[F]fined,
+[F]Deignst to make Thy humble [C]dwelling
+[Am]With the [F]poor of [Bb]humble [F]mind.
+[Am]As Thy [Dm]love, through [Gm]all cre[C]ation,
+[F]Beams like [Dm]Thy dif[Gm]fusive [C]light;
+[F]So the [C7]high and [Dm]humble [C]station
+[F]Both are [Bb]equal [F]in Thy sight.
 
 {verse 2}
-Thus Thy care, for all providing,
-Warmed Thy faithful prophet''s tongue; Who,
-the lot of all deciding,
-To Thy chosen Israel sung.
-When Thy harvest yields Thee pleasure,
-Thou the golden sheaf shalt bind;
-To the poor belongs the treasure
-Of the scattered ears behind.
+[F]Thus Thy care, for all pro[C]viding,
+[Am]Warmed Thy [F]faithful [Bb]prophet''s [F]tongue;
+[F]Who, the lot of all de[C]ciding,
+[Am]To Thy [F]chosen [Bb]Israel [F]sung.
+[Am]When Thy [Dm]harvest
+[Gm]yields Thee [C]pleasure,
+[F]Thou the [Dm]golden [Gm]sheaf shalt [C]bind;
+[F]To the [C7]poor be[Dm]longs the [C]treasure
+[F]Of the [Bb]scattered [F]ears behind.
 
 {verse 3}
-Still we read Thy Word declaring Mercy, Lord,
-Thine own decree; Mercy ev''ry sorrow sharing,
-Warms the heart resembling Thee.
-Still the orphan and the stranger,
-Still the widow owns Thy care;
-Screened by Thee in ev''ry danger,
-Heard by Thee in ev''ry prayer.
-', 'published', 'public_domain', 'Words: Clement C. Moore, 1808. | Music: ''HyFrydol'' Rowland H. Prichard, 1830.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Still we read Thy Word de[C]claring [Am]Mercy,
+[F]Lord, Thine [Bb]own de[F]cree;
+[F]Mercy ev''ry sorrow [C]sharing,
+[Am]Warms the [F]heart res[Bb]embling [F]Thee.
+[Am]Still the [Dm]orphan [Gm]and the [C]stranger,
+[F]Still the [Dm]widow [Gm]owns Thy [C]care;
+[F]Screened by [C7]Thee in [Dm]ev''ry [C]danger,
+[F]Heard by [Bb]Thee in [F]ev''ry prayer.
+', 'published', 'public_domain', 'Words: Clement C. Moore, 1808. | Music: ''HyFrydol'' Rowland H. Prichard, 1830.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('praise-the-lord-ye-heavens-adore-him', 'Praise The Lord, Ye Heavens Adore Him', 'unknown', 'praise', 'F', 100, '4/4', array[]::text[], 'Public Domain', 1796, null, '{verse 1}
-Praise the Lord, ye heav''ns, adore Him;
-Praise Him, angels in the height. Sun and moon,
-rejoice before Him; Praise Him,
-all ye stars of light. Praise the Lord,
-for He hath spoken; Worlds His mighty voice obeyed.
-Laws which never shall be broken
-For their guidance He hath made.
+[F]Praise the Lord, ye [Am]heav''ns,
+a[F]dore Him; Praise Him,
+[C]angels [Bb]in the [C]height.
+[Dm]Sun and [C]moon, re[Am]joice be[F]fore Him;
+[Bb]Praise Him, [Gm]all ye [Bb]stars of [C]light.
+[C]Praise the Lord, for [F]He hath [C]spoken;
+[Am]Worlds His [Dm]mighty [G7]voice o[C]beyed.
+[F]Laws which [Bb]never shall be [Dm]broken
+[C7]For their [Dm]guidance [C]He hath [F]made.
 
 {verse 2}
-Praise the Lord, for He is glorious;
-Never shall His promise fail.
-God hath made His saints victorious;
-Sin and death shall not prevail.
-Praise the God of our salvation; Hosts on high,
-His pow''r proclaim. Heav''n
-and earth and all creation,
-Laud and magnify His name.
+[F]Praise the Lord, for [Am]He is [F]glorious;
+Never [C]shall His [Bb]promise [C]fail.
+[Dm]God hath [C]made His [Am]saints vic[F]torious;
+[Bb]Sin and [Gm]death shall [Bb]not pre[C]vail.
+[C]Praise the God of [F]our sal[C]vation;
+[Am]Hosts on [Dm]high,
+His [G7]pow''r pro[C]claim.
+[F]Heav''n and [Bb]earth and all cre[Dm]ation,
+[C7]Laud and [Dm]magni[C]fy His [F]name.
 
 {verse 3}
-Worship, honor, glory, blessing, Lord,
-we offer unto Thee. Young and old,
-Thy praise expressing,
-In glad homage bend the knee.
-All the saints in Heav''n adore Thee;
-We would bow before Thy throne.
-As Thine angels serve before Thee,
-So on earth Thy will be done.
-', 'published', 'public_domain', 'Words: verses 1-2, unknown, 1796. verse 3 Edward Osler, 1836. | Music: ''Austria (Haydn)'' or ''Austrian Hymn'' Franz Joseph Haydn, 1797. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]Worship, honor, [Am]glory, [F]blessing, Lord,
+we [C]offer [Bb]unto [C]Thee.
+[Dm]Young and [C]old, Thy [Am]praise ex[F]pressing,
+[Bb]In glad [Gm]homage [Bb]bend the [C]knee.
+[C]All the saints in [F]Heav''n a[C]dore Thee;
+[Am]We would [Dm]bow be[G7]fore Thy [C]throne.
+[F]As Thine [Bb]angels serve be[Dm]fore Thee,
+[C7]So on [Dm]earth Thy [C]will be [F]done.
+', 'published', 'public_domain', 'Words: verses 1-2, unknown, 1796. verse 3 Edward Osler, 1836. | Music: ''Austria (Haydn)'' or ''Austrian Hymn'' Franz Joseph Haydn, 1797. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('praise-to-the-lord-the-almighty', 'Praise To The Lord, The Almighty', 'joachim-neander-tr-catherine-winkworth', 'praise', 'G', 120, '3/4', array[]::text[], 'Public Domain', 1680, null, '{verse 1}
-Praise to the Lord, the Almighty,
-the King of creation! O my soul, praise Him,
-for He is thy health and salvation!
-All ye who hear, now to His temple draw near;
-Praise Him in glad adoration.
+[G]Praise to the Lord, the Al[Bm]mighty,
+the [Em]King of cre[D]a[G]tion! O my soul,
+praise Him, for [Bm]He is thy
+[Em]health and sal[D]va[G]tion!
+[G]All ye who [C]hear,
+[G]now to His temple draw [D]near;
+[D7]Praise Him in [G]glad ador[Am]a[G]tion.
 
 {verse 2}
-Praise to the Lord,
-Who o''er all things so wondrously reigneth,
-Shelters thee under His wings, yea,
-so gently sustaineth! Hast thou not seen how thy
-desires have been Granted in what He ordaineth
+[G]Praise to the Lord,
+Who o''er [Bm]all things so
+[Em]wondrously [D]reign[G]eth,
+[G]Shelters thee under His [Bm]wings, yea,
+so [Em]gently sus[D]tain[G]eth!
+[G]Hast thou not [C]seen [G]how thy desires have
+[D]been [D7]Granted in [G]what He or[Am]dain[G]eth
 
 {verse 3}
-Praise to the Lord, Who hath fearfully,
-wondrously, made thee;
-Health hath vouchsafed and,
-when heedlessly falling, hath stayed thee.
-What need or grief ever hath failed of relief?
-Wings of His mercy did shade thee.
+[G]Praise to the Lord, Who hath [Bm]fearfully,
+[Em]wondrously, [D]made [G]thee;
+[G]Health hath vouchsafed and,
+when [Bm]heedlessly [Em]falling,
+hath [D]stayed [G]thee.
+[G]What need or [C]grief [G]ever
+hath failed of re[D]lief?
+[D7]Wings of His [G]mercy did [Am]shade [G]thee.
 
 {verse 4}
-Praise to the Lord,
-Who doth prosper thy work and defend thee;
-Surely His goodness and mercy
-here daily attend thee.
-Ponder anew what the Almighty can do,
-If with His love He befriend thee.
+[G]Praise to the Lord,
+Who doth [Bm]prosper thy
+[Em]work and de[D]fend [G]thee;
+[G]Surely His goodness and [Bm]mercy
+here [Em]daily at[D]tend [G]thee.
+[G]Ponder a[C]new [G]what the Almighty can [D]do,
+[D7]If with His [G]love He be[Am]friend [G]thee.
 
 {verse 5}
-Praise to the Lord, Who,
-when tempests their warfare are waging, Who,
-when the elements madly around thee are raging,
-Biddeth them cease, turneth their fury to peace,
-Whirlwinds and waters assuaging.
-', 'published', 'public_domain', 'Words: Joachim Neander, 1680. Translated by Catherine Winkworth, 1863. | Music: ''Lobe den Herren'' from Ander Theil des Erneuerten Gesangbuch, 1665. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]Praise to the Lord, Who,
+when [Bm]tempests their
+[Em]warfare are [D]wa[G]ging,
+[G]Who, when the elements [Bm]madly
+a[Em]round thee are [D]ra[G]ging,
+[G]Biddeth them [C]cease,
+[G]turneth their fury to [D]peace,
+[D7]Whirlwinds and [G]waters as[Am]suag[G]ing.
+', 'published', 'public_domain', 'Words: Joachim Neander, 1680. Translated by Catherine Winkworth, 1863. | Music: ''Lobe den Herren'' from Ander Theil des Erneuerten Gesangbuch, 1665. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('rejoice-o-pilgrim-throng', 'Rejoice, O Pilgrim Throng', 'edward-h-plumptre', 'praise', 'F', 130, '4/4', array['Cross', 'Thanksgiving', 'Heaven', 'Evening']::text[], 'Public Domain', 1865, 'V1, C, V2, C, V3, C, V4, C, V5, C, V6, C, V7, C, V8, C', '{verse 1}
-Rejoice, O pilgrim throng! Rejoice, give thanks,
-and sing; Your festal banner wave on high,
-The cross of Christ your King.
+[F]Rejoice, O pil[C]grim [F]throng! [Am]Rejoice,
+[Dm]give thanks, [C]and sing;
+[Bb]Your festal ban[Dm]ner wave on high,
+[Gm]The cross [Am]of Christ your [C]King.
 
 {verse 2}
-With all the angel choirs,
-With all the saints on earth,
-Pour out the strains of joy and bliss,
-True rapture, noblest mirth.
+[F]With all the an[C]gel [F]choirs,
+[Am]With all [Dm]the saints [C]on earth,
+[Bb]Pour out the strains [Dm]of joy and bliss,
+[Gm]True rap[Am]ture, noblest [C]mirth.
 
 {verse 3}
-With voice as full and strong
-As ocean''s surging praise,
-Send forth the hymns our fathers loved,
-The psalms of ancient days.
+[F]With voice as full [C]and [F]strong
+[Am]As o[Dm]cean''s sur[C]ging praise,
+[Bb]Send forth the hymns [Dm]our fathers loved,
+[Gm]The psalms [Am]of ancient [C]days.
 
 {verse 4}
-Still lift your standard high,
-Still march in firm array,
-As warriors through the darkness toil,
-Till dawns the golden day.
+[F]Still lift your stand[C]ard [F]high,
+[Am]Still march [Dm]in firm [C]array,
+[Bb]As warriors through [Dm]the darkness toil,
+[Gm]Till dawns [Am]the golden [C]day.
 
 {verse 5}
-Yes, on through life''s long path,
-Still chanting as ye go; From youth to age,
-by night and day, In gladness and in woe.
+[F]Yes, on through life''s [C]long [F]path,
+[Am]Still chant[Dm]ing as [C]ye go;
+[Bb]From youth to age, [Dm]by night and day,
+[Gm]In glad[Am]ness and in [C]woe.
 
 {verse 6}
-Yes onward, onward still With hymn,
-and chant and song, Through gate,
-and porch and columned aisle,
-The hallowed pathways throng.
+[F]Yes onward, [C]onward [F]still [Am]With hymn,
+[Dm]and chant [C]and song, Through gate,
+[Bb]and porch [Dm]and columned aisle,
+[Gm]The hallowed [Am]pathways throng. [C]
 
 {verse 7}
-At last the march shall end;
-The wearied ones shall rest;
-The pilgrims find their Father''s house,
-Jerusalem the bless''d.
+[F]At last [C]the [F]march [Am]shall end;
+[Dm]The wearied [C]ones shall rest;
+[Bb]The pilgrims [Dm]find their Father''s house,
+[Gm]Jerusalem the [Am]bless''d. [C]
 
 {verse 8}
-Then on, ye pure in heart! Rejoice,
-give thanks and sing! Your
-festal banner wave on high,
-The cross of Christ your King.
+[F]Then on, [C]ye [F]pure [Am]in heart! Rejoice,
+[Dm]give thanks [C]and sing! Your
+[Bb]festal banner [Dm]wave on high,
+[Gm]The cross [Am]of Christ your [C]King.
 
 {chorus}
-Rejoice, rejoice, rejoice, Give thanks and sing.
-', 'published', 'public_domain', 'Words: Edward H. Plumptre, 1865, alt.  Music: ''Marion'' Arthur H. Messiter, 1883. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[C]Rejoice, re[F]joice, [F7]rejoice, [F]Give thanks and sing.
+[C]Rejoice, [F]re[F7]joice, [F]rejoice, Give thanks and sing.
+', 'published', 'public_domain', 'Words: Edward H. Plumptre, 1865, alt.  Music: ''Marion'' Arthur H. Messiter, 1883. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('shepherd-of-tender-youth', 'Shepherd of Tender Youth', 'clement-of-alexandria-tr-henry-martyn-dexter', 'praise', 'G', 120, '3/4', array['Communion']::text[], 'Public Domain', 1846, null, '{verse 1}
-Shepherd of tender youth,
-Guiding in love and truth, Through devious ways!
-Christ, our triumphant King!
-We come your Name to sing,
+[G]Shepherd of [D7]tender [G]youth,
+Guiding in [D]love and truth,
+[G]Through devious [D]ways! Christ,
+our tri[G]umphant King!
+[D]We come your [G]Name to sing,
 And here our children bring,
-To shout your praise.
+[D7]To shout your [G]praise.
 
 {verse 2}
-You are our holy Lord! The all subduing Word!
-Healer of strife! You did yourself abase,
-That from sin''s deep disgrace
+[G]You are our [D7]holy [G]Lord!
+The all sub[D]duing Word!
+[G]Healer of [D]strife!
+You did your[G]self abase,
+[D]That from sin''s [G]deep disgrace
 You might now save our race,
-And give us life.
+[D7]And give us [G]life.
 
 {verse 3}
-You are our soul''s High Priest!
-You have prepared the feast Of holy love,
-And in our mortal pain None calls on you in vain,
-Our plea do not disdain, Help from above.
+[G]You are our [D7]soul''s High [G]Priest!
+You have pre[D]pared the feast [G]Of holy [D]love,
+And in our [G]mortal pain
+[D]None calls on [G]you in vain,
+Our plea do not disdain, [D7]Help from a[G]bove.
 
 {verse 4}
-O ever be our guide, Our Shepherd and our pride,
-Our staff and song! Jesus! O Christ of God!
-By your perennial Word Lead us where you have trod,
-Make our faith strong.
+[G]O ever [D7]be our [G]guide,
+Our Shepherd [D]and our pride,
+[G]Our staff and [D]song! Jesus!
+O [G]Christ of God! [D]By your pe[G]rennial
+[D]Word Lead us [G]where you have trod,
+[D7]Make our faith [G]strong.
 
 {verse 5}
-So now, and till we die,
-Sound we your praises high, And joyful sing;
-Infants and the glad throng
-Who to your Church belong,
-Unite to swell the song To Christ, our King.
-', 'published', 'public_domain', 'Words: Clement of Alexandria, ca200.  Translated by Henry Martyn Dexter, 1846, alt.. | Music: ''Italian Hymn'' Felice de Giardini, 1769.  Setting: "The Methodist Sunday School Hymnal", 1911. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]So now, and [D7]till we [G]die,
+Sound we your [D]praises high,
+[G]And joyful [D]sing;
+Infants and [G]the glad throng
+[D]Who to your [G]Church belong,
+Unite to swell the song [D7]To Christ,
+our [G]King.
+', 'published', 'public_domain', 'Words: Clement of Alexandria, ca200.  Translated by Henry Martyn Dexter, 1846, alt.. | Music: ''Italian Hymn'' Felice de Giardini, 1769.  Setting: "The Methodist Sunday School Hymnal", 1911. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-god-of-abraham-praise', 'The God of Abraham Praise', 'daniel-ben-judah', 'praise', 'Ab', 120, '4/4', array['Cross', 'Grace']::text[], 'Public Domain', 1400, null, '{verse 1}
-The God of Abr''ham praise,
-Who reigns enthroned above;
-Ancient of everlasting days, and God of Love;
-Jehovah, great I AM! by earth and Heav''n confessed;
-I bow and bless the sacred Name forever blessed.
+[Fm]The God of Ab[Db]r''ham [C]praise,
+[Fm]Who reigns [Ab]enthroned above;
+[Eb]Ancient [Bbm]of e[Db]verlast[Eb]ing days,
+[Bbm]and God [Eb]of [Ab]Love; Jehovah,
+great [Cm]I [Eb]AM! [Ab]by earth
+[Db]and Heav''n [Bbm]confessed;
+[Fm]I bow and bless [Eb]the sa[Bbm]cred
+Name forev[Cm]er [Fm]blessed.
 
 {verse 2}
-The God of Abr''ham praise,
-at Whose supreme command From earth I
-rise and seek the joys at His right hand;
-I all on earth forsake, its wisdom, fame,
-and pow''r; And Him my only Portion make,
-my Shield and Tow''r.
+[Fm]The God of Ab[Db]r''ham [C]praise,
+[Fm]at Whose [Ab]supreme command [Eb]From earth [Bbm]I rise
+[Db]and seek [Eb]the joys
+[Bbm]at His [Eb]right [Ab]hand;
+[Ab]I all on earth [Cm]for[Eb]sake,
+[Ab]its wis[Db]dom, fame, [Bbm]and pow''r;
+[Fm]And Him my on[Eb]ly Por[Bbm]tion make,
+my Shield [Cm]and [Fm]Tow''r.
 
 {verse 3}
-The God of Abr''ham praise,
-Whose all sufficient grace Shall
-guide me all my happy days,
-in all my ways. He calls a worm His friend,
-He calls Himself my God!
-And He shall save me to the end,
-thro'' Jesus'' blood.
+[Fm]The God of Ab[Db]r''ham [C]praise,
+[Fm]Whose all [Ab]sufficient grace [Eb]Shall
+guide [Bbm]me all [Db]my hap[Eb]py days,
+[Bbm]in all [Eb]my [Ab]ways.
+[Ab]He calls a worm [Cm]His [Eb]friend,
+[Ab]He calls [Db]Himself [Bbm]my God!
+[Fm]And He shall save [Eb]me to [Bbm]the end,
+thro'' Je[Cm]sus'' [Fm]blood.
 
 {verse 4}
-He by Himself has sworn; I on His oath depend,
-I shall, on eagle wings upborne,
-to Heav''n ascend. I shall behold His face;
-I shall His pow''r adore,
-And sing the wonders of His grace forevermore.
+[Fm]He by Himself [Db]has [C]sworn;
+[Fm]I on [Ab]His oath depend, [Eb]I shall,
+[Bbm]on ea[Db]gle wings [Eb]upborne,
+[Bbm]to Heav''n [Eb]a[Ab]scend.
+[Ab]I shall behold [Cm]His [Eb]face;
+[Ab]I shall [Db]His pow''r [Bbm]adore,
+[Fm]And sing the won[Eb]ders of
+[Bbm]His grace forev[Cm]er[Fm]more.
 
 {verse 5}
-Tho'' nature''s strength decay,
-and earth and hell withstand,
-To Canaan''s bounds I urge my way,
-at His command. The wat''ry deep I pass,
-with Jesus in my view;
-And thro'' the howling wilderness my way pursue.
-', 'published', 'public_domain', 'Words: Daniel ben Judah, circa 1400. Paraphrased by Thomas Olivers, circa 1765. | Music: ''Yigdal'' or ''Leoni'' Traditional Hebrew. Setting: Meyer Lyon, 1780. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Fm]Tho'' nature''s strength [Db]de[C]cay,
+[Fm]and earth [Ab]and hell withstand,
+[Eb]To Ca[Bbm]naan''s bounds [Db]I urge [Eb]my way,
+[Bbm]at His [Eb]com[Ab]mand.
+[Ab]The wat''ry deep [Cm]I [Eb]pass,
+[Ab]with Je[Db]sus in [Bbm]my view;
+[Fm]And thro'' the how[Eb]ling
+wil[Bbm]derness my way [Cm]pur[Fm]sue.
+', 'published', 'public_domain', 'Words: Daniel ben Judah, circa 1400. Paraphrased by Thomas Olivers, circa 1765. | Music: ''Yigdal'' or ''Leoni'' Traditional Hebrew. Setting: Meyer Lyon, 1780. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('the-love-of-god', 'The Love of God', 'frederick-martin-lehman', 'worship', 'Db', 90, '3/4', array['Grace', 'Prayer']::text[], 'Public Domain', 1917, 'V1, C, V2, C, V3, C', '{verse 1}
-The love of God is greater far
+[Db]The love of God is greater far
 Than tongue or pen can ever tell,
-It goes beyond the highest star,
-And reaches to the lowest hell; The guilty pair,
-bowed down with care, God gave His Son to win;
-His erring child, He reconciled,
-And pardoned from his sin.
+[Db]It goes beyond the highest star,
+And reaches to the lowest hell;
+[Gb]The guilty pair, bowed down with care,
+[Db]God gave His Son [Ab]to win;
+[Gb]His erring child, He reconciled,
+[Db]And pardoned from his sin.
 
 {verse 2}
-When hoary time shall pass away,
+[Db]When hoary time shall pass away,
 And earthly thrones and kingdoms fall;
-When men who here refuse to pray,
+[Db]When men who here refuse to pray,
 On rocks and hills and mountains call;
-God''s love, so sure, shall still endure,
-All measureless and strong;
-Redeeming grace to Adam''s race-
-The saints'' and angels'' song.
+[Gb]God''s love, so sure, shall still endure,
+[Db]All measureless [Ab]and strong;
+[Gb]Redeeming grace to Adam''s race-
+[Db]The saints'' and angels'' song.
 
 {verse 3}
-Could we with ink the ocean fill,
+[Db]Could we with ink the ocean fill,
 And were the skies of parchment made,
-Were every stalk on earth a quill
+[Db]Were every stalk on earth a quill
 And every man a scribe by trade;
-To write the love of God above
-Would drain the ocean dry;
-Nor could the scroll contain the whole,
-Tho'' stretched from sky to sky.
+[Gb]To write the love of God above
+[Db]Would drain the o[Ab]cean dry;
+[Gb]Nor could the scroll contain the whole,
+[Db]Tho'' stretched from sky to sky.
 
 {chorus}
-Oh love of God, how rich and pure! How measureless and strong!
-It shall forevermore endure, The saints'' and angels'' song.
-', 'published', 'public_domain', 'Words: Frederick Martin Lehman, 1917. | Music: ''The Love of God'' Frederick Martin Lehman, 1917.  Setting: Claudia Lehman Mays, 1917. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Gb]Oh love of God, how rich and pure! [Db]How measureless and strong!
+[Gb]It shall forevermore endure, [Db]The saints'' and angels'' song.
+', 'published', 'public_domain', 'Words: Frederick Martin Lehman, 1917. | Music: ''The Love of God'' Frederick Martin Lehman, 1917.  Setting: Claudia Lehman Mays, 1917. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2014 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('and-can-it-be', 'And Can It Be', 'charles-wesley', 'worship', 'F', 100, '3/4', array['Cross', 'Grace', 'Evening']::text[], 'Public Domain', 1738, null, '{verse 1}
-And can it be that I should gain
-An interest in the Savior''s blood?
-Died He for me, who caused His pain? For me,
-who Him to death pursued? Amazing love!
-How can it be, That Thou, my God,
-shouldst die for me?
+[F]And can it be [C]that I [D7]should gain
+[F]An interest in the Savior''s blood?
+[Bb]Died He for me, who caused [F]His pain?
+[Bb]For me, who Him to death [F]pursued?
+Amazing love! [C]How can [D7]it be,
+[F]That Thou, my God, shouldst die for me?
 
 {verse 2}
-''Tis mystery all: th''Immortal dies:
-Who can explore His strange design?
-In vain the firstborn seraph tries
-To sound the depths of love divine.
-''Tis mercy all! Let earth adore,
-Let angel minds inquire no more.
+[F]''Tis mystery all: [C]th''Immor[D7]tal dies:
+[F]Who can explore His strange design?
+[Bb]In vain the firstborn ser[F]aph tries
+[Bb]To sound the depths of love [F]divine.
+''Tis mercy all! [C]Let earth [D7]adore,
+[F]Let angel minds inquire no more.
 
 {verse 3}
-He left His Father''s throne above So free,
-so infinite His grace?
-Emptied Himself of all but love,
-And bled for Adam''s helpless race:
-''Tis mercy all, immense and free, For O my God,
-it found out me!
+[F]He left His Fa[C]ther''s
+throne [D7]above [F]So free,
+[Bb]so infinite His grace? [F]
+[Bb]Emptied Himself of all [F]but love,
+[Bb]And bled for Adam''s help[F]less race:
+''Tis mercy all, [C]immense [D7]and free,
+[F]For O my God, it found out me!
 
 {verse 4}
-Long my imprisoned spirit lay,
-Fast bound in sin and nature''s night;
-Thine eye diffused a quick''ning ray? I woke,
-the dungeon flamed with light;
-My chains fell off, my heart was free, I rose,
-went forth, and followed Thee.
+[F]Long my impris[C]oned spir[D7]it lay,
+[F]Fast bound in sin and nature''s night;
+[Bb]Thine eye diffused a quick''[F]ning ray?
+[Bb]I woke, the dungeon flamed [F]with light;
+My chains fell off, [C]my heart [D7]was free,
+[F]I rose, went forth, and followed Thee.
 
 {verse 5}
-Still the small inward voice I hear,
-That whispers all my sins forgiv''n;
-Still the atoning blood is near,
-That quenched the wrath of hostile Heav''n.
-I feel the life His wounds impart;
-I feel the Savior in my heart.
+[F]Still the small in[C]ward voice [D7]I hear,
+[F]That whispers all my sins forgiv''n;
+[Bb]Still the atoning blood [F]is near,
+[Bb]That quenched the wrath of hos[F]tile Heav''n.
+I feel the life [C]His wounds [D7]impart;
+[F]I feel the Savior in my heart.
 
 {verse 6}
-No condemnation now I dread; Jesus,
-and all in Him, is mine; Alive in Him,
-my living Head, And clothed in righteousness divine,
-Bold I approach th''eternal throne,
-And claim the crown, through Christ my own.
-', 'published', 'public_domain', 'Words: Charles Wesley, 1738. | Music: ''Fillmore'' Jeremiah Ingalls (1764-1828).  Setting: "The Methodist Hymnal", 1905. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]No condemnation now I [C]dread; Jesus, [D7]
+[F]and all in Him, is mine; Alive in Him,
+[Bb]my living Head, And clothed in [F]righteousness divine,
+[Bb]Bold I approach th''eternal throne, [F]
+And claim [C]the crown, [D7]through Christ my own.
+', 'published', 'public_domain', 'Words: Charles Wesley, 1738. | Music: ''Fillmore'' Jeremiah Ingalls (1764-1828).  Setting: "The Methodist Hymnal", 1905. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('for-the-beauty-of-the-earth', 'For The Beauty Of The Earth', 'folliot-s-pierpoint', 'worship', 'G', 100, '4/4', array['Heaven', 'Evening']::text[], 'Public Domain', 1864, 'V1, C, V2, C, V3, C, V4, C, V5, C, V6, C, V7, C, V8, C', '{verse 1}
-For the beauty of the earth
-For the glory of the skies,
-For the love which from our
-birth Over and around us lies.
+[G]For the [D]beauty [C]of the [G]earth
+[C]For the [G]glory [D]of the [G]skies,
+[G]For the [D]love which [C]from our [G]birth
+[C]Over [G]and a[D]round us [G]lies.
 
 {verse 2}
-For the beauty of each hour,
-Of the day and of the night, Hill and vale,
-and tree and flow''r, Sun and moon,
-and stars of light.
+[G]For the [D]beauty [C]of each [G]hour,
+[C]Of the [G]day and [D]of the [G]night,
+[G]Hill and [D]vale, and [C]tree and [G]flow''r,
+[C]Sun and [G]moon, and [D]stars of [G]light.
 
 {verse 3}
-For the joy of ear and eye,
-For the heart and mind''s delight,
-For the mystic harmony Linking
-sense to sound and sight.
+[G]For the [D]joy of [C]ear and [G]eye,
+[C]For the [G]heart and [D]mind''s de[G]light,
+[G]For the [D]mystic [C]harmo[G]ny [C]Linking
+[G]sense to [D]sound and [G]sight.
 
 {verse 4}
-For the joy of human love, Brother, sister,
-parent, child, Friends on earth and friends above,
-For all gentle thoughts and mild.
+[G]For the [D]joy of [C]human [G]love,
+[C]Brother, [G]sister, [D]parent, [G]child,
+[G]Friends on [D]earth and [C]friends a[G]bove,
+[C]For all [G]gentle [D]thoughts and [G]mild.
 
 {verse 5}
-For Thy Church,
-that evermore Lifteth holy hands above,
-Off''ring up on every shore
-Her pure sacrifice of love.
+[G]For Thy [D]Church,
+that [C]ever[G]more [C]Lifteth
+[G]holy [D]hands a[G]bove,
+[G]Off''ring [D]up on [C]every [G]shore
+[C]Her pure [G]sacri[D]fice of [G]love.
 
 {verse 6}
-For the martyrs'' crown of light,
-For Thy prophets'' eagle eye,
-For Thy bold confessors'' might,
-For the lips of infancy.
+[G]For the [D]martyrs'' [C]crown of [G]light,
+[C]For Thy [G]prophets'' [D]eagle eye, [G]
+[G]For Thy [D]bold confessors'' [C]might, [G]
+[C]For [G]the [D]lips of [G]infancy.
 
 {verse 7}
-For Thy virgins'' robes of snow,
-For Thy maiden mother mild, For Thyself,
-with hearts aglow, Jesu, Victim undefiled.
+[G]For Thy [D]virgins'' [C]robes of [G]snow,
+[C]For Thy [G]maiden [D]mother mild, [G]For Thyself,
+[G]with hearts [D]aglow, Jesu, [C]Victim undefiled. [G]
 
 {verse 8}
-For each perfect gift of Thine,
-To our race so freely given,
-Graces human and divine,
-Flowers of earth and buds of Heaven.
+[G]For each [D]perfect [C]gift of [G]Thine,
+[C]To our [G]race [D]so freely [G]given,
+[G]Graces human [D]and divine, [C] [G]
+[C]Flowers [G]of [D]earth and [G]buds of Heaven.
 
 {chorus}
-Lord of all, to Thee we raise, This our hymn of grateful praise.
-', 'published', 'public_domain', 'Words: Folliot S. Pierpoint, 1864.  Music: ''Dix'' Conrad Kocher, 1838.  Setting: "The English Hymnal", 1906. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]Lord of all, to [D]Thee we [G]raise, [C]This our [Em]hymn of [D]grateful [G]praise.
+', 'published', 'public_domain', 'Words: Folliot S. Pierpoint, 1864.  Music: ''Dix'' Conrad Kocher, 1838.  Setting: "The English Hymnal", 1906. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('how-can-i-keep-from-singing', 'How Can I Keep from Singing?', 'unclear-whether-anonymous-quaker-text-or-f-j-hartley-before-', 'worship', 'G', 120, '3/2', array['Evening']::text[], 'Public Domain', 1869, null, '{verse 1}
-My life flows on in endless song;
-Above earth''s lamentation. I catch the sweet,
-though faroff hymn that hails a new creation;
-Through all the tumult and the strife,
+[G]My life flows on [C]in endless song;
+[G]Above earth''s lamentation.
+[G]I catch the sweet,
+[C]though faroff hymn [G]that hails a new creation;
+[G]Through all the tumult and the strife,
 I hear that music ringing;
-It finds an echo in my soul...
+[G]It finds an echo in my soul...
 How can I keep from singing?
 
 {verse 2}
-What though my joys and comforts die?
-The Lord my Savior liveth;
-What though the darkness gather round?
-Songs in the night he giveth;
-No storm can shake my inmost calm,
+[G]What though my joys [C]and comforts die?
+[G]The Lord my Savior liveth;
+[G]What though the dark[C]ness gather round?
+[G]Songs in the night he giveth;
+[G]No storm can shake my inmost calm,
 While to that refuge clinging;
-Since Christ is Lord of heav''n and earth,
+[G]Since Christ is Lord of heav''n and earth,
 How can I keep from singing?
 
 {verse 3}
-I lift my eyes; the cloud grows thin;
-I see the blue above it;
-And day by day this pathway smooths,
-since first I learned to love it;
-The peace of Christ makes fresh my heart,
+[G]I lift my eyes; [C]the cloud grows thin;
+[G]I see the blue above it;
+[G]And day by day [C]this pathway smooths,
+[G]since first I learned to love it;
+[G]The peace of Christ makes fresh my heart,
 a fountain ever springing;
-All things are mine since I am His...
+[G]All things are mine since I am His...
 How can I keep from singing?
-', 'published', 'public_domain', 'Words: unclear whether anonymous Quaker text or F. J. Hartley before 1869 or Robert Lowry, 1869. | Music: Music and Setting: ''How Can I Keep from Singing'' or ''Endless Song'' or ''Singing'' or | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+', 'published', 'public_domain', 'Words: unclear whether anonymous Quaker text or F. J. Hartley before 1869 or Robert Lowry, 1869. | Music: Music and Setting: ''How Can I Keep from Singing'' or ''Endless Song'' or ''Singing'' or | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('his-gifts', 'His Gifts', 'brian-j-dumont', 'worship', 'G', 100, '4/4', array['Easter', 'Cross', 'Communion', 'Grace']::text[], 'Public Domain', 1848, 'V1, C, V2, C, V3, C, V4, C, V5, C, V6, C, V7, C, V8, C, V9, C, V10, C', '{verse 1}
-It''s His gift, this creation,
-all the glory we see,
+[D]It''s His gift, [G]this creation,
+[D7]all the glo[D]ry we see,
 It''s the gift laid out for Adam and for Eve,
-But as they turned away from His world so bright,
-It would plunge us deep into fear of the Light.
+[G]But as they [C]turned away
+[D]from His world [C]so bright,
+[D7]It would plunge [D]us deep
+[C]into fear [G]of the Light.
 
 {verse 2}
-It''s His gift, incarnation,
-He became us to be All the things
-our fallen race could never be.
-Our nature He would take and then justify,
-To the Law''s demands Christ would fully comply.
+[D]It''s His gift, [G]incarnation,
+[D7]He became [D]us to be All the things
+[D]our fallen race could never be.
+[G]Our nature [C]He would take
+[D]and then jus[C]tify,
+[D7]To the Law''s [D]demands
+[C]Christ would ful[G]ly comply.
 
 {verse 3}
-It''s His gift, our redemption,
-bought and paid in His blood All God''s
+[D]It''s His gift, [G]our redemption,
+[D7]bought and paid [D]in His blood All God''s
 wrath poured out in one tremendous flood.
-The ransom paid for all in His act of Grace
-meant to bring you into His loving embrace.
+[G]The ransom [C]paid for all [D]in His act [C]of Grace
+[D7]meant to bring [D]you
+in[C]to His lov[G]ing embrace.
 
 {verse 4}
-It''s His gift, resurrection Raised to life so
-that we May also with Him in glory always be.
-His new life is God''s promise and guarantee
-of the gift He prepares for you and for me.
+[D]It''s His gift, [G]resurrection [D7]Raised to life
+[D]so that we May also with
+Him in glory always be.
+[G]His new life [C]is God''s pro[D]mise and guar[C]antee
+[D7]of the gift [D]He pre[C]pares
+for you [G]and for me.
 
 {verse 5}
-It''s His gift, His ascension we await His return.
+[D]It''s His gift,
+[G]His ascension [D7]we await [D]His return.
 Not alone, yet for His nearer presence yearn.
-Christ leads us to the Father and makes our home
-Where we''ll sing together around His Throne.
+[G]Christ leads us [C]to the Fa[D]ther and makes [C]our
+home [D7]Where we''ll sing
+[D]toge[C]ther around [G]His Throne.
 
 {verse 6}
-It''s His gift, of His Spirit poured on us in His
-Word Who reminds us of all Jesus taught and did.
+[D]It''s His gift, [G]of His Spirit poured on us in His
+[D7]Word Who [D]reminds us of all Jesus taught and did.
 His Peace was sent to Comfort and be with us
-and sustain our faith in the Lord''s promises.
+[G]and sustain our [C]faith in the Lord''s promises.
 
 {verse 7}
-It''s His gift, our repentance even this is from Him!
-When His Law and Spirit move our hearts within,
+[D]It''s His gift, [G]our repentance even this is from Him!
+[D7]When His [D]Law and Spirit move our hearts within,
 They crush our vain ambition and very thoughts,
-drive us each to God''s mercy-
-His Kingdom is wrought!
+[G]drive us each [C]to God''s mercy-
+[D]His Kingdom is [C]wrought!
 
 {verse 8}
-It''s His gift of Baptism washed us clean in His Son placed us in His Name and took us as His own
-What comfort giv''n to us in this lifelong trust
+[D]It''s His gift [G]of Baptism washed us clean in His Son placed us in His Name and took us as His own
+[D7]What comfort [D]giv''n to us in this lifelong trust
 Given faith that Christ''s work is applied now to us.
 
 {verse 9}
-It''s His Gift of His Table
-where He feeds us His sheep;
+[D]It''s His Gift [G]of His Table
+[D7]where He [D]feeds us His sheep;
 Blest communion with our God forever sweet.
-His Body and His Blood poured out for us all
-Giv''n to heal our wounds and restore our soul.
+[G]His Body and [C]His Blood poured out for us all
+[D]Giv''n to heal [C]our wounds and restore our soul.
 
 {verse 10}
-$1D$2 It''s His Gift of eternal
-life spent in His embrace,
+[D]$1D$2 It''s His [G]Gift of eternal
+[D7]life spent [D]in His embrace,
 To be with the Father and to sing His praise And so with God the Son
-who redeemed our souls With the
-Spirit together forever extolled.
+[G]who redeemed our [C]souls With the
+[D]Spirit together forever [C]extolled.
 
 {chorus}
-Life, life poured out on you and me He calls us to live and His Glory to see
-Our Lord calls us home with Him to be in His presence living eternally!
-', 'published', 'public_domain', 'Words: Brian J. Dumont, 2011.  Music: ''Simple Gifts'' (Shaker dance) Joseph Brackett, 1848, alt. | Music: unknown | copyright: Melody, public domain.  Words and Setting: Copyright 2011 Brian J. Dumont. These lyrics and setting | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Bm]Life, [D]life [Bm]poured out on you and me [G]He calls [Bm]us to live [D7]and His Glo[D]ry to see
+[G]Our Lord [Em]calls [D]us home with Him to be [D7]in His pres[B7]ence liv[Em]ing eter[G]nally!
+', 'published', 'public_domain', 'Words: Brian J. Dumont, 2011.  Music: ''Simple Gifts'' (Shaker dance) Joseph Brackett, 1848, alt. | Music: unknown | copyright: Melody, public domain.  Words and Setting: Copyright 2011 Brian J. Dumont. These lyrics and setting | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('now-thank-we-all-our-god', 'Now Thank We All Our God', 'martin-rinkart-tr-catherine-winkworth', 'worship', 'F', 120, 'none', array['Grace', 'Thanksgiving', 'Heaven']::text[], 'Public Domain', 1636, null, '{verse 1}
 Now thank we all our God,
 with heart and hands and voices,
@@ -2984,358 +3449,424 @@ The Son and Him Who reigns
 with Them in highest Heaven;
 The one eternal God, Whom earth and Heav''n adore;
 For thus it was, is now, and shall be evermore.
-', 'published', 'public_domain', 'Words: Martin Rinkart, c.1636. Translated Catherine Winkworth, 1856.  Music: ''Nun Danket'' Johann Crüger, 1647. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+', 'published', 'public_domain', 'Words: Martin Rinkart, c.1636. Translated Catherine Winkworth, 1856.  Music: ''Nun Danket'' Johann Crüger, 1647. | Music: unknown | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-day-of-rest-and-gladness', 'O Day of Rest And Gladness', 'christopher-wordsworth', 'worship', 'G', 125, '4/4', array['Easter', 'Holy Spirit', 'Trinity', 'Heaven']::text[], 'Public Domain', 1862, null, '{verse 1}
-O day of rest and gladness,
-o day of joy and light,
-O balm of care and sadness, most beautiful,
-most bright: On thee, the high and lowly,
-through ages joined in tune, Sing holy, holy,
-holy, to the great God Triune.
+[G]O day [Bm]of rest and glad[D]ness,
+[Bm]o day [A7]of joy [D]and [G]light,
+[G]O balm of care [Em]and sad[G]ness,
+[D]most beau[G]tiful, [D7]most [G]bright:
+[G]On thee, the high and low[A]ly,
+[Am]through a[D]ges joined [G]in [Bm]tune,
+[G]Sing holy, ho[C]ly, h[D]oly,
+to the [G]great God [D7]Tri[G]une.
 
 {verse 2}
-On thee, at the creation,
-the light first had its birth; On thee,
-for our salvation, Christ rose from depths of earth;
-On thee, our Lord, victorious,
-the Spirit sent from heaven, And thus on thee,
-most glorious, a triple light was given.
+[G]On thee, [Bm]at the crea[D]tion,
+[Bm]the light [A7]first had [D]its [G]birth;
+[G]On thee, for our [Em]salva[G]tion,
+[D]Christ rose [G]from depths [D7]of [G]earth;
+[G]On thee, our Lord, victor[A]ious,
+[Am]the Spi[D]rit sent [G]from [Bm]heaven,
+[G]And thus on thee, [C]most glor[D]ious,
+a tri[G]ple light [D7]was [G]given.
 
 {verse 3}
-Thou art a port,
-protected from storms that round us rise;
-A garden, intersected with streams of paradise;
-Thou art a cooling fountain in life''s dry,
-dreary sand; From thee, like Pisgah''s mountain,
-we view our promised land.
+[G]Thou art [Bm]a port,
+protec[D]ted [Bm]from storms
+[A7]that round [D]us [G]rise;
+[G]A garden,
+int[Em]ersec[G]ted [D]with
+streams [G]of par[D7]a[G]dise;
+[G]Thou art a cooling foun[A]tain
+[Am]in life''s [D]dry,
+drea[G]ry [Bm]sand; [G]From thee,
+like Pis[C]gah''s moun[D]tain,
+we view [G]our pro[D7]mised [G]land.
 
 {verse 4}
-Thou art a holy ladder,
-where angels go and come;
-Each Sunday finds us gladder, nearer to heaven,
-our home; A day of sweet refection,
-thou art a day of love,
-A day of resurrection from earth to things above.
+[G]Thou art [Bm]a holy lad[D]der,
+[Bm]where an[A7]gels go [D]and [G]come;
+[G]Each Sunday finds [Em]us glad[G]der,
+[D]nearer [G]to heaven, [D7]our [G]home;
+[G]A day of sweet refec[A]tion,
+[Am]thou art [D]a day [G]of [Bm]love,
+[G]A day of res[C]urrec[D]tion from
+earth [G]to things [D7]a[G]bove.
 
 {verse 5}
-Today on weary nations the heavenly manna falls;
-To holy convocations the silver trumpet calls,
-Where Gospel light is glowing
-with pure and radiant beams,
-And living water flowing,
-with soul refreshing streams.
+[G]Today [Bm]on weary na[D]tions
+[Bm]the heaven[A7]ly man[D]na [G]falls;
+[G]To holy con[Em]voca[G]tions [D]the
+sil[G]ver trum[D7]pet [G]calls,
+[G]Where Gospel light is glow[A]ing
+[Am]with pure [D]and ra[G]diant [Bm]beams,
+[G]And living wa[C]ter flow[D]ing,
+with soul [G]refresh[D7]ing [G]streams.
 
 {verse 6}
-$1D$2 New graces ever gaining
-from this our day of rest,
-We reach the rest remaining
-to spirits of the blessed.
-To Holy Ghost be praises, to Father, and to Son;
-The church her voice upraises to Thee,
-blessed Three in One.
-', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1862. | Music: ''Woodbird'' or ''Es Flog Ein Kleins Waldvögelein'' traditional German found in | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[G]$1D$2 New [Bm]graces ever gaining [D]
+[Bm]from this [A7]our day [D]of [G]rest,
+[G]We reach the rest [Em]remaining [G]
+[D]to [G]spirits [D7]of [G]the blessed.
+[G]To Holy Ghost be praises, [A]to Father, and to Son;
+[Am]The [D]church her [G]voice [Bm]upraises to Thee,
+[G]blessed Three [C]in [D]One.
+', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1862. | Music: ''Woodbird'' or ''Es Flog Ein Kleins Waldvögelein'' traditional German found in | copyright: public domain.  This score is a part of the Open Hymnal Project, 2006 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-grieve-not-so-nor-so-lament', 'O Grieve Not So, Nor So Lament', 'paul-gerhardt-tr-sarah-findlater', 'worship', 'Ab', 100, '4/4', array[]::text[], 'Public Domain', 1923, null, '{verse 1}
-O grieve not so, nor so lament, My soul!
-nor troubled sigh,
-Because some joys to others
-sent Your Father may deny;
-Take all as love that seems severe
-There is no want if God is near.
+O [Db]grieve not [Ab]so,
+nor [Eb]so la[Ab]ment, My [Eb7]soul!
+nor [Ab]troubled [Eb]sigh,
+Be[Db]cause some [Ab]joys to [Eb]others
+[Ab]sent Your [Eb7]Father [Ab]may de[Eb]ny;
+[Bb]Take [Eb]all as [Ab]love that [Fm]seems se[Eb]vere
+There [Fm]is no [Bbm]want
+if [Db]God [Eb]is [Ab]near.
 
 {verse 2}
-There is no right you can demand,
-No title you can claim;
-For all are strangers in the
-land Who bear the human name:
-Earth and its treasures are the Lord''s,
-And He the lot of each accords.
+[Ab]There [Db]is no [Ab]right
+you [Eb]can de[Ab]mand,
+No [Eb7]title [Ab]you can [Eb]claim;
+[Ab]For [Db]all are [Ab]strangers [Eb]in the
+[Ab]land Who [Eb7]bear the [Ab]human [Eb]name:
+[Bb]Earth [Eb]and its [Ab]treasures
+[Fm]are the [Eb]Lord''s,
+And [Fm]He the [Bbm]lot of [Db]each [Eb]ac[Ab]cords.
 
 {verse 3}
-How thankless art you, child of man!
-For favors that abound;
-Your God has giv''n you eyes
-to scan The glory all around;
-Yet seldom for this priceless sight,
-Have you been heard to praise aright.
+[Ab]How [Db]thankless [Ab]art you,
+[Eb]child of [Ab]man! For
+[Eb7]favors [Ab]that a[Eb]bound;
+[Ab]Your [Db]God has [Ab]giv''n you [Eb]eyes to
+[Ab]scan The [Eb7]glory [Ab]all a[Eb]round;
+[Bb]Yet [Eb]seldom [Ab]for
+this [Fm]priceless [Eb]sight,
+Have [Fm]you been [Bbm]heard
+to [Db]praise [Eb]a[Ab]right.
 
 {verse 4}
-Number your limbs, your members tell,
-And ask your thankless soul,
-If to another you would sell
-The smallest of them all.
-There is not one from which your
-heart Would willingly submit to part.
+[Ab]Num[Db]ber your [Ab]limbs,
+your [Eb]members [Ab]tell,
+And [Eb7]ask your [Ab]thankless [Eb]soul,
+[Ab]If [Db]to a[Ab]nother [Eb]you would
+[Ab]sell The [Eb7]smallest [Ab]of them [Eb]all.
+[Bb]There [Eb]is not [Ab]one from [Fm]which your [Eb]heart
+Would [Fm]willing[Bbm]ly sub[Db]mit [Eb]to [Ab]part.
 
 {verse 5}
-Now, go and search the depths of mind,
-Explore its wondrous pow''r,
-New proofs of benefits to find,
-That meet you ev''ry hour;
-More than the sand upon the shore,
-And ever rising more and more.
-', 'published', 'public_domain', 'Words: Paul Gerhardt, 1923.  Translated by Sarah Findlater, 1854, alt. | Music: Music and Setting: ''Erfurt'' or ''Ilse'' Ludwig Herman Ilse, 1910. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]Now, [Db]go and [Ab]search
+the [Eb]depths of [Ab]mind,
+Ex[Eb7]plore its [Ab]wondrous [Eb]pow''r,
+[Ab]New [Db]proofs of [Ab]bene[Eb]fits to [Ab]find,
+That [Eb7]meet you [Ab]ev''ry [Eb]hour;
+[Bb]More [Eb]than the [Ab]sand
+u[Fm]pon the [Eb]shore,
+And [Fm]ever [Bbm]rising [Db]more [Eb]and [Ab]more.
+', 'published', 'public_domain', 'Words: Paul Gerhardt, 1923.  Translated by Sarah Findlater, 1854, alt. | Music: Music and Setting: ''Erfurt'' or ''Ilse'' Ludwig Herman Ilse, 1910. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('o-lord-of-heavn-and-earth-and-sea', 'O Lord of Heav''n and Earth and Sea', 'christopher-wordsworth', 'worship', 'D', 100, '4/4', array['Grace']::text[], 'Public Domain', 1863, null, '{verse 1}
-O Lord of Heav''n and earth and sea,
-To Thee all praise and glory be;
-How shall we show our love to Thee,
-Who givest all?
+[D]O Lord [A]of Heav''n [G]and earth [D]and sea,
+[D]To Thee [Bm]all praise [A]and glory be;
+[Bm]How shall we show [A]our love [Bm]to Thee,
+Who giv[G]est [A]all?
 
 {verse 2}
-The golden sunshine, vernal air,
-Sweet flow''rs and fruits, Thy love declare;
-Where harvests ripen, Thou art there,
-Who givest all.
+[D]The gol[A]den sun[G]shine, ver[D]nal air,
+[D]Sweet flow''rs [Bm]and fruits,
+[A]Thy love declare; [Bm]Where
+[Bm]harvests ri[A]pen,
+Thou [Bm]art there, Who giv[G]est [A]all.
 
 {verse 3}
-For peaceful homes and healthful days,
-For all the blessings earth displays,
-We owe Thee thankfulness and praise,
-Who givest all.
+[D]For peace[A]ful homes [G]and health[D]ful days,
+[D]For all [Bm]the bless[A]ings earth displays,
+[Bm]We owe Thee thank[A]fulness [Bm]and praise,
+Who giv[G]est [A]all.
 
 {verse 4}
-Thou didst not spare Thine only Son,
-But gav''st Him for a world undone, And freely,
-with that blessèd One, Thou givest all.
+[D]Thou didst [A]not spare [G]Thine on[D]ly Son,
+[D]But gav''st [Bm]Him for [A]a world undone,
+[Bm]And freely, with [A]that bless[Bm]èd One,
+Thou giv[G]est [A]all.
 
 {verse 5}
-Thou giv''st the Spirit''s blessèd dow''r,
-Spirit of life and love and pow''r,
-And dost His sev''nfold graces show''r Upon us all.
+[D]Thou giv''st [A]the Spir[G]it''s bless[D]èd dow''r,
+[D]Spirit [Bm]of life [A]and love and pow''r,
+[Bm]And dost His sev''n[A]fold
+gra[Bm]ces show''r Upon [G]us [A]all.
 
 {verse 6}
-For souls redeemed, for sins forgiv''n,
-For means of grace and hopes of Heav''n, Father,
-all praise to Thee be giv''n, Who givest all.
+[D]For souls [A]redeemed, for [G]sins forgiv''n, [D]
+[D]For means [Bm]of grace [A]and hopes of Heav''n, Father,
+[Bm]all praise to Thee [A]be giv''n, [Bm]Who givest all.
 
 {verse 7}
-We lose what on ourselves we spend,
-We have as treasure without end Whatever, Lord,
-to Thee we lend, Who givest all.
+[D]We lose [A]what on [G]ourselves we [D]spend,
+[D]We have [Bm]as treasure [A]without end Whatever, Lord,
+[Bm]to Thee we lend, [A]Who givest [Bm]all.
 
 {verse 8}
-To Thee, from Whom we all derive Our life,
-our gifts, our power to give:
-O may we ever with Thee live, Who givest all.
-', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1863. | Music: ''Es Ist Kein Tag'' Johann D. Meyer, 1692.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[D]To Thee, [A]from Whom [G]we all [D]derive Our life,
+[D]our gifts, [Bm]our power [A]to give:
+[Bm]O may we ever [A]with Thee [Bm]live, Who givest all.
+', 'published', 'public_domain', 'Words: Christopher Wordsworth, 1863. | Music: ''Es Ist Kein Tag'' Johann D. Meyer, 1692.  Setting: "The English Hymnal", 1906. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2010 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('all-depends-on-our-possessing', 'All Depends On Our Possessing', 'unknown-tr-catherine-winkworth', 'worship', 'F', 100, '4/4', array['Grace']::text[], 'Public Domain', 1673, null, '{verse 1}
-All depends on our possessing
-God''s abundant grace and blessing,
-Though all earthly wealth depart.
-He who trusts with faith unshaken In His God is
-not forsaken And e''er keeps a dauntless heart.
+[F]All de[C]pends on [Dm]our pos[F]sessing
+God''s a[C]bundant [Dm]grace and [C]blessing,
+[Gm]Though all [F]earthly [Dm]wealth de[C]part.
+He who [Am]trusts with [Gm]faith un[F]shaken In His [C]God is
+[Dm]not for[C]saken [F]And e''er
+[Dm]keeps a [C]dauntless [F]heart.
 
 {verse 2}
-He who hitherto hath fed me
-And to many joys hath led me,
-Is and ever shall be mine.
-He who did so gently school me,
-He who still doth guide and rule me,
-Will remain my Help divine.
+[F]He who [C]hither[Dm]to hath [F]fed me
+And to [C]many [Dm]joys hath [C]led me,
+[Gm]Is and [F]ever [Dm]shall be [C]mine.
+He who [Am]did so [Gm]gently [F]school me,
+[F]He who [C]still doth [Dm]guide and [C]rule me,
+[F]Will re[Dm]main my [C]Help di[F]vine.
 
 {verse 3}
-Many spend their lives in fretting Over trifles
-and in getting Things that have no solid ground.
-I shall strive to win a treasure That will bring
-me lasting pleasure And that now is seldom found.
+[F]Many [C]spend their [Dm]lives in [F]fretting Over [C]trifles
+[Dm]and in [C]getting [Gm]Things
+that [F]have no [Dm]solid [C]ground.
+I shall [Am]strive to [Gm]win a [F]treasure That will [C]bring me
+[Dm]lasting [C]pleasure [F]And that
+[Dm]now is [C]seldom [F]found.
 
 {verse 4}
-When with sorrow I am stricken,
-Hope my heart anew will quicken,
-All my longing shall be stilled.
-To His loving- kindness tender
-Soul and body I surrender;
-For in Him alone I build.
+[F]When with [C]sorrow [Dm]I am [F]stricken,
+Hope my [C]heart a[Dm]new will [C]quicken,
+[Gm]All my [F]longing [Dm]shall be [C]stilled.
+To His [Am]loving- [Gm]kindness [F]tender
+[F]Soul and [C]body [Dm]I sur[C]render;
+[F]For in [Dm]Him a[C]lone I [F]build.
 
 {verse 5}
-Well He knows what best to grant me;
-All the longing hopes that haunt me,
-Joy and sorrow, have their day.
-I shall doubt His wisdom never, As God wills,
-so be it ever, I to Him commit my way.
+[F]Well He [C]knows what [Dm]best to [F]grant me;
+All the [C]longing [Dm]hopes that [C]haunt me,
+[Gm]Joy and [F]sorrow, [Dm]have their [C]day.
+I shall [Am]doubt His [Gm]wisdom [F]never,
+[F]As God [C]wills, so [Dm]be it [C]ever,
+[F]I to [Dm]Him com[C]mit my [F]way.
 
 {verse 6}
-If on earth my days He lengthen,
-He my weary soul will strengthen;
-All my trust in Him I place.
-Earthly wealth is not abiding,
-Like a stream away is gliding;
-Safe I anchor in His grace.
-', 'published', 'public_domain', 'Words: unknown circa 1673. Translated by Catherine Winkworth, 1858. | Music: ''Alles ist an Gottes Segen'' Johann Balthasar König, 1738.  Setting: "Chorale Book for England", 1863, alt. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[F]If [C]on earth [Dm]my [F]days He lengthen,
+He [C]my [Dm]weary soul [C]will strengthen;
+[Gm]All my [F]trust [Dm]in [C]Him I place.
+Earthly wealth [Am]is not [Gm]abiding, [F] [C]
+[Dm]Like [C]a [F]stream away is gliding;
+[Dm]Safe I [C]anchor [F]in His grace.
+', 'published', 'public_domain', 'Words: unknown circa 1673. Translated by Catherine Winkworth, 1858. | Music: ''Alles ist an Gottes Segen'' Johann Balthasar König, 1738.  Setting: "Chorale Book for England", 1863, alt. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2005 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('fear-not-o-little-flock', 'Fear Not, O Little Flock', 'attr-to-king-gustavus-adolphus-of-sweden', 'worship', 'F', 160, '4/4', array['Prayer']::text[], 'Public Domain', 1594, null, '{verse 1}
-Fear not, O little flock,
-the foe Who madly seeks your overthrow;
-Dread not his rage and pow''r;
-What though your courage sometimes faints,
-His seeming triumph o''er God''s
-saints Lasts but one little hour.
+[Gm]Fear not, O [Bb]little [Dm]flock,
+the [D]foe [Gm]Who [Eb]madly
+[Bb]seeks your [F]over[D]throw;
+[Dm]Dread [Cm]not [F]his rage [C]and [F]pow''r;
+[Dm]What [Gm]though your
+[Bb]courage [F]sometimes [D]faints,
+[Gm]His [Eb]seeming [Bb]triumph [F]o''er God''s
+[D]saints [Eb]Lasts [Bb]but
+[Gm]one lit[D]tle [G]hour.
 
 {verse 2}
-Be of good cheer; your cause belongs
-To Him who can avenge your wrongs;
-Leave it to Him our Lord.
-Though hidden yet from all our eyes,
-He sees the Gideon who shall rise; To save us,
-and His word.
+[Gm]Be of good [Bb]cheer;
+your [Dm]cause be[D]longs [Gm]To [Eb]Him
+who [Bb]can a[F]venge your [D]wrongs;
+[Dm]Leave [Cm]it [F]to Him [C]our [F]Lord.
+[Dm]Though [Gm]hidden [Bb]yet
+from [F]all our [D]eyes,
+[Gm]He [Eb]sees the [Bb]Gideon [F]who shall [D]rise;
+[Eb]To [Bb]save [Gm]us, and [D]His [G]word.
 
 {verse 3}
-As true as God''s own word is true,
-Not earth nor hell with all their
-crew Against us shall prevail.
-A jest and by- word are they grown;
-God is with us, we are His own,
-Our vict''ry cannot fail.
+[Gm]As true as [Bb]God''s own [Dm]word is [D]true,
+[Gm]Not [Eb]earth nor [Bb]hell with [F]all their
+[D]crew [Dm]A[Cm]gainst [F]us shall [C]pre[F]vail.
+A [Gm]jest and [Bb]by-
+word [F]are they [D]grown;
+[Gm]God [Eb]is with [Bb]us,
+we [F]are His [D]own,
+[Eb]Our [Bb]vic[Gm]t''ry can[D]not [G]fail.
 
 {verse 4}
-Amen, Lord Jesus, grant our prayer!
-Great Captain, now Thine arm make bare;
-Fight for us once again.
-So shall thy saints and martyrs
-raise A mighty chorus to Thy praise,
-World without end. Amen.
-', 'published', 'public_domain', 'Words: Attr. to King Gustavus Adolphus of Sweden (1594-1632), Jacob Fabricius (1593-1654) | Music: ''Kommt her zu mir, spricht Gottes Sohn'' traditional German, 1490. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Gm]Amen, Lord [Bb]Jesus,
+[Dm]grant our [D]prayer! [Gm]Great [Eb]Captain,
+[Bb]now Thine [F]arm make [D]bare;
+[Dm]Fight [Cm]for [F]us once [C]a[F]gain.
+[Dm]So [Gm]shall thy [Bb]saints and [F]martyrs [D]raise
+A [Eb]mighty [Bb]chorus [F]to Thy [D]praise,
+[Eb]World [Bb]with[Gm]out end. [D]A[G]men.
+', 'published', 'public_domain', 'Words: Attr. to King Gustavus Adolphus of Sweden (1594-1632), Jacob Fabricius (1593-1654) | Music: ''Kommt her zu mir, spricht Gottes Sohn'' traditional German, 1490. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('from-god-shall-naught-divide-me', 'From God Shall Naught Divide Me', 'ludwig-helmbold-tr-catherine-winkworth', 'worship', 'Bb', 100, '4/4', array['Evening']::text[], 'Public Domain', 1563, null, '{verse 1}
-From God shall naught divide me,
-For He is true for aye,
-And on my path will guide me,
-Who else should often stray;
-His ever bounteous hand By night and day
-is heedful And gives me what is needful,
-Where''er I go or stand.
+[Gm]From God [Cm]shall naught divide [F7]me,
+[Bb]For He [F]is true [Dm]for [Bb]aye,
+[Gm]And on [F]my path will guide me,
+[Dm]Who else [A]should of[Dm]ten stray;
+[Bb]His e[Gm]ver boun[Bb]teous [A]hand [Gm]By night [F]and day
+[Gm]is heed[C]ful [Gb]And gives
+[Gm]me what [C]is need[Dm]ful,
+[F]Where''er [Eb]I go [Gm]or stand.
 
 {verse 2}
-If sorrow comes, He sent it In Him I put my trust;
-I never shall repent it,
-For He is true and just,
-And loves to bless us still;
-My life and soul I owe them
-To Him who doth bestow them,
-Let Him do as He will.
+[Gm]If sor[Cm]row comes,
+He sent [F7]it [Bb]In Him [F]I put [Dm]my [Bb]trust;
+[Gm]I ne[F]ver shall repent it,
+[Dm]For He [A]is true [Dm]and just,
+[Bb]And loves [Gm]to bless [Bb]us [A]still;
+[Gm]My life [F]and soul [Gm]I owe [C]them
+[Gb]To Him [Gm]who doth [C]bestow [Dm]them,
+[F]Let Him [Eb]do as [Gm]He will.
 
 {verse 3}
-Whate''er shall be His pleasure
-Is surely best for me;
-He gave His dearest treasure,
-That our weak hearts might see
-How good His will toward us;
-And in His Son He gave us
-Whate''er could bless and save us;
-Praise Him who loveth thus!
+[Gm]Whate''er [Cm]shall be His plea[F7]sure
+[Bb]Is sure[F]ly best [Dm]for [Bb]me;
+[Gm]He gave [F]His dearest treasure,
+[Dm]That our [A]weak hearts [Dm]might see
+[Bb]How good [Gm]His will [Bb]toward [A]us;
+[Gm]And in [F]His Son [Gm]He gave [C]us
+[Gb]Whate''er [Gm]could bless [C]and save [Dm]us;
+[F]Praise Him [Eb]who lo[Gm]veth thus!
 
 {verse 4}
-O praise Him, for He never Forgets our daily need;
-O blest the hour whenever To
-Him our thoughts can speed;
-Yea, all the time we spend
-Without Him is but wasted,
-Till we His joy have tasted,
-The joy that hath no end.
+[Gm]O praise [Cm]Him,
+for He ne[F7]ver [Bb]Forgets
+[F]our dai[Dm]ly [Bb]need;
+[Gm]O blest [F]the hour whenever [Dm]To
+Him [A]our thoughts [Dm]can speed;
+[Bb]Yea, all [Gm]the time [Bb]we [A]spend
+[Gm]Without [F]Him is [Gm]but was[C]ted,
+[Gb]Till we [Gm]His joy [C]have tas[Dm]ted,
+[F]The joy [Eb]that hath [Gm]no end.
 
 {verse 5}
-For when the world is passing
-With all its pomp and pride,
-All we were here amassing No longer may abide;
-But in our earthly bed,
-Where softly we are sleeping,
-God hath us in His keeping,
-To wake us from the dead.
-', 'published', 'public_domain', 'Words: Ludwig Helmbold, 1563.  Translated by Catherine Winkworth, 1863. | Music: ''Von Gott Will Ich Nicht Lassen'' from Recueil de plusieurs chansons, 1557. Sometimes mislabeled as German, 1571. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Gm]For when [Cm]the world is pas[F7]sing
+[Bb]With all [F]its pomp [Dm]and [Bb]pride,
+[Gm]All we [F]were here amassing
+[Dm]No lon[A]ger may [Dm]abide;
+[Bb]But in [Gm]our earth[Bb]ly [A]bed,
+[Gm]Where soft[F]ly we [Gm]are slee[C]ping,
+[Gb]God hath [Gm]us in [C]His kee[Dm]ping,
+[F]To wake [Eb]us from [Gm]the dead.
+', 'published', 'public_domain', 'Words: Ludwig Helmbold, 1563.  Translated by Catherine Winkworth, 1863. | Music: ''Von Gott Will Ich Nicht Lassen'' from Recueil de plusieurs chansons, 1557. Sometimes mislabeled as German, 1571. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('god-will-take-care-of-you', 'God Will Take Care of You', 'civilla-durfee-martin', 'worship', 'Bb', 90, '6/8', array[]::text[], 'Public Domain', 1905, 'V1, C, V2, C, V3, C, V4, C', '{verse 1}
-Be not dismayed whate''er betide,
-God will take care of you;
-Beneath His wings of love abide,
-God will take care of you.
+[Bb]Be not dismayed whate''er betide,
+[F7]God will take care of [Bb]you;
+[Bb]Beneath His wings of love abide,
+[F7]God will take care of [Bb]you.
 
 {verse 2}
-Through days of toil when heart doth fail,
-God will take care of you;
-When dangers fierce your path assail,
-God will take care of you.
+[Bb]Through days of toil when heart doth fail,
+[F7]God will take care of [Bb]you;
+[Bb]When dangers fierce your path assail,
+[F7]God will take care of [Bb]you.
 
 {verse 3}
-All you may need He will provide,
-God will take care of you;
-Nothing you ask will be denied,
-God will take care of you.
+[Bb]All you may need He will provide,
+[F7]God will take care of [Bb]you;
+[Bb]Nothing you ask will be denied,
+[F7]God will take care of [Bb]you.
 
 {verse 4}
-No matter what may be the test,
-God will take care of you; Lean, weary one,
-upon His breast, God will take care of you.
+[Bb]No matter what may be the test,
+[F7]God will take care of [Bb]you; Lean,
+[Bb]weary one, upon His breast,
+[F7]God will take care of [Bb]you.
 
 {chorus}
-God will take care of you, through ev''ry day, o''er all the way;
-He will take care of you, God will take care of you.
-', 'published', 'public_domain', 'Words: Civilla Durfee Martin, 1905. | Music: ''Martin'' Walter Stillman Martin, 1905. Setting: "Alexander''s Gospel Songs", 1908. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Eb]God will take care of [Bb]you, [F]through ev''ry [F7]day, o''er all the [Bb]way;
+[Bb]He will take [Eb]care of [D]you, [Eb]God will take [F]care of [Bb]you.
+', 'published', 'public_domain', 'Words: Civilla Durfee Martin, 1905. | Music: ''Martin'' Walter Stillman Martin, 1905. Setting: "Alexander''s Gospel Songs", 1908. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2012 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('great-is-thy-faithfulness', 'Great Is Thy Faithfulness', 'thomas-o-chisholm', 'worship', 'Eb', 100, '3/4', array['Thanksgiving', 'Morning']::text[], 'Public Domain', 1923, 'V1, C, V2, C, V3, C', '{verse 1}
-Great is Thy faithfulness, O God my Father;
-There is no shadow of turning with Thee;
-Thou changest not, Thy compassions,
-they fail not; As Thou hast been,
-Thou forever will be.
+[Eb]Great is Thy [Ab]faithfulness,
+[Bb7]O God my [Eb]Father;
+[Ab]There is no [Eb]shadow
+of [F]turning with [Bb]Thee;
+[Bb7]Thou changest [Eb]not, Thy compassions,
+they [Ab]fail not; [D7]As Thou hast [Eb]been,
+Thou for[Bb]ever will [Eb]be.
 
 {verse 2}
-Summer and winter and springtime and harvest,
-Sun, moon and stars in their courses above Join with all
-nature in manifold witness
-To Thy great faithfulness,
-mercy and love.
+[Eb]Summer and [Ab]winter and
+[Bb7]springtime and [Eb]harvest,
+[Ab]Sun, moon and [Eb]stars in their [F]courses a[Bb]bove [Bb7]Join with all
+[Eb]nature in manifold [Ab]witness
+[D7]To Thy great [Eb]faithfulness,
+[Bb]mercy and [Eb]love.
 
 {verse 3}
-Pardon for sin and a peace that endureth Thine
-own dear presence to cheer and to guide;
-Strength for today and bright hope for tomorrow,
-Blessings all mine, with ten thousand beside!
+[Eb]Pardon for [Ab]sin and a [Bb7]peace that en[Eb]dureth
+[Ab]Thine own dear [Eb]presence
+to [F]cheer and to [Bb]guide;
+[Bb7]Strength for to[Eb]day and
+bright hope for to[Ab]morrow,
+[D7]Blessings all [Eb]mine,
+with ten [Bb]thousand be[Eb]side!
 
 {chorus}
-Great is Thy faithfulness! Great is Thy faithfulness! Morning by
-morning new mercies I see. All I have needed Thy
-hand hath provided; Great is Thy faithfulness, Lord, unto me!
-', 'published', 'public_domain', 'Words: Thomas O. Chisholm, 1923. | Music: Music and Setting: ''Faithfulness (Runyan)'' William M. Runyan, 1923. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Bb]Great is Thy [Eb]faithfulness! [C]Great is Thy [Fm]faithfulness! [Bb7]Morning by
+[Eb]morning new [Bb]mercies I see. [Bb7]All I have [Eb]needed Thy
+[Eb]hand hath pro[Ab]vided; [D7]Great is Thy [Eb]faithfulness, [Bb]Lord, unto [Eb]me!
+', 'published', 'public_domain', 'Words: Thomas O. Chisholm, 1923. | Music: Music and Setting: ''Faithfulness (Runyan)'' William M. Runyan, 1923. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2025 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, themes, copyright, year, arrangement, body, status, rights_status, rights_note, verified_by, verified_at) values ('how-firm-a-foundation', 'How Firm A Foundation', 'john-rippon', 'worship', 'Ab', 125, '2/2', array['Grace']::text[], 'Public Domain', 1787, null, '{verse 1}
-How firm a foundation, ye saints of the Lord,
-Is laid for your faith in His excellent Word!
-What more can He say than to you He hath said,
-You, who unto Jesus for refuge have fled?
+[Ab]How firm [Db]a foun[Ab]dation,
+ye saints [Eb]of the Lord,
+[Eb7]Is [Ab]laid [Db]for your [Ab]faith
+[Fm]in His [Ab]ex[Eb7]cellent [Ab]Word!
+What more can He [Fm]say [Cm]than
+to [Ab]you [Eb]He hath said,
+[Eb7]You, [Fm]who [Db]unto [Ab]Je[Fm]sus
+for [Ab]re[Eb7]fuge have [Ab]fled?
 
 {verse 2}
-In every condition, in sickness, in health;
-In poverty''s vale, or abounding in wealth;
-At home and abroad, on the land, on the sea,
-As thy days demand, shall thy strength ever be.
+[Ab]In ev[Db]ery con[Ab]dition, in sick[Eb]ness,
+in health; [Eb7]In [Ab]po[Db]verty''s [Ab]vale,
+[Fm]or a[Ab]bound[Eb7]ing in [Ab]wealth;
+At home and a[Fm]broad, [Cm]on the [Ab]land,
+[Eb]on the sea, [Eb7]As [Fm]thy [Db]days de[Ab]mand,
+[Fm]shall thy [Ab]strength [Eb7]ever [Ab]be.
 
 {verse 3}
-Fear not, I am with thee, O be not dismayed,
-For I am thy God and will still give thee aid;
-I''ll strengthen and help thee,
-and cause thee to stand Upheld by My righteous,
-omnipotent hand.
+[Ab]Fear not, [Db]I am [Ab]with thee,
+O be [Eb]not dismayed,
+[Eb7]For [Ab]I [Db]am thy [Ab]God [Fm]and
+will [Ab]still [Eb7]give thee [Ab]aid;
+I''ll strengthen and [Fm]help [Cm]thee,
+and [Ab]cause [Eb]thee to stand
+Up[Fm]held [Db]by My [Ab]right[Fm]eous,
+om[Ab]ni[Eb7]potent [Ab]hand.
 
 {verse 4}
-When through the deep waters I call thee to go,
-The rivers of woe shall not thee overflow;
-For I will be with thee, thy troubles to bless,
-And sanctify to thee thy deepest distress.
+[Ab]When through [Db]the deep
+[Ab]waters I call [Eb]thee to go,
+[Eb7]The [Ab]ri[Db]vers of [Ab]woe
+[Fm]shall not [Ab]thee [Eb7]over[Ab]flow;
+For I will be [Fm]with [Cm]thee,
+thy [Ab]trou[Eb]bles to bless,
+[Eb7]And [Fm]sanc[Db]tify [Ab]to [Fm]thee
+thy [Ab]deep[Eb7]est dis[Ab]tress.
 
 {verse 5}
-When through fiery trials thy pathways shall lie,
-My grace, all sufficient, shall be thy supply;
-The flame shall not hurt thee;
-I only design Thy dross to consume,
-and thy gold to refine.
+[Ab]When through [Db]fiery [Ab]trials
+thy path[Eb]ways shall lie,
+[Eb7]My [Ab]grace, [Db]all su[Ab]ffic[Fm]ient,
+shall [Ab]be [Eb7]thy sup[Ab]ply;
+The flame shall not [Fm]hurt [Cm]thee;
+I [Ab]on[Eb]ly design [Eb7]Thy
+[Fm]dross [Db]to con[Ab]sume,
+[Fm]and thy [Ab]gold [Eb7]to re[Ab]fine.
 
 {verse 6}
-Even down to old age all My
-people shall prove My sovereign,
-eternal, unchangeable love;
-And when hoary hairs shall their temples adorn,
-Like lambs they shall still in My bosom be borne.
+[Ab]Even down [Db]to [Ab]old age all My
+people shall [Eb]prove My sovereign,
+[Eb7]eternal, [Ab]unchangeable [Db]love; [Ab]
+[Fm]And when [Ab][Eb7]hoary [Ab]hairs shall their temples adorn,
+Like lambs they shall [Fm]still [Cm]in My bosom be borne.
 
 {verse 7}
-The soul that on Jesus has leaned for repose,
-I will not, I will not desert to its foes;
-That soul, though all hell should endeavor to shake,
-I''ll never, no never, no never forsake.
-', 'published', 'public_domain', 'Words: John Rippon, 1787. | Music: ''Foundation (Funk)'' or ''Protection'' Joseph Funk, 1832.  Setting: "Union Harmony", 1837. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do nothing;
+[Ab]The soul [Db]that [Ab]on Jesus has leaned for repose,
+I will [Eb]not, I will not desert to its foes;
+[Eb7]That [Ab]soul, [Db]though all [Ab]hell should endeavor to shake,
+[Fm]I''ll never, [Ab][Eb7]no [Ab]never, no never forsake.
+', 'published', 'public_domain', 'Words: John Rippon, 1787. | Music: ''Foundation (Funk)'' or ''Protection'' Joseph Funk, 1832.  Setting: "Union Harmony", 1837. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, rights_note = excluded.rights_note, arrangement = excluded.arrangement;
 insert into public.song_packs (id, name, description, sort) values ('open-hymnal', 'Open Hymnal Classics', 'Public-domain hymns from The Open Hymnal Project', 1) on conflict (id) do nothing;
 insert into public.song_pack_items (pack_id, song_id, sort) values ('open-hymnal', 'blind-bartimaeus', 180) on conflict do nothing;
 insert into public.song_pack_items (pack_id, song_id, sort) values ('open-hymnal', 'come-ye-disconsolate', 181) on conflict do nothing;
