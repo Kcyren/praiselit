@@ -108,6 +108,7 @@ export async function saveSong(s: AdminSong, verifier: string): Promise<void> {
     strumming: s.strumming ?? null,
     body: s.body,
     youtube_url: s.youtubeUrl ?? null,
+    audio_url: s.audioUrl ?? null,
     sync_points: s.syncPoints ?? [],
     status: s.status,
     rights_status: s.rightsStatus,

@@ -83,6 +83,8 @@ export interface SongRecord {
   strumming?: string;
   /** Official YouTube upload (embedded with the visible YouTube player, never audio-only). */
   youtubeUrl?: string;
+  /** Sing-along / reference recording (linked, e.g. a public-domain piano accompaniment). */
+  audioUrl?: string;
   /** Section start times for play-along auto-scroll. `step` indexes the arrangement order. */
   syncPoints?: SyncPoint[];
   /** ChordPro body (sections + lines). */

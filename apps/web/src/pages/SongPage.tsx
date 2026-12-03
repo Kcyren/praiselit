@@ -36,6 +36,8 @@ export function SongPage() {
   const [video, setVideo] = useState(false);
   const [columns, setColumns] = useState<1 | 2>(1);
   const [sharing, setSharing] = useState(false);
+  const [playAlong, setPlayAlong] = useState(false);
+  const [followAudio, setFollowAudio] = useState(true);
 
   useEffect(() => {
     if (song) void recordOpen(song.id);
@@ -106,6 +108,15 @@ export function SongPage() {
             <div className="font-semibold truncate leading-tight">{song.title}</div>
             <div className="text-xs text-muted truncate">{song.artist}</div>
           </div>
+          {song.audioUrl && (
+            <button
+              className={`h-10 px-3 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition ${playAlong ? 'bg-accent text-accent-ink' : 'bg-raised hover:bg-line/60'}`}
+              aria-label="Play along with piano" title="Play along with a piano recording"
+              onClick={() => setPlayAlong((v) => !v)}
+            >
+              <Music2 size={16} /> <span className="hidden sm:inline">Play along</span>
+            </button>
+          )}
           {yt && (
             <button className={`icon-btn ${video ? 'text-accent' : ''}`} aria-label="Play with video" onClick={() => setVideo((v) => !v)}>
               <Youtube size={22} />
@@ -136,6 +147,29 @@ export function SongPage() {
           </div>
         )}
       </div>
+
+      {/* Play along: a piano recording (streams from its source; needs internet). Lyrics scroll with it if wanted. */}
+      {playAlong && song.audioUrl && (
+        <div className="no-print sticky top-14 z-20 glass border-b border-line/40">
+          <div className="max-w-4xl mx-auto px-4 md:px-8 py-2.5 flex items-center gap-3 flex-wrap">
+            <audio
+              src={song.audioUrl}
+              controls
+              autoPlay
+              preload="none"
+              className="h-10 flex-1 min-w-[220px]"
+              onPlay={() => followAudio && setScrolling(true)}
+              onPause={() => setScrolling(false)}
+              onEnded={() => setScrolling(false)}
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent))]" checked={followAudio} onChange={(e) => setFollowAudio(e.target.checked)} />
+              Scroll lyrics with the music
+            </label>
+            <span className="text-xs text-muted w-full">Piano accompaniment from The Open Hymnal Project (free to use). Needs internet.</span>
+          </div>
+        </div>
+      )}
 
       {/* YouTube: official upload, always a visible player (YouTube terms). */}
       {video && yt && (

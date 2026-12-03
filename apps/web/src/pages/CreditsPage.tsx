@@ -42,7 +42,8 @@ export function CreditsPage() {
           <h2 className="font-sans text-base font-semibold uppercase tracking-wider pt-2">Sources</h2>
           <p>
             Many hymn texts come from <strong>The Open Hymnal Project</strong> (openhymnal.org), a collection of public-domain
-            hymns carefully checked for copyright. Each song lists its author, translator, composer and source. Our thanks
+            hymns carefully checked for copyright. Their four-part harmony is the basis of the chords we show, and their freely
+            distributable piano recordings play in “Play along”. Each song lists its author, translator, composer and source. Our thanks
             to the volunteers who keep these treasures of the faith freely available.
           </p>
 

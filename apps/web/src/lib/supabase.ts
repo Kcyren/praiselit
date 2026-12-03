@@ -44,6 +44,7 @@ export interface SongRow {
   strumming: string | null;
   body: string;
   youtube_url: string | null;
+  audio_url?: string | null;
   sync_points: { step: number; t: number }[];
   variant_of: string | null;
   variant_name: string | null;
@@ -75,6 +76,7 @@ export function rowToSong(r: SongRow): SongRecord {
     strumming: u(r.strumming),
     body: r.body,
     youtubeUrl: u(r.youtube_url),
+    audioUrl: r.audio_url ?? undefined,
     syncPoints: r.sync_points,
     variantOf: u(r.variant_of),
     variantName: u(r.variant_name),
