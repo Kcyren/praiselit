@@ -9,7 +9,7 @@ import {
 } from '@psalter/core';
 import {
   deleteBackground, deleteSong, getSession, isAdmin, listBackgrounds, listRequests, listSongs, saveSong, setRequestStatus,
-  signIn, signOut, slugify, uploadBackground, type AdminSong, type Background, type RightsStatus, type SongRequest,
+  signIn, signOut, signUp, slugify, uploadBackground, type AdminSong, type Background, type RightsStatus, type SongRequest,
 } from '../lib/admin';
 import { supabaseConfigured } from '../lib/supabase';
 import { compressImage } from '../lib/sets';
@@ -41,17 +41,7 @@ export function AdminPage() {
   if (!supabaseConfigured) return <SetupGuide />;
   if (state === 'loading') return <Center><Loader2 className="animate-spin text-accent" /></Center>;
   if (state === 'login') return <Login onDone={check} />;
-  if (state === 'denied')
-    return (
-      <Center>
-        <div className="card p-8 max-w-md text-center space-y-3">
-          <ShieldAlert className="mx-auto text-danger" size={36} />
-          <h1 className="font-serif text-2xl font-semibold">Not an admin</h1>
-          <p className="text-muted text-sm">{email} is signed in but isn't listed in the <code>admins</code> table. Ask the owner to add your user id.</p>
-          <button className="btn-soft" onClick={async () => { await signOut(); setState('login'); }}><LogOut size={16} /> Sign out</button>
-        </div>
-      </Center>
-    );
+  if (state === 'denied') return <MakeAdmin email={email} onCheck={check} onSignOut={async () => { await signOut(); setState('login'); }} />;
 
   return (
     <div className="min-h-screen md:flex">
@@ -97,21 +87,21 @@ function SetupGuide() {
       <ol className="card p-6 space-y-3 list-decimal pl-10 text-sm leading-relaxed">
         <li>Create a project at supabase.com (free plan).</li>
         <li>In <b>SQL Editor</b>, run <code>supabase/migrations/0001_init.sql</code>, <code>0002_rights_and_packs.sql</code>, <code>0003_grants.sql</code>, then <code>supabase/seed.sql</code>.</li>
-        <li>In <b>Authentication → Users</b>, add your admin user (email + password). Copy its <b>User UID</b>.</li>
-        <li>In SQL Editor run: <code className="text-accent">insert into public.admins (user_id) values ('YOUR-USER-UID');</code></li>
         <li>Copy <b>Project URL</b> and <b>anon public key</b> (Settings → API) into <code>.env.local</code> (project root):
           <pre className="mt-2 rounded-lg bg-raised p-3 text-xs overflow-x-auto">VITE_SUPABASE_URL=https://xxxx.supabase.co{'\n'}VITE_SUPABASE_ANON_KEY=eyJ...{'\n'}VITE_CONTACT_EMAIL=you@example.com</pre>
         </li>
-        <li>Restart the dev server and open <code>/admin</code> again.</li>
+        <li>Restart the dev server and open <code>/admin</code> again. Create your admin account there and follow the 2 steps shown.</li>
       </ol>
     </div>
   );
 }
 
 function Login({ onDone }: { onDone: () => void }) {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Center>
@@ -121,11 +111,22 @@ function Login({ onDone }: { onDone: () => void }) {
           e.preventDefault();
           setBusy(true);
           setErr('');
+          setInfo('');
           try {
-            await signIn(email, password);
+            if (mode === 'signup') {
+              const { needsConfirm } = await signUp(email, password);
+              if (needsConfirm) {
+                setInfo('Account created! Check your email inbox for a confirmation link, click it, then come back and sign in.');
+                setMode('signin');
+                return;
+              }
+            } else {
+              await signIn(email, password);
+            }
             onDone();
           } catch (x) {
-            setErr((x as Error).message);
+            const m = (x as Error).message;
+            setErr(/email not confirmed/i.test(m) ? 'Please confirm your email first. Check your inbox for the link from Supabase.' : m);
           } finally {
             setBusy(false);
           }
@@ -133,14 +134,61 @@ function Login({ onDone }: { onDone: () => void }) {
       >
         <div className="text-center">
           <div className="flex justify-center"><LogoMark size={48} /></div>
-          <h1 className="font-serif text-2xl font-semibold mt-3">Psalter Admin</h1>
-          <p className="text-sm text-muted">Sign in to manage the official library</p>
+          <h1 className="font-serif text-2xl font-semibold mt-3">{mode === 'signin' ? 'Psalter Admin' : 'Create admin account'}</h1>
+          <p className="text-sm text-muted">{mode === 'signin' ? 'Sign in to manage the official library' : 'Step 1 of 2: make your login'}</p>
         </div>
         <input className="input" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="input" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input className="input" type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} placeholder={mode === 'signin' ? 'Password' : 'Choose a password (8+ characters)'} value={password} onChange={(e) => setPassword(e.target.value)} required />
         {err && <p className="text-danger text-sm">{err}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? <Loader2 size={18} className="animate-spin" /> : null} Sign in</button>
+        {info && <p className="text-ok text-sm">{info}</p>}
+        <button className="btn-primary w-full" disabled={busy}>{busy ? <Loader2 size={18} className="animate-spin" /> : null} {mode === 'signin' ? 'Sign in' : 'Create account'}</button>
+        <button type="button" className="btn-ghost w-full text-sm" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setErr(''); setInfo(''); }}>
+          {mode === 'signin' ? 'First time? Create an admin account' : 'I already have an account, sign in'}
+        </button>
       </form>
+    </Center>
+  );
+}
+
+/** Signed in but not yet an admin: show the exact SQL (with their email filled in) to promote themselves. */
+function MakeAdmin({ email, onCheck, onSignOut }: { email: string; onCheck: () => void; onSignOut: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const sql = `insert into public.admins (user_id)\nselect id from auth.users where email = '${email.replace(/'/g, "''")}'\non conflict (user_id) do nothing;`;
+  return (
+    <Center>
+      <div className="card p-6 md:p-8 w-full max-w-xl space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="h-11 w-11 icon-tile"><ShieldCheck size={22} /></div>
+          <div>
+            <h1 className="font-serif text-2xl font-semibold">Step 2 of 2: make yourself admin</h1>
+            <p className="text-sm text-muted">You're signed in as <b className="text-ink">{email}</b>. For safety, only the database owner can grant admin rights.</p>
+          </div>
+        </div>
+        <ol className="space-y-4 text-sm">
+          <li className="flex gap-3">
+            <span className="h-6 w-6 shrink-0 rounded-full bg-raised text-xs font-bold grid place-items-center">1</span>
+            <span>Open <b>supabase.com</b> → your project → <b>SQL Editor</b> → <b>New query</b>.</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="h-6 w-6 shrink-0 rounded-full bg-raised text-xs font-bold grid place-items-center">2</span>
+            <div className="flex-1 min-w-0 space-y-2">
+              <span>Copy this and paste it there (your email is already filled in):</span>
+              <pre className="rounded-xl bg-raised p-3 text-xs font-mono whitespace-pre-wrap break-all border border-line/60">{sql}</pre>
+              <button className="btn-soft h-9 text-sm" onClick={async () => { await navigator.clipboard.writeText(sql); setCopied(true); }}>
+                {copied ? <Check size={16} /> : null} {copied ? 'Copied!' : 'Copy SQL'}
+              </button>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <span className="h-6 w-6 shrink-0 rounded-full bg-raised text-xs font-bold grid place-items-center">3</span>
+            <span>Click <b>Run</b>. It should say “Success”. Then come back and press the button below.</span>
+          </li>
+        </ol>
+        <div className="flex gap-2">
+          <button className="btn-primary flex-1" onClick={onCheck}><Check size={18} /> I ran it, open the admin</button>
+          <button className="btn-ghost" onClick={onSignOut}><LogOut size={16} /> Sign out</button>
+        </div>
+      </div>
     </Center>
   );
 }

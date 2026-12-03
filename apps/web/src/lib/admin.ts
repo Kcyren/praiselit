@@ -24,6 +24,14 @@ export async function signIn(email: string, password: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Create an account (it becomes an admin only after being added to public.admins). */
+export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  const sb = await adminClient();
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/admin` } });
+  if (error) throw error;
+  return { needsConfirm: !data.session };
+}
+
 export async function signOut(): Promise<void> {
   await (await adminClient()).auth.signOut();
 }
