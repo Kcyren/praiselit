@@ -7,3 +7,12 @@ export function creditLine(song: Pick<SongRecord, 'artist' | 'year' | 'copyright
   if (song.ccli) parts.push(`CCLI Song #${song.ccli}`);
   return parts.join(' · ');
 }
+
+/**
+ * Credit for slides: adds the church's CCLI licence number (Church profile) to songs that
+ * have a CCLI song number, as CCLI asks churches to show on projected lyrics.
+ */
+export function slideCredit(song: Pick<SongRecord, 'artist' | 'year' | 'copyright' | 'ccli'>, licence?: string): string {
+  const line = creditLine(song);
+  return song.ccli && licence ? `${line} · CCLI Licence #${licence}` : line;
+}

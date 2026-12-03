@@ -16,6 +16,10 @@ export interface FolderItem {
   title?: string;
   text?: string;
   minutes?: number;
+  /** Linked reusable slide page (My slide pages): its title/text are used live. title/text keep a copy. */
+  pageId?: string;
+  /** Lines per slide for long lists. */
+  perSlide?: number;
 }
 
 export interface Folder {

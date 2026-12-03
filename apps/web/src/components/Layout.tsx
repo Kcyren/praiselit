@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Library, ListMusic, Radio, AudioWaveform, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download } from 'lucide-react';
+import { Home, Library, ListMusic, Radio, AudioWaveform, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -71,6 +71,9 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         )}
         <NavLink to="/help" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
           <LifeBuoy size={18} /> Help & Guide
+        </NavLink>
+        <NavLink to="/church" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
+          <Church size={18} /> Church & announcements
         </NavLink>
         {!installed && (
           <NavLink to="/install" className={`${small} text-accent font-medium`}>

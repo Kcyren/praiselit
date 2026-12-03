@@ -6,7 +6,8 @@ import {
 import { balancedChunks, breakLongLine } from '@psalter/core';
 import type { Folder } from '../lib/db';
 import { useLibrary } from '../lib/library';
-import { creditLine } from '../lib/credits';
+import { slideCredit } from '../lib/credits';
+import { useChurch } from '../lib/church';
 import {
   BG_PRESETS, DEFAULT_STYLE, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
   resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
@@ -42,7 +43,8 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
     if (loaded) void saveSlideStyle(style);
   }, [style, loaded]);
 
-  const auto = useMemo(() => buildDeck(resolveItems(folder.items, byId), style, creditLine), [folder.items, byId, style]);
+  const ccli = useChurch((s) => s.profile.ccli);
+  const auto = useMemo(() => buildDeck(resolveItems(folder.items, byId), style, (song) => slideCredit(song, ccli)), [folder.items, byId, style, ccli]);
   const deck = effectiveDeck(folder, auto);
   const pendingRef = useRef<DeckSlide[] | null>(null);
   // Once the store has caught up with our latest edit, drop the pending copy.
@@ -155,7 +157,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
             setBusy(true);
             try {
               const { exportPptx } = await import('../lib/ppt');
-              await exportPptx(deck, style, folder.name);
+              await exportPptx(deck, style, folder.name, useChurch.getState().profile);
             } finally {
               setBusy(false);
             }

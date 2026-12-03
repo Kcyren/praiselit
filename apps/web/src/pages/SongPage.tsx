@@ -273,7 +273,7 @@ export function SongPage() {
       </article>
 
       {/* Quick-jump section bar + control dock */}
-      <div className="no-print fixed bottom-0 inset-x-0 z-30 safe-bottom">
+      <div className="no-print fixed bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 safe-bottom">
         <div className="max-w-4xl mx-auto px-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar">
           {jump.map((j) => (
             <button

@@ -8,6 +8,8 @@ import { songOfTheDay, useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
 import { SongRow, TypeBadge } from '../components/ui';
 import { Logo } from '../components/Logo';
+import { EmptyLibraryStart, HymnPackOffer } from '../components/HymnPack';
+import { useChurch } from '../lib/church';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -18,7 +20,8 @@ export function HomePage() {
   const { songs, byId } = useLibrary();
   const { history, favorites } = useUserData();
   const installed = useInstall((s) => s.installed);
-  const sotd = songOfTheDay(songs.filter((s) => s.source === 'official'));
+  const church = useChurch((s) => s.profile);
+  const sotd = songOfTheDay(songs);
   const firstLines = sotd
     ? parseChordPro(sotd.body).sections[0]?.lines.filter((l) => l.kind === 'lyric').slice(0, 2).map((l) => (l as { text: string }).text)
     : [];
@@ -37,7 +40,7 @@ export function HomePage() {
       </div>
 
       <div>
-        <p className="text-muted">{greeting()}</p>
+        <p className="text-muted">{greeting()}{church.name ? `, ${church.name}` : ''}</p>
         <h1 className="font-serif text-3xl md:text-4xl font-semibold mt-1">What will we sing today?</h1>
       </div>
 
@@ -100,9 +103,12 @@ export function HomePage() {
         </section>
       )}
 
-      {recent.length === 0 && (
+      {songs.length === 0 && <EmptyLibraryStart />}
+      {songs.length > 0 && songs.length < 20 && <HymnPackOffer compact />}
+
+      {recent.length === 0 && songs.length > 0 && (
         <section>
-          <h2 className="section-title mb-2 px-1">Start with a classic</h2>
+          <h2 className="section-title mb-2 px-1">Start with a song</h2>
           <div className="card p-1">{songs.slice(0, 5).map((s) => <SongRow key={s.id} song={s} />)}</div>
         </section>
       )}

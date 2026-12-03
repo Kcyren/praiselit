@@ -7,7 +7,8 @@ import { compressToUint8Array, decompressFromUint8Array } from 'lz-string';
 import { db } from './db';
 
 const SETTINGS_KEY = 'psalter-settings';
-const META_KEYS = ['slideStyle', 'myThemes'];
+// Slide look, saved themes, the hymn-pack switch, church profile and announcements.
+const META_KEYS = ['slideStyle', 'myThemes', 'hymns', 'church', 'announcements', 'announceLoop', 'slidePages'];
 
 export interface BackupSummary {
   createdAt: string;

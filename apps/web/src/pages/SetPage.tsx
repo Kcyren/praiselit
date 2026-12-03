@@ -8,10 +8,12 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Plus, Minus, Trash2, Presentation, BookOpen, Radio, MoreHorizontal, Printer, Copy, CheckCheck,
   Music, MessageSquareText, AlertTriangle, CheckCircle2, Info, CalendarDays, Link2, X, Guitar, Download, QrCode,
+  FileText, Pencil, BookmarkPlus, Megaphone,
 } from 'lucide-react';
 import { checkFlow, transposeKey } from '@psalter/core';
 import type { FolderItem } from '../lib/db';
-import { useSets, songItem, noteItem, NOTE_PRESETS } from '../lib/sets';
+import { useSets, songItem, noteItem, pageItem, NOTE_PRESETS } from '../lib/sets';
+import { chunkLines, newPageId, usePages } from '../lib/pages';
 import { useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
 import { PageHeader, TypeBadge, EmptyState } from '../components/ui';
@@ -30,6 +32,7 @@ export function SetPage() {
   const folder = sets.find((s) => s.id === id);
   const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship' }>(null);
   const [notePicker, setNotePicker] = useState(false);
+  const pages = usePages((s) => s.pages);
   const [menu, setMenu] = useState(false);
   const [designer, setDesigner] = useState(false);
   const [share, setShare] = useState(false);
@@ -164,7 +167,7 @@ export function SetPage() {
       </div>
 
       {/* Primary actions */}
-      {songCount > 0 && (
+      {items.length > 0 && (
         <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60">
           <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-4 gap-2">
             <ActionBtn icon={<Presentation size={20} />} label="Present" onClick={() => nav(`/present/${folder.id}`)} primary />
@@ -185,6 +188,29 @@ export function SetPage() {
 
       {notePicker && (
         <Sheet title="Add a service item" onClose={() => setNotePicker(false)}>
+          <div className="px-2 pb-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="section-title flex-1">My slide pages</div>
+              <Link to="/slides" className="text-sm text-accent font-medium">Manage</Link>
+            </div>
+            {pages.length === 0 ? (
+              <p className="text-sm text-muted">Type a list once (prayer list, offering…) and reuse it in every lineup.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {pages.map((p) => (
+                  <button key={p.id} className="btn-soft justify-start h-auto py-2 text-left" onClick={() => { void updateItems(folder.id, (l) => [...l, pageItem(p)]); setNotePicker(false); }}>
+                    <FileText size={16} className="shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{p.title}</span>
+                      <span className="block text-xs text-muted font-normal">{chunkLines(p.text, p.perSlide).length} slide(s)</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <Link to="/slides?new=1" className="btn-soft w-full"><Plus size={16} /> New slide page</Link>
+          </div>
+          <div className="section-title px-2 pb-2 pt-1">Quick items</div>
           <div className="grid grid-cols-2 gap-2 px-2">
             {NOTE_PRESETS.map((p) => (
               <button key={p} className="btn-soft justify-start" onClick={() => { void updateItems(folder.id, (l) => [...l, noteItem(p)]); setNotePicker(false); }}>
@@ -204,6 +230,7 @@ export function SetPage() {
             setToast('Logged. These songs now show as played today.');
           }} />
           <MenuItem icon={<Printer size={18} />} label="Print chord sheets" onClick={() => nav(`/guide/${folder.id}?print=1`)} />
+          <MenuItem icon={<Megaphone size={18} />} label="Play announcements (before the service)" onClick={() => { setMenu(false); if (!window.open("/announcements/play", "psalter-announcements", "popup")) nav("/announcements/play"); }} />
           <MenuItem icon={<Copy size={18} />} label="Duplicate lineup" onClick={async () => { const c = await duplicate(folder.id); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
           <MenuItem icon={<Trash2 size={18} />} label="Delete lineup" danger onClick={async () => { if (confirm(`Delete “${folder.name}”?`)) { await remove(folder.id); nav('/lineups', { replace: true }); } }} />
         </Sheet>
@@ -244,10 +271,7 @@ function SortableItem({ item, index, onChange, onRemove }: { item: FolderItem; i
       </button>
       <span className="w-6 text-center text-sm font-semibold text-muted">{index + 1}</span>
       {item.kind === 'note' ? (
-        <div className="flex-1 min-w-0 py-1">
-          <input className="bg-transparent font-medium outline-none w-full" value={item.title ?? ''} onChange={(e) => onChange({ title: e.target.value })} aria-label="Item title" />
-          <input className="bg-transparent text-sm text-muted outline-none w-full" value={item.text ?? ''} placeholder="Slide text (optional)" onChange={(e) => onChange({ text: e.target.value })} aria-label="Item text" />
-        </div>
+        <NoteItem item={item} onChange={onChange} />
       ) : song ? (
         <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 py-1">
           <Link to={`/song/${song.id}`} className="flex-1 min-w-0">
@@ -328,6 +352,63 @@ function Connector({ a, b, onNote, onUseKey }: { a: FolderItem; b: FolderItem; o
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A service item in the lineup: either linked to a saved slide page, or typed just for this lineup. */
+function NoteItem({ item, onChange }: { item: FolderItem; onChange: (p: Partial<FolderItem>) => void }) {
+  const page = usePages((s) => (item.pageId ? s.byId.get(item.pageId) : undefined));
+  const savePage = usePages((s) => s.save);
+  const [open, setOpen] = useState(false);
+
+  if (page) {
+    const slides = chunkLines(page.text, page.perSlide).length;
+    return (
+      <div className="flex-1 min-w-0 py-1 flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="font-medium truncate flex items-center gap-1.5"><FileText size={15} className="text-accent shrink-0" /> {page.title}</div>
+          <div className="text-xs text-muted">Saved page · {slides} slide{slides === 1 ? '' : 's'} · edits update every lineup</div>
+        </div>
+        <Link to={`/slides?edit=${page.id}`} className="btn-soft h-9 px-3 text-sm"><Pencil size={14} /> Edit page</Link>
+      </div>
+    );
+  }
+
+  const lines = (item.text ?? '').split('\n').filter((l) => l.trim()).length;
+  return (
+    <div className="flex-1 min-w-0 py-1 space-y-1.5">
+      <div className="flex items-center gap-1">
+        <input className="bg-transparent font-medium outline-none w-full" value={item.title ?? ''} onChange={(e) => onChange({ title: e.target.value })} aria-label="Item title" />
+        <button className="h-8 px-2 rounded-lg text-xs text-muted hover:text-ink bg-raised shrink-0" onClick={() => setOpen((o) => !o)}>
+          {open ? 'Done' : lines ? `${lines} line${lines === 1 ? '' : 's'}` : 'Add text'}
+        </button>
+      </div>
+      {open && (
+        <>
+          <textarea
+            className="input min-h-[110px] py-2 text-sm"
+            value={item.text ?? ''}
+            placeholder={'One line each, e.g.\nFor the Santos family\nFor our youth camp'}
+            onChange={(e) => onChange({ text: e.target.value })}
+            aria-label="Slide text"
+          />
+          <button
+            className="btn-soft h-9 px-3 text-sm"
+            disabled={!(item.title ?? '').trim()}
+            title="Keep this as a page you can add to other lineups"
+            onClick={async () => {
+              const id = newPageId();
+              await savePage({ id, title: (item.title ?? '').trim(), text: item.text ?? '', perSlide: item.perSlide ?? 5, updatedAt: '' });
+              onChange({ pageId: id });
+              setOpen(false);
+            }}
+          >
+            <BookmarkPlus size={15} /> Save as reusable page
+          </button>
+        </>
+      )}
+      {!open && item.pageId && <div className="text-xs text-muted">The saved page was deleted. This is its last version.</div>}
     </div>
   );
 }

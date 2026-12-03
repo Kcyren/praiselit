@@ -1,0 +1,278 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Maximize, Pause, Play, Plus, Trash2, X, ChevronLeft, ChevronRight, Church, Pencil,
+} from 'lucide-react';
+import { PageHeader, Segmented, Toggle } from '../components/ui';
+import { AnnouncementSlide } from '../components/AnnouncementSlide';
+import { Tip } from '../components/Tip';
+import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+const STARTERS: Omit<Announcement, 'id'>[] = [
+  { title: 'Welcome!', body: 'We are glad you are here. Please silence your phones.', layout: 'cover' },
+  { title: 'Tithes & Offering', body: 'Give with a joyful heart.\nOffering boxes are at the back.', layout: 'cover' },
+  { title: 'Prayer Meeting', body: 'Wednesday, 7:00 PM\nEveryone is welcome.', layout: 'cover' },
+];
+
+/** Make the announcement slides and the loop settings. */
+export function AnnouncementsPage() {
+  const { announcements, saveAnnouncements, loop, saveLoop, profile } = useChurch();
+  const [editing, setEditing] = useState<Announcement | null>(null);
+  const nav = useNavigate();
+
+  const update = (list: Announcement[]) => void saveAnnouncements(list);
+  const move = (i: number, d: number) => {
+    const list = [...announcements];
+    const [x] = list.splice(i, 1);
+    if (!x) return;
+    list.splice(i + d, 0, x);
+    update(list);
+  };
+  const visible = announcements.filter((a) => !a.hidden).length + (loop.showWelcome ? 1 : 0);
+
+  return (
+    <div className="max-w-3xl mx-auto pb-16">
+      <PageHeader
+        back
+        title="Announcements"
+        subtitle="Slides that change by themselves before the service"
+        actions={
+          <button className="btn-primary h-10 px-3" disabled={!visible} onClick={() => window.open('/announcements/play', 'psalter-announcements', 'popup') || nav('/announcements/play')}>
+            <Play size={17} /> Play
+          </button>
+        }
+      />
+      <div className="px-4 md:px-8 space-y-6">
+        <Tip id="announcements" title="How the loop works">
+          Make your slides here, then tap <b>Play</b>. Drag the window to the projector and press <b>F</b> for full screen. Slides change every
+          few seconds. If you set your service time in <Link to="/church" className="underline font-semibold">Church profile</Link>, a countdown shows at the bottom.
+        </Tip>
+
+        {!profile.name && (
+          <Link to="/church" className="card p-4 flex items-center gap-3 border-accent/40">
+            <div className="h-10 w-10 icon-tile shrink-0"><Church size={19} /></div>
+            <div className="flex-1 text-sm"><b>Add your church name & logo</b><div className="text-muted">They show on the welcome slide and every announcement.</div></div>
+            <ChevronRight size={18} className="text-muted" />
+          </Link>
+        )}
+
+        <section className="card divide-y divide-line/50 overflow-hidden">
+          <Row title="Seconds per slide">
+            <Segmented size="sm" value={String(loop.seconds)} options={['5', '8', '12', '20'].map((v) => ({ value: v, label: `${v}s` }))} onChange={(v) => void saveLoop({ seconds: +v })} />
+          </Row>
+          <Row title="Start with the welcome slide" sub="Your church logo, name and welcome message">
+            <Toggle label="Welcome slide" checked={loop.showWelcome} onChange={(v) => void saveLoop({ showWelcome: v })} />
+          </Row>
+          <Row title="“Service starts in…” countdown" sub={profile.serviceTime ? `Counts down to ${profile.serviceTime}` : 'Set the service time in Church profile'}>
+            <Toggle label="Countdown" checked={loop.showCountdown} onChange={(v) => void saveLoop({ showCountdown: v })} />
+          </Row>
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="section-title">Your slides ({announcements.length})</h2>
+            <button className="btn-soft h-9 px-3 text-sm" onClick={() => setEditing({ id: newId(), title: '', body: '', layout: 'cover' })}>
+              <Plus size={16} /> New slide
+            </button>
+          </div>
+
+          {announcements.length === 0 && (
+            <div className="card p-5 text-center space-y-3">
+              <p className="text-muted text-sm">No slides yet. Start with these examples and change them, or make your own.</p>
+              <button className="btn-primary" onClick={() => update(STARTERS.map((s) => ({ ...s, id: newId() })))}>
+                <Plus size={16} /> Add 3 example slides
+              </button>
+            </div>
+          )}
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            {announcements.map((a, i) => (
+              <div key={a.id} className={`card p-2 space-y-2 ${a.hidden ? 'opacity-50' : ''}`}>
+                <button className="block w-full" onClick={() => setEditing(a)} aria-label={`Edit ${a.title || 'slide'}`}>
+                  <AnnouncementSlide item={a} church={profile} className="rounded-xl" />
+                </button>
+                <div className="flex items-center gap-1">
+                  <span className="text-sm font-medium truncate flex-1 px-1">{i + 1}. {a.title || 'Untitled'}</span>
+                  <button className="icon-btn h-9 w-9" aria-label="Edit" onClick={() => setEditing(a)}><Pencil size={16} /></button>
+                  <button className="icon-btn h-9 w-9" aria-label={a.hidden ? 'Show in loop' : 'Skip in loop'} title={a.hidden ? 'Skipped. Tap to show' : 'Showing. Tap to skip'} onClick={() => update(announcements.map((x) => (x.id === a.id ? { ...x, hidden: !x.hidden } : x)))}>
+                    {a.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                  <button className="icon-btn h-9 w-9" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} /></button>
+                  <button className="icon-btn h-9 w-9" aria-label="Move down" disabled={i === announcements.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {editing && (
+        <SlideEditor
+          initial={editing}
+          isNew={!announcements.some((a) => a.id === editing.id)}
+          onClose={() => setEditing(null)}
+          onSave={(a) => {
+            update(announcements.some((x) => x.id === a.id) ? announcements.map((x) => (x.id === a.id ? a : x)) : [...announcements, a]);
+            setEditing(null);
+          }}
+          onDelete={() => {
+            update(announcements.filter((x) => x.id !== editing.id));
+            setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <div className="flex-1 min-w-0">
+        <div className="font-medium">{title}</div>
+        {sub && <div className="text-sm text-muted">{sub}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SlideEditor({ initial, isNew, onClose, onSave, onDelete }: {
+  initial: Announcement; isNew: boolean; onClose: () => void; onSave: (a: Announcement) => void; onDelete: () => void;
+}) {
+  const profile = useChurch((s) => s.profile);
+  const [a, setA] = useState(initial);
+  const [err, setErr] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setErr('');
+    try {
+      setA((x) => ({ ...x, image: undefined }));
+      const image = await shrinkImage(f, 1600, 'jpeg');
+      setA((x) => ({ ...x, image }));
+    } catch (e) {
+      setErr(String((e as Error).message ?? e));
+    }
+  };
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div className="bg-surface w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-4 safe-bottom" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Edit slide">
+        <div className="flex items-center">
+          <h2 className="font-semibold text-lg flex-1">{isNew ? 'New slide' : 'Edit slide'}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        </div>
+        <AnnouncementSlide item={a} church={profile} className="rounded-xl" />
+        <input className="input" placeholder="Title, e.g. Youth Camp" value={a.title} onChange={(e) => setA({ ...a, title: e.target.value })} autoFocus={isNew} />
+        <textarea className="input min-h-[90px] py-2" placeholder={'Details, e.g.\nApril 12–14 · Sign up at the lobby'} value={a.body} onChange={(e) => setA({ ...a, body: e.target.value })} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn-soft" onClick={() => file.current?.click()}><ImagePlus size={16} /> {a.image ? 'Change picture' : 'Add picture'}</button>
+          {a.image && (
+            <>
+              <Segmented size="sm" value={a.layout} options={[{ value: 'cover', label: 'Full' }, { value: 'side', label: 'Beside text' }]} onChange={(layout) => setA({ ...a, layout })} />
+              <button className="icon-btn" aria-label="Remove picture" onClick={() => setA({ ...a, image: undefined })}><Trash2 size={17} /></button>
+            </>
+          )}
+          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
+        {err && <p className="text-sm text-praise">{err}</p>}
+        <div className="flex gap-2 pt-1">
+          {!isNew && <button className="btn-soft text-praise" onClick={onDelete}><Trash2 size={16} /> Delete</button>}
+          <div className="flex-1" />
+          <button className="btn-soft" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={!a.title.trim() && !a.image} onClick={() => onSave({ ...a, title: a.title.trim() })}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const fmt = (ms: number) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+
+/** Full-screen loop for the projector: changes slide every N seconds, with an optional countdown. */
+export function AnnouncementLoop() {
+  const { announcements, loop, profile, loaded } = useChurch();
+  const nav = useNavigate();
+  const slides = useMemo(
+    () => [...(loop.showWelcome ? [null] : []), ...announcements.filter((a) => !a.hidden)] as (Announcement | null)[],
+    [announcements, loop.showWelcome],
+  );
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [chrome, setChrome] = useState(true);
+  const [now, setNow] = useState(() => new Date());
+  const n = slides.length;
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (paused || n < 2) return;
+    const t = setTimeout(() => setI((x) => (x + 1) % n), loop.seconds * 1000);
+    return () => clearTimeout(t);
+  }, [i, paused, n, loop.seconds]);
+  useEffect(() => {
+    if (!chrome) return;
+    const t = setTimeout(() => setChrome(false), 3000);
+    return () => clearTimeout(t);
+  }, [chrome]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) setI((x) => (x + 1) % Math.max(1, n));
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) setI((x) => (x - 1 + n) % Math.max(1, n));
+      else if (e.key.toLowerCase() === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+      else if (e.key.toLowerCase() === 'p') setPaused((p) => !p);
+      else if (e.key === 'Escape' && !document.fullscreenElement) (window.opener ? window.close() : nav('/announcements'));
+      setChrome(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [n, nav]);
+
+  const start = loop.showCountdown ? nextServiceStart(profile.serviceTime, now) : null;
+  const countdown = start ? fmt(start.getTime() - now.getTime()) : null;
+  const cur = slides[Math.min(i, n - 1)];
+
+  if (loaded && !n) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-black text-white text-center p-6">
+        <div className="space-y-3">
+          <p>No announcement slides to show yet.</p>
+          <Link to="/announcements" className="btn-primary">Make slides</Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden cursor-none" style={chrome ? { cursor: 'default' } : undefined} onMouseMove={() => setChrome(true)} onClick={() => setChrome(true)}>
+      {/* Fit a 16:9 slide inside any screen. */}
+      <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>
+        {n > 0 && (
+          <div key={`${i}-${cur?.id ?? 'welcome'}`} style={{ animation: 'psalter-fade-in 700ms ease-out' }}>
+            <AnnouncementSlide item={cur ?? null} church={profile} countdown={countdown} />
+          </div>
+        )}
+        <style>{'@keyframes psalter-fade-in{from{opacity:0}to{opacity:1}}'}</style>
+      </div>
+
+      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl bg-black/70 text-white px-2 py-1.5 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Previous" onClick={() => setI((x) => (x - 1 + n) % n)}><ChevronLeft size={20} /></button>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? <Play size={18} /> : <Pause size={18} />}</button>
+        <span className="text-sm tabular-nums px-2">{i + 1} / {n}</span>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Next" onClick={() => setI((x) => (x + 1) % n)}><ChevronRight size={20} /></button>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Full screen" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Maximize size={18} /></button>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Close" onClick={() => (window.opener ? window.close() : nav('/announcements'))}><X size={18} /></button>
+      </div>
+    </div>
+  );
+}

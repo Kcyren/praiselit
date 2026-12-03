@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Info, ScrollText, Trash2, Send, Sparkles, LifeBuoy } from 'lucide-react';
+import { ChevronRight, Info, ScrollText, Trash2, Send, Sparkles, LifeBuoy, Church, Megaphone, FileText } from 'lucide-react';
 import { useSettings, type Theme, type LyricFont } from '../lib/settings';
 import { useUserData } from '../lib/userdata';
 import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { BackupCard } from '../components/BackupCard';
+import { HymnPackSetting } from '../components/HymnPack';
 
 const THEMES: { value: Theme; label: string; swatch: string }[] = [
   { value: 'system', label: 'Auto', swatch: 'linear-gradient(135deg,#0E1726 50%,#FAF6EE 50%)' },
@@ -58,6 +59,22 @@ export function SettingsPage() {
             <input type="range" min={12} max={56} step={1} value={s.fontSize} onChange={(e) => s.set({ fontSize: Number(e.target.value) })} className="w-full accent-[rgb(var(--accent))]" aria-label="Font size" />
             <p className={`mt-3 font-serif`} style={{ fontSize: s.fontSize }}>Amazing grace, how sweet the sound</p>
           </div>
+        </Group>
+
+        <Group title="Your church">
+          <Link to="/church" className="flex items-center gap-3 p-4 hover:bg-raised">
+            <Church size={18} className="text-muted" /> <span className="flex-1">Church profile<span className="block text-sm text-muted">Name, logo, colours, service time</span></span> <ChevronRight size={18} className="text-muted" />
+          </Link>
+          <Link to="/announcements" className="flex items-center gap-3 p-4 hover:bg-raised">
+            <Megaphone size={18} className="text-muted" /> <span className="flex-1">Announcements<span className="block text-sm text-muted">Slides that loop before the service</span></span> <ChevronRight size={18} className="text-muted" />
+          </Link>
+          <Link to="/slides" className="flex items-center gap-3 p-4 hover:bg-raised">
+            <FileText size={18} className="text-muted" /> <span className="flex-1">My slide pages<span className="block text-sm text-muted">Prayer list, offering… type once, use in any lineup</span></span> <ChevronRight size={18} className="text-muted" />
+          </Link>
+        </Group>
+
+        <Group title="Song library">
+          <HymnPackSetting />
         </Group>
 
         <Group title="Songs">

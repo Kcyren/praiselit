@@ -30,7 +30,7 @@ export function ImportPage() {
     // Personal songs from the sender: keep their ids so the set references resolve; don't overwrite newer local edits.
     for (const s of data.songs) {
       const existing = await db.songs.get(s.id);
-      if (!existing || existing.updatedAt < s.updatedAt) await db.songs.put({ ...s, source: 'mine' });
+      if (!existing || existing.updatedAt < s.updatedAt) await db.songs.put({ ...s, source: s.source === 'official' ? 'official' : 'mine' });
     }
     await useLibrary.getState().load();
     if (data.library) {
@@ -66,7 +66,7 @@ export function ImportPage() {
             </ol>
             {data.songs.length > 0 && <p className="text-sm text-muted">Includes {data.songs.length} personal song{data.songs.length > 1 ? 's' : ''} from the sender.</p>}
             {missing > 0 && (
-              <p className="text-sm text-praise flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5" /> {missing} song(s) aren't in your library yet. Connect to the internet once to update the library.</p>
+              <p className="text-sm text-praise flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5" /> {missing} song(s) aren't in your library yet. Ask your friend to share it again from the newest Psalter, or get the free hymn pack in Settings.</p>
             )}
             <button className="btn-primary w-full" onClick={doImport}><Download size={18} /> {data.library ? `Add ${data.songs.length} songs to My Songs` : data.single ? 'Add this song' : 'Import to my lineups'}</button>
           </div>

@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight, Monitor, Square, Maximize } from 'lucide-react';
 import { useLibrary } from '../lib/library';
 import { useSets, buildDeck, effectiveDeck, resolveItems, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
-import { creditLine } from '../lib/credits';
+import { slideCredit } from '../lib/credits';
+import { useChurch } from '../lib/church';
 import { SlideView } from '../components/SlideView';
 import { useWakeLock } from '../lib/hooks';
 
@@ -30,7 +31,8 @@ export function PresentPage() {
     void loadSlideStyle().then(setStyle);
   }, [loaded, load]);
 
-  const deck = useMemo(() => (folder ? effectiveDeck(folder, buildDeck(resolveItems(folder.items, byId), style, creditLine)) : []), [folder, byId, style]);
+  const ccli = useChurch((s) => s.profile.ccli);
+  const deck = useMemo(() => (folder ? effectiveDeck(folder, buildDeck(resolveItems(folder.items, byId), style, (song) => slideCredit(song, ccli))) : []), [folder, byId, style, ccli]);
 
   useEffect(() => {
     const ch = new BroadcastChannel(`psalter-present-${id}`);

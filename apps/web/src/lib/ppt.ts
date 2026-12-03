@@ -1,6 +1,7 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
+import { textOn, type ChurchProfile } from './church';
 
 function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string {
   const c = document.createElement('canvas');
@@ -19,7 +20,7 @@ function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string
 
 const hex = (c: string) => c.replace('#', '').toUpperCase();
 
-export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileName: string): Promise<void> {
+export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileName: string, church?: ChurchProfile): Promise<void> {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
@@ -40,6 +41,28 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     return bgCache.get(key)!;
   };
   const W = 13.33, H = 7.5;
+
+  // Church welcome slide first (Church profile → "Welcome slide in PowerPoint").
+  if (church?.pptWelcome && (church.name || church.logo)) {
+    const slide = pres.addSlide();
+    slide.background = { color: hex(church.color || '#14233D') };
+    const ink = hex(textOn(church.color || '#14233D'));
+    let y = 1.2;
+    if (church.logo) {
+      const img = await new Promise<HTMLImageElement>((res) => { const i = new Image(); i.onload = () => res(i); i.src = church.logo!; });
+      const h = 2, w = Math.min(5, (img.width / Math.max(1, img.height)) * h);
+      slide.addImage({ data: church.logo, x: (W - w) / 2, y: 0.9, w, h });
+      y = 3.1;
+    }
+    slide.addText(
+      [
+        { text: church.name, options: { fontSize: 44, bold: true, breakLine: true } },
+        ...(church.tagline ? [{ text: church.tagline, options: { fontSize: 20, breakLine: true } }] : []),
+        ...(church.welcome ? [{ text: church.welcome, options: { fontSize: 24 } }] : []),
+      ],
+      { x: 0.8, w: W - 1.6, y, h: H - y - 0.6, align: 'center', valign: 'top', color: ink, fontFace: 'Georgia' },
+    );
+  }
 
   for (const s of deck) {
     const slide = pres.addSlide();

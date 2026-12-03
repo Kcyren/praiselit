@@ -2,6 +2,7 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { SongRecord } from '@psalter/core';
 import type { Folder, FolderItem } from './db';
+import { liveNote } from './sets';
 
 export interface SharedSet {
   v: 1;
@@ -14,15 +15,17 @@ export interface SharedSet {
   single?: boolean;
   /** A whole personal song collection: import adds the songs only. */
   library?: boolean;
+  /** Leader's church (Church profile): shown on the livestream overlay. */
+  church?: { name: string; color: string };
 }
 
-/** Share one song: personal songs travel in full, official ones by reference. */
+/** Share one song. Songs travel in full: the receiver may not have the optional hymn pack. */
 export function packSong(song: SongRecord): SharedSet {
   return {
     v: 1,
     name: song.title,
     items: [{ kind: 'song', songId: song.id, transpose: 0, showChords: true }],
-    songs: song.source === 'mine' ? [song] : [],
+    songs: [song],
     single: true,
   };
 }
@@ -30,13 +33,18 @@ export function packSong(song: SongRecord): SharedSet {
 export function packSet(folder: Folder, byId: Map<string, SongRecord>): SharedSet {
   const songs = folder.items
     .map((i) => (i.songId ? byId.get(i.songId) : undefined))
-    .filter((s): s is SongRecord => !!s && s.source === 'mine');
+    .filter((s): s is SongRecord => !!s);
+  const unique = [...new Map(songs.map((s) => [s.id, s])).values()];
   return {
     v: 1,
     name: folder.name,
     scheduledAt: folder.scheduledAt,
-    items: folder.items.map(({ uid: _uid, ...rest }) => rest),
-    songs,
+    // Linked slide pages travel with their current text (the receiver doesn't have the page).
+    items: folder.items.map((i) => {
+      const { uid: _uid, ...rest } = i.kind === 'note' ? liveNote(i) : i;
+      return rest;
+    }),
+    songs: unique,
   };
 }
 

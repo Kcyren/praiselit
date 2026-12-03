@@ -9,6 +9,7 @@ import { ChordChart } from '../components/ChordChart';
 import { ChordDiagramPopover } from '../components/ChordDiagram';
 import { usePedalKeys, useWakeLock } from '../lib/hooks';
 import { creditLine } from '../lib/credits';
+import { useChurch } from '../lib/church';
 
 /** Musician guide: the whole set as one big-font chart, song after song. No searching mid-service. */
 export function GuidePage() {
@@ -56,6 +57,7 @@ export function GuidePage() {
   });
 
   if (!folder) return null;
+  const church = useChurch.getState().profile;
 
   return (
     <div className="min-h-screen pb-24">
@@ -80,6 +82,14 @@ export function GuidePage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-5 md:px-8">
+        {/* Printed sheets only: church name/logo + lineup name and date. */}
+        <div className="print-only items-center gap-3 border-b border-black/30 pb-2 pt-2">
+          {church.logo && <img src={church.logo} alt="" className="h-10 w-auto object-contain" />}
+          <div className="flex-1">
+            <div className="font-semibold">{church.name || 'Psalter'}</div>
+            <div className="text-sm">{folder.name}{folder.scheduledAt ? ` · ${new Date(folder.scheduledAt).toLocaleDateString()}` : ''}</div>
+          </div>
+        </div>
         {resolved.map((r, i) => (
           <section key={i} id={`item-${i}`} data-item={i} className="pt-8 scroll-mt-28 break-before-page">
             {r.item.kind === 'note' ? (

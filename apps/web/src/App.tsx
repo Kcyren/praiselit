@@ -12,6 +12,8 @@ const lazy = <K extends string>(load: () => Promise<Record<K, React.ComponentTyp
 import { useLibrary } from './lib/library';
 import { UpdateToast } from './components/UpdateToast';
 import { useUserData } from './lib/userdata';
+import { useChurch } from './lib/church';
+import { usePages } from './lib/pages';
 import { resolvedTheme, useSettings } from './lib/settings';
 
 /** Redirect an old path prefix to its new name, keeping the rest of the path and the query. */
@@ -47,11 +49,15 @@ const router = createBrowserRouter([
       { path: '/about', lazy: lazy(() => import('./pages/AboutPage'), 'AboutPage') },
       { path: '/credits', lazy: lazy(() => import('./pages/CreditsPage'), 'CreditsPage') },
       { path: '/request', lazy: lazy(() => import('./pages/RequestPage'), 'RequestPage') },
+      { path: '/church', lazy: lazy(() => import('./pages/ChurchPage'), 'ChurchPage') },
+      { path: '/announcements', lazy: lazy(() => import('./pages/AnnouncementsPage'), 'AnnouncementsPage') },
+      { path: '/slides', lazy: lazy(() => import('./pages/SlidePagesPage'), 'SlidePagesPage') },
       { path: '*', element: <NotFound /> },
     ],
   },
   { path: '/present/:id', lazy: lazy(() => import('./pages/PresentPage'), 'PresentPage'), errorElement: <RouteError /> },
   { path: '/live/:code', lazy: lazy(() => import('./pages/LivePage'), 'LiveFollowPage'), errorElement: <RouteError /> },
+  { path: '/announcements/play', lazy: lazy(() => import('./pages/AnnouncementsPage'), 'AnnouncementLoop'), errorElement: <RouteError /> },
   { path: '/admin', lazy: lazy(() => import('./pages/AdminPage'), 'AdminPage'), errorElement: <RouteError /> },
 ]);
 
@@ -73,10 +79,16 @@ function useThemeAttr() {
 
 export function App() {
   useThemeAttr();
-  const ready = useLibrary((s) => s.ready);
+  // Saved slide pages and the church profile load with the library, so every screen sees their latest version.
+  const libraryReady = useLibrary((s) => s.ready);
+  const pagesReady = usePages((s) => s.loaded);
+  const churchReady = useChurch((s) => s.loaded);
+  const ready = libraryReady && pagesReady && churchReady;
   useEffect(() => {
     void useLibrary.getState().load();
     void useUserData.getState().load();
+    void useChurch.getState().load();
+    void usePages.getState().load();
     const onOnline = () => void useLibrary.getState().sync();
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);

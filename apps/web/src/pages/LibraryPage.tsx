@@ -7,6 +7,7 @@ import type { SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { daysSince, useUserData } from '../lib/userdata';
 import { PageHeader, Segmented, SongRow, EmptyState } from '../components/ui';
+import { EmptyLibraryStart, HymnPackOffer } from '../components/HymnPack';
 import { Tip } from '../components/Tip';
 
 type TypeFilter = 'all' | 'praise' | 'worship' | 'mine' | 'favorites' | 'fresh';
@@ -214,6 +215,8 @@ export function LibraryPage() {
               </li>
             ))}
           </ul>
+        ) : songs.length === 0 ? (
+          <div className="px-4 md:px-8 py-4"><EmptyLibraryStart /></div>
         ) : results.length === 0 ? (
           <EmptyState
             icon={<Search size={28} />}
@@ -228,6 +231,7 @@ export function LibraryPage() {
           />
         ) : (
           <ul>
+            {!q && songs.length < 20 && <li className="px-4 md:px-8 py-3"><HymnPackOffer compact /></li>}
             {results.map(({ song, hint }) => (
               <li key={song.id}>
                 <SongRow song={song} hint={hint} />

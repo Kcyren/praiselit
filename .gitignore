@@ -5,3 +5,8 @@ dist/
 .expo/
 *.log
 scripts/.out/
+
+# Android signing key from PWABuilder: keep private, never commit
+*.keystore
+*.jks
+signing-key-info.txt

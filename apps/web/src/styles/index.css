@@ -285,9 +285,15 @@ body {
   }
 }
 
+.print-only {
+  display: none;
+}
 @media print {
   .no-print {
     display: none !important;
+  }
+  .print-only {
+    display: flex !important;
   }
   body {
     background: white;

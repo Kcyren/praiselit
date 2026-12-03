@@ -1,6 +1,6 @@
 /**
- * The song library: official songs (seeded offline, then synced from Supabase when
- * configured) + the user's own songs. Exposes a search index and live hooks.
+ * The song library: the user's own songs + (only if they turn it on) the free public-domain
+ * hymn pack (built-in starter hymns, then synced from Supabase). New installs start empty.
  */
 import { create } from 'zustand';
 import { SEED_SONGS, SongIndex, type SongRecord } from '@psalter/core';
@@ -15,10 +15,16 @@ interface LibraryState {
   syncing: boolean;
   lastSync?: string;
   storageError?: string;
+  /** The free public-domain hymn pack is on for this device. */
+  hymns: boolean;
   load: () => Promise<void>;
   sync: () => Promise<void>;
   saveMine: (song: SongRecord) => Promise<void>;
   removeMine: (id: string) => Promise<void>;
+  /** Download the free hymn pack (works offline with the built-in hymns, the rest arrive when online). */
+  enableHymns: () => Promise<void>;
+  /** Remove the hymn pack from this device (the user's own songs stay). */
+  removeHymns: () => Promise<void>;
 }
 
 function build(songs: SongRecord[]) {
@@ -32,26 +38,51 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   byId: new Map(),
   index: new SongIndex(),
   syncing: false,
+  hymns: false,
 
   load: async () => {
     try {
       let songs = await db.songs.toArray();
-      if (!songs.some((s) => s.source === 'official')) {
+      const saved = (await db.meta.get('hymns'))?.value as 'on' | 'off' | undefined;
+      const hasHymns = songs.some((s) => s.source === 'official');
+      // Devices that already had the hymns (before the pack became optional) keep them.
+      const hymns = saved ? saved === 'on' : hasHymns;
+      // Remember the choice now, so a hymn received from a friend later doesn't switch the whole pack on.
+      if (!saved) await db.meta.put({ key: 'hymns', value: hymns ? 'on' : 'off' });
+      // Pack switched on (e.g. by restoring a backup) but no hymns here yet: start from the built-in ones.
+      if (hymns && !hasHymns) {
         await db.songs.bulkPut(SEED_SONGS);
+        await db.meta.delete('lastSync');
         songs = await db.songs.toArray();
       }
       const lastSync = (await db.meta.get('lastSync'))?.value as string | undefined;
-      set({ ...build(songs), ready: true, lastSync });
-      void get().sync();
+      set({ ...build(songs), ready: true, lastSync, hymns });
+      if (hymns) void get().sync();
     } catch (e) {
-      // Private mode / storage blocked: still usable with the built-in hymns.
-      console.error('Local database unavailable, using built-in songs:', e);
-      set({ ...build(SEED_SONGS), ready: true, storageError: String(e) });
+      // Private mode / storage blocked: the app still opens (songs can't be saved).
+      console.error('Local database unavailable:', e);
+      set({ ...build([]), ready: true, storageError: String(e) });
     }
   },
 
+  enableHymns: async () => {
+    await db.meta.put({ key: 'hymns', value: 'on' });
+    await db.meta.delete('lastSync');
+    await db.songs.bulkPut(SEED_SONGS);
+    set({ ...build(await db.songs.toArray()), hymns: true, lastSync: undefined });
+    await get().sync();
+  },
+
+  removeHymns: async () => {
+    const ids = (await db.songs.toArray()).filter((s) => s.source === 'official').map((s) => s.id);
+    await db.songs.bulkDelete(ids);
+    await db.meta.put({ key: 'hymns', value: 'off' });
+    await db.meta.delete('lastSync');
+    set({ ...build(await db.songs.toArray()), hymns: false, lastSync: undefined });
+  },
+
   sync: async () => {
-    if (get().syncing || !navigator.onLine) return;
+    if (get().syncing || !navigator.onLine || !get().hymns) return;
     set({ syncing: true });
     try {
       const since = get().lastSync;

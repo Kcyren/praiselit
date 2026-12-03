@@ -46,15 +46,35 @@ export default defineConfig({
         background_color: '#14233D',
         display: 'standalone',
         orientation: 'any',
+        id: '/',
         start_url: '/',
+        scope: '/',
+        lang: 'en',
+        dir: 'ltr',
+        categories: ['music', 'lifestyle', 'education'],
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // Full-bleed version so Android's round/squircle masks never cut the mark.
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        // Long-press the app icon for these.
+        shortcuts: [
+          { name: 'Library', short_name: 'Library', url: '/library', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Lineups', short_name: 'Lineups', url: '/lineups', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Lead a service', short_name: 'Lead', url: '/live', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Studio (tuner & metronome)', short_name: 'Studio', url: '/studio', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+        ],
+        // Shown in the install dialog and app stores.
+        screenshots: [
+          { src: 'screenshots/phone-song.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'Lyrics and chords with transpose' },
+          { src: 'screenshots/wide-song.png', sizes: '1280x720', type: 'image/png', form_factor: 'wide', label: 'Psalter on a laptop or tablet' },
         ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Store screenshots are only for the install dialog: don't download them for offline use.
+        globIgnores: ['screenshots/**'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {

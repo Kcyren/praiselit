@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, Smartphone, Music, ListMusic, Presentation, Radio, AudioWaveform, Share2, PenLine, WifiOff, Keyboard,
-  ChevronDown, Sparkles, Lightbulb,
+  ChevronDown, Sparkles, Lightbulb, BookOpen, FileText, Megaphone,
 } from 'lucide-react';
 import { PageHeader } from '../components/ui';
 import { useSettings } from '../lib/settings';
@@ -61,6 +61,49 @@ const TOPICS: Topic[] = [
       <>An <span className="text-praise font-semibold">amber</span> or <span className="text-danger font-semibold">red</span> line between songs warns about a big key or tempo jump, and suggests a better key or a bridge chord.</>,
       <>Tap <b>Add transition note</b> for things like “Hold G pad, drums build in”.</>,
       <>Add <b>Service items</b> (Welcome, Offering, Sermon…) to plan the whole service.</>,
+    ],
+  },
+  {
+    id: 'library-start',
+    icon: <BookOpen size={20} />,
+    title: 'Fill your song library',
+    summary: 'Psalter starts empty: add your songs, or get the free hymns.',
+    keywords: 'empty library add song hymns free pack public domain remove import friend',
+    link: { to: '/library', label: 'Open Library' },
+    steps: [
+      <>Psalter starts <b>empty</b> so it holds only what your church sings. Tap <b>Add song</b> and paste the lyrics (chords above the words are fine).</>,
+      <>Want classics? Tap <b>Get the free hymns</b>: 330 public-domain hymns with chords and piano play-along. Optional.</>,
+      <>Remove the hymns any time in <b>Settings → Song library</b>. Your own songs stay.</>,
+      <>Got songs from a teammate? <b>Library → ⬇ Import</b> and scan their QR or open their file.</>,
+    ],
+  },
+  {
+    id: 'slide-pages',
+    icon: <FileText size={20} />,
+    title: 'Reusable slide pages (prayer list, offering…)',
+    summary: 'Type a list once, use it in every lineup, edit it in one place.',
+    keywords: 'prayer list offering vision birthdays benediction reuse page slides service item edit update',
+    link: { to: '/slides', label: 'Open My slide pages' },
+    steps: [
+      <>Go to <b>Lineups → My slide pages → New page</b> (or start from <b>Prayer list</b>, <b>Offering</b>…).</>,
+      <>Type <b>one item per line</b>. Choose <b>lines per slide</b>: long lists continue on the next slide automatically.</>,
+      <>In a lineup, tap <b>Service item → My slide pages</b> and pick it. No retyping.</>,
+      <>Edit the page later and <b>every lineup that uses it updates</b>. Tap <b>Edit page</b> right from the lineup.</>,
+      <>Typed a one-off item in a lineup? Tap its line count, then <b>Save as reusable page</b>.</>,
+    ],
+  },
+  {
+    id: 'church',
+    icon: <Megaphone size={20} />,
+    title: 'Church profile & announcement loop',
+    summary: 'Your name and logo on slides; welcome and event slides before service.',
+    keywords: 'church profile logo name colour ccli announcements loop countdown welcome before service projector',
+    link: { to: '/announcements', label: 'Open Announcements' },
+    steps: [
+      <>In <b>Settings → Church profile</b>, add your church name, logo, colour and usual service time.</>,
+      <>They appear on the welcome slide, announcements, printed chord sheets and the livestream “Now singing” card.</>,
+      <>In <b>Announcements</b>, add slides (text, a picture, or both). Tap <b>Play</b>, move the window to the projector and press <b>F</b>.</>,
+      <>Slides change by themselves. With a service time set, <b>“Service starts in 04:32”</b> counts down at the bottom.</>,
     ],
   },
   {

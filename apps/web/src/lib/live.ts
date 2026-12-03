@@ -8,6 +8,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import type { SongRecord } from '@psalter/core';
 import type { Folder } from './db';
 import { packSet, type SharedSet } from './share';
+import { useChurch } from './church';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
 
 export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display' | 'controller' | 'overlay';
@@ -118,7 +119,8 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>): Sha
   const songs = folder.items
     .map((i) => (i.songId ? byId.get(i.songId) : undefined))
     .filter((s): s is SongRecord => !!s);
-  return { ...base, songs: [...new Map(songs.map((s) => [s.id, s])).values()] };
+  const { name, color } = useChurch.getState().profile;
+  return { ...base, songs: [...new Map(songs.map((s) => [s.id, s])).values()], church: name ? { name, color } : undefined };
 }
 
 export function joinUrl(code: string): string {

@@ -5,6 +5,7 @@ import {
 } from '@psalter/core';
 import { db, uid, type Folder, type FolderItem } from './db';
 import { renderDesign } from './designs';
+import { chunkLines, usePages } from './pages';
 
 interface SetsState {
   loaded: boolean;
@@ -61,6 +62,17 @@ export function noteItem(title: string, text = '', minutes?: number): FolderItem
   return { uid: uid(), kind: 'note', title, text, minutes };
 }
 
+/** A lineup item linked to a saved slide page (keeps a copy in case the page is deleted or shared). */
+export function pageItem(page: { id: string; title: string; text: string; perSlide: number }): FolderItem {
+  return { uid: uid(), kind: 'note', pageId: page.id, title: page.title, text: page.text, perSlide: page.perSlide };
+}
+
+/** A note item with its linked page's current content applied. */
+export function liveNote(item: FolderItem): FolderItem {
+  const page = item.pageId ? usePages.getState().byId.get(item.pageId) : undefined;
+  return page ? { ...item, title: page.title, text: page.text, perSlide: page.perSlide } : item;
+}
+
 export const NOTE_PRESETS = ['Welcome', 'Opening Prayer', 'Scripture Reading', 'Announcements', 'Offering', 'Sermon', 'Communion', 'Altar Call', 'Benediction'];
 
 export interface ResolvedItem {
@@ -73,6 +85,7 @@ export interface ResolvedItem {
 /** Song items with their transposed, parsed content. */
 export function resolveItems(items: FolderItem[], byId: Map<string, SongRecord>): ResolvedItem[] {
   return items.map((item) => {
+    if (item.kind === 'note') return { item: liveNote(item) };
     if (item.kind !== 'song' || !item.songId) return { item };
     const song = byId.get(item.songId);
     if (!song) return { item };
@@ -178,7 +191,13 @@ export interface DeckSlide {
 
 /** Changes when songs/keys/order change, so we can warn that hand-edited slides are out of date. */
 export function itemsSignature(items: FolderItem[]): string {
-  return items.map((i) => `${i.songId ?? i.title}:${i.transpose ?? 0}:${i.showChords !== false}`).join('|');
+  return items
+    .map((i) => {
+      const n = i.kind === 'note' ? liveNote(i) : i;
+      const id = n.songId ?? `${n.title}~${n.text ?? ''}~${n.perSlide ?? ''}`;
+      return `${id}:${n.transpose ?? 0}:${n.showChords !== false}`;
+    })
+    .join('|');
 }
 
 /** The deck to show/export: hand-edited if present, otherwise automatic. */
@@ -198,7 +217,12 @@ export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (
   const deck: DeckSlide[] = [];
   resolved.forEach((r, itemIndex) => {
     if (r.item.kind === 'note') {
-      deck.push({ kind: 'note', title: r.item.title, lines: (r.item.text ?? '').split('\n').filter(Boolean), itemIndex });
+      // Long lists (prayer requests, names…) continue on the next slide.
+      const parts = chunkLines(r.item.text ?? '', r.item.perSlide ?? 6);
+      const title = r.item.title ?? '';
+      parts.forEach((lines, k) =>
+        deck.push({ kind: 'note', title: parts.length > 1 ? `${title} (${k + 1}/${parts.length})` : title, lines, itemIndex }),
+      );
       return;
     }
     if (!r.song || !r.parsed) return;

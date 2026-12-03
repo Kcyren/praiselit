@@ -222,6 +222,7 @@ export function LiveFollowPage() {
         lines={sectionLines(cur?.parsed, pos.section)}
         title={cur?.song?.title}
         artist={cur?.song?.artist}
+        church={set?.church}
         look={(params.get('look') as OverlayLook) ?? 'bar'}
       />
     );
@@ -502,7 +503,9 @@ type OverlayLook = 'bar' | 'shadow' | 'green';
  * For livestreams: a see-through page that OBS/vMix lays over the camera. Lyrics sit in the lower third;
  * a "Now singing" credit shows for a few seconds when each song starts. look=green gives a chroma-key background.
  */
-function OverlayView({ pos, lines, title, artist, look }: { pos: LivePos; lines: string[]; title?: string; artist?: string; look: OverlayLook }) {
+function OverlayView({ pos, lines, title, artist, church, look }: {
+  pos: LivePos; lines: string[]; title?: string; artist?: string; church?: { name: string; color: string }; look: OverlayLook;
+}) {
   const [credit, setCredit] = useState(false);
   const lastItem = useRef(-1);
   useEffect(() => {
@@ -531,10 +534,11 @@ function OverlayView({ pos, lines, title, artist, look }: { pos: LivePos; lines:
   return (
     <div className="fixed inset-0 pointer-events-none select-none" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       {credit && title && (
-        <div className="absolute top-[6%] left-[4%] px-[1.4vw] py-[0.8vw] rounded-[0.6vw] text-white" style={{ background: 'rgba(20,35,61,0.85)', borderLeft: '0.4vw solid #D7B56F', animation: 'appear .5s ease both' }}>
+        <div className="absolute top-[6%] left-[4%] px-[1.4vw] py-[0.8vw] rounded-[0.6vw] text-white" style={{ background: church ? `color-mix(in srgb, ${church.color} 88%, transparent)` : 'rgba(20,35,61,0.85)', borderLeft: '0.4vw solid #D7B56F', animation: 'appear .5s ease both' }}>
           <div className="uppercase tracking-[0.2em] text-[#D7B56F] font-semibold" style={{ fontSize: '1vw' }}>Now singing</div>
           <div className="font-bold" style={{ fontSize: '2vw' }}>{title}</div>
           {artist && <div className="opacity-80" style={{ fontSize: '1.2vw' }}>{artist}</div>}
+          {church && <div className="opacity-70 mt-[0.4vw]" style={{ fontSize: '0.95vw' }}>{church.name}</div>}
         </div>
       )}
       {!pos.black && lines.length > 0 && (
