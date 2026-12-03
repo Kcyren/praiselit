@@ -80,9 +80,97 @@ function columnAt(lyric: PosLine, x: number, cw: number): number {
   return cs.length + Math.max(0, Math.round((x - (cs[cs.length - 1]!.x + cw)) / cw));
 }
 
+/** Typical character advance on a line. */
+function charWidth(l: PosLine): number {
+  const steps: number[] = [];
+  for (let i = 1; i < l.chars.length; i++) {
+    const d = l.chars[i]!.x - l.chars[i - 1]!.x;
+    if (d > 0 && l.chars[i - 1]!.ch.trim()) steps.push(d);
+  }
+  return median(steps) || l.h * 0.5;
+}
+
+/** Empty stretches of a line wider than `min`, as [from, to] in page units. */
+function gaps(l: PosLine, min: number): [number, number][] {
+  const out: [number, number][] = [];
+  const cs = l.chars.filter((c) => c.ch.trim());
+  const cw = charWidth(l);
+  for (let i = 1; i < cs.length; i++) {
+    const from = cs[i - 1]!.x + cw;
+    if (cs[i]!.x - from > min) out.push([from, cs[i]!.x]);
+  }
+  return out;
+}
+
+function splitAt(l: PosLine, x: number): [PosLine, PosLine] {
+  const left = l.chars.filter((c) => c.x < x);
+  const right = l.chars.filter((c) => c.x >= x);
+  const trim = (cs: PosChar[]) => {
+    const t = [...cs];
+    while (t.length && !t[0]!.ch.trim()) t.shift();
+    while (t.length && !t[t.length - 1]!.ch.trim()) t.pop();
+    return t;
+  };
+  return [{ ...l, chars: trim(left) }, { ...l, chars: trim(right) }];
+}
+
+/**
+ * Two columns printed side by side ("Verse II | Verse III") come out of photos (and some PDFs)
+ * as one line each. Find a gap that runs down at least 3 lyric lines at the same spot, and
+ * read the left column first, then the right one.
+ */
+export function splitColumns(rows: PosLine[]): PosLine[] {
+  const out: PosLine[] = [];
+  let i = 0;
+  while (i < rows.length) {
+    const first = rows[i]!;
+    const cw = charWidth(first);
+    let best: { end: number; x: number } | null = null;
+    for (const [a, b] of gaps(first, cw * 3)) {
+      let lo = a;
+      let hi = b;
+      let lyricRows = readChordLine(text(first)) ? 0 : 1;
+      let j = i + 1;
+      for (; j < rows.length; j++) {
+        const r = rows[j]!;
+        if (r.page !== first.page || r.top <= rows[j - 1]!.top) break;
+        const isChord = !!readChordLine(text(r));
+        const hit = gaps(r, cw * 2).find(([c, d]) => c < hi && d > lo);
+        if (!hit) {
+          // A chord line may simply have nothing near the gap; anything else ends the run.
+          if (isChord && !r.chars.some((ch) => ch.ch.trim() && ch.x >= lo && ch.x < hi)) continue;
+          break;
+        }
+        lo = Math.max(lo, hit[0]);
+        hi = Math.min(hi, hit[1]);
+        if (!isChord) lyricRows++;
+      }
+      const run = rows.slice(i, j);
+      const x = (lo + hi) / 2;
+      const bothSides = run.filter((r) => r.chars.some((c) => c.ch.trim() && c.x < x) && r.chars.some((c) => c.ch.trim() && c.x >= x)).length;
+      if (lyricRows >= 3 && bothSides >= 3 && hi - lo >= cw && (!best || j > best.end)) best = { end: j, x };
+    }
+    if (!best) {
+      out.push(first);
+      i++;
+      continue;
+    }
+    const run = rows.slice(i, best.end);
+    const halves = run.map((r) => splitAt(r, best!.x));
+    const left = halves.map((h) => h[0]).filter((l) => l.chars.length);
+    const right = halves.map((h) => h[1]).filter((l) => l.chars.length);
+    out.push(...left);
+    // Right column goes below the left one, with a gap so it reads as a new paragraph.
+    const shift = (left.at(-1)?.top ?? first.top) - (right[0]?.top ?? first.top) + first.h * 3;
+    out.push(...right.map((r) => ({ ...r, top: r.top + shift })));
+    i = best.end;
+  }
+  return out;
+}
+
 /** Plain text for the song-sheet parser: blank lines at gaps, chords aligned to the lyric below. */
 export function layoutLines(lines: PosLine[]): string {
-  const rows = lines.filter((l) => l.chars.some((c) => c.ch.trim()));
+  const rows = splitColumns(lines.filter((l) => l.chars.some((c) => c.ch.trim())));
   const steps: number[] = [];
   for (let i = 1; i < rows.length; i++) {
     const d = rows[i]!.top - rows[i - 1]!.top;

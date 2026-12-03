@@ -1,91 +1,187 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FileUp, Camera, ClipboardPaste, Loader2, Check, CopyCheck, GitBranch, Sparkles, ChevronDown, Pencil, Merge,
-  AlertTriangle, ShieldCheck, WifiOff, ArrowRight, X,
+  AlertTriangle, ShieldCheck, WifiOff, ArrowRight, X, FolderOpen, Wand2,
 } from 'lucide-react';
-import { importChordsOverLyrics, parseChordPro, toChordsAboveText, type SongType } from '@psalter/core';
+import { parseChordPro, sheetToChordPro, toChordsAboveText, type SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { useSettings } from '../lib/settings';
 import { ACCEPT } from '../lib/docread';
-import { check, fromText, mergeIntoPrevious, readFiles, saveChecked, type Candidate, type Checked, type FileReport } from '../lib/songimport';
+import {
+  check, expandFiles, fromText, libraryTypeModel, mergeIntoPrevious, readFiles, saveChecked,
+  type Candidate, type Checked, type FileReport, type TypeChoice,
+} from '../lib/songimport';
 import { PageHeader, Segmented } from '../components/ui';
 import { ChordChart } from '../components/ChordChart';
+import { AboveEditor } from '../components/AboveEditor';
 import { Tip } from '../components/Tip';
 
-type Stage = 'pick' | 'reading' | 'review' | 'done';
+export const IMPORT_ACCEPT = `${ACCEPT},.zip`;
 
-/** Add many songs at once from song sheets (PDF, Word, photos, text): found, split, checked for duplicates. */
+type Progress = { file: string; label: string; fraction?: number; index: number; total: number };
+
+/**
+ * Shared by My Songs import and the admin import: picking files/folders/zips, reading them,
+ * and the list of found songs (with merge/edit/tick).
+ */
+export function useSongImport(library: SongRecord[]) {
+  const [choice, setChoice] = useState<TypeChoice>('auto');
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [reading, setReading] = useState(false);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [reports, setReports] = useState<FileReport[]>([]);
+  const model = useMemo(() => libraryTypeModel(library), [library]);
+  const checked = useMemo(() => check(candidates, library), [candidates, library]);
+
+  const addFiles = async (files: File[]) => {
+    if (!files.length) return;
+    setReading(true);
+    try {
+      const sources = await expandFiles(files);
+      const shortcuts = files.filter((f) => /\.(gdoc|gsheet|gslides)$/i.test(f.name)).length;
+      if (!sources.length) {
+        const error = shortcuts
+          ? 'These are Google Docs shortcuts (.gdoc), not the documents. On drive.google.com, right-click the folder › Download: you get a .zip with every doc as Word. Add that .zip here.'
+          : 'No PDF, Word, photo or text files in there.';
+        setReports((r) => [...r, { file: files.length > 1 ? `${files.length} files` : files[0]!.name, songs: 0, error }]);
+        return;
+      }
+      const { candidates: found, reports: rep } = await readFiles(
+        sources,
+        (file, index, label, fraction) => setProgress({ file, label, fraction, index, total: sources.length }),
+        choice,
+        model,
+      );
+      setReports((r) => [...r, ...rep]);
+      setCandidates((c) => [...c, ...found]);
+    } catch (e) {
+      setReports((r) => [...r, { file: files.map((f) => f.name).join(', '), songs: 0, error: e instanceof Error ? e.message : String(e) }]);
+    } finally {
+      setProgress(null);
+      setReading(false);
+    }
+  };
+
+  const addText = (text: string) => {
+    const found = fromText(text, choice, model);
+    setCandidates((c) => [...c, ...found]);
+    setReports((r) => [...r, { file: 'Pasted text', songs: found.length, via: 'text' }]);
+  };
+
+  const update = (key: string, patch: Partial<Candidate>) => setCandidates((list) => list.map((c) => (c.key === key ? { ...c, ...patch } : c)));
+  const merge = (index: number) => setCandidates((l) => mergeIntoPrevious(l, index));
+  const setAll = (patch: Partial<Candidate>) => setCandidates((l) => l.map((c) => ({ ...c, ...patch })));
+  const reset = () => {
+    setCandidates([]);
+    setReports([]);
+  };
+
+  return { choice, setChoice, progress, reading, candidates, checked, reports, addFiles, addText, update, merge, setAll, reset };
+}
+
+export type SongImport = ReturnType<typeof useSongImport>;
+
+/** Hidden pickers: files (many), a folder, a camera photo. */
+export function Pickers({ imp, fileRef, folderRef, cameraRef }: {
+  imp: SongImport;
+  fileRef: React.RefObject<HTMLInputElement>;
+  folderRef: React.RefObject<HTMLInputElement>;
+  cameraRef?: React.RefObject<HTMLInputElement>;
+}) {
+  const take = (e: React.ChangeEvent<HTMLInputElement>) => {
+    void imp.addFiles([...(e.target.files ?? [])]);
+    e.target.value = '';
+  };
+  return (
+    <>
+      <input ref={fileRef} type="file" multiple accept={IMPORT_ACCEPT} hidden onChange={take} />
+      <input ref={folderRef} type="file" multiple hidden onChange={take} {...{ webkitdirectory: '', directory: '' }} />
+      {cameraRef && <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={take} />}
+    </>
+  );
+}
+
+export function ReadingScreen({ progress }: { progress: Progress | null }) {
+  const pct = progress ? Math.round(((progress.index + (progress.fraction ?? 0)) / progress.total) * 100) : 0;
+  return (
+    <div className="max-w-xl mx-auto px-4 md:px-8 py-20 text-center">
+      <Loader2 size={36} className="animate-spin mx-auto text-accent" />
+      <h1 className="font-serif text-2xl font-semibold mt-5">Finding your songs…</h1>
+      <p className="text-muted mt-2 truncate">
+        {progress ? `${progress.total > 1 ? `File ${progress.index + 1} of ${progress.total} · ` : ''}${progress.file} · ${progress.label}` : 'Opening'}
+      </p>
+      <div className="h-2 rounded-full bg-raised mt-6 overflow-hidden">
+        <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-xs text-muted mt-4">Everything is read on this device. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/** The new / version / already-have counts, file problems and "set all" controls above the list. */
+export function ReviewSummary({ imp, onAddFiles, onAddFolder }: { imp: SongImport; onAddFiles: () => void; onAddFolder: () => void }) {
+  const c = { new: 0, variant: 0, duplicate: 0, unsure: 0 };
+  for (const x of imp.checked) {
+    c[x.status]++;
+    if (x.typeUnsure) c.unsure++;
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span className="pill bg-accent/15 text-accent gap-1"><Sparkles size={14} /> {c.new} new</span>
+        {c.variant > 0 && <span className="pill bg-raised gap-1"><GitBranch size={14} /> {c.variant} new chord version{c.variant === 1 ? '' : 's'}</span>}
+        {c.duplicate > 0 && <span className="pill bg-raised text-muted gap-1"><CopyCheck size={14} /> {c.duplicate} already have</span>}
+        {c.unsure > 0 && <span className="pill bg-praise/15 text-praise gap-1"><AlertTriangle size={14} /> {c.unsure} to check: praise or worship?</span>}
+      </div>
+      {imp.reports.map((r, i) => (r.error || r.songs === 0) && (
+        <div key={i} className="card p-3 flex gap-2 text-sm">
+          <AlertTriangle size={16} className="text-praise shrink-0 mt-0.5" />
+          <span><b>{r.file}:</b> {r.error ?? 'no songs found. If it’s a picture, try a clearer photo, or paste the text.'}</span>
+        </div>
+      ))}
+      {imp.reports.some((r) => r.via === 'ocr') && (
+        <p className="text-sm text-muted flex gap-2"><AlertTriangle size={16} className="shrink-0 mt-0.5" /> Songs read from photos are a best guess: open a preview and fix any words or chords before adding.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Set all to</span>
+        <button className="chip" onClick={() => imp.setAll({ type: 'praise', typeNote: undefined, typeUnsure: false })}>Praise</button>
+        <button className="chip" onClick={() => imp.setAll({ type: 'worship', typeNote: undefined, typeUnsure: false })}>Worship</button>
+        <span className="flex-1" />
+        <button className="chip" onClick={onAddFiles}><FileUp size={14} /> More files</button>
+        <button className="chip hidden md:inline-flex" onClick={onAddFolder}><FolderOpen size={14} /> Folder</button>
+      </div>
+    </div>
+  );
+}
+
+/** Add songs from song sheets (PDF, Word, photos, text, folders, .zip) to My Songs on this device. */
 export function ImportSongsPage() {
   const nav = useNavigate();
   const library = useLibrary((s) => s.songs);
-  const [stage, setStage] = useState<Stage>('pick');
-  const [defaultType, setDefaultType] = useState<SongType>('praise');
-  const [progress, setProgress] = useState<{ file: string; label: string; fraction?: number; index: number; total: number } | null>(null);
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [reports, setReports] = useState<FileReport[]>([]);
+  const imp = useSongImport(library);
   const [paste, setPaste] = useState<string | null>(null);
   const [result, setResult] = useState<{ added: number; versions: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const rightsAcknowledged = useSettings((s) => s.rightsAcknowledged);
-
-  const checked = useMemo(() => check(candidates, library), [candidates, library]);
-  const counts = useMemo(() => {
-    const c = { new: 0, variant: 0, duplicate: 0, adding: 0 };
-    for (const x of checked) {
-      c[x.status]++;
-      if (x.included) c.adding++;
-    }
-    return c;
-  }, [checked]);
-
-  const start = async (files: File[]) => {
-    if (!files.length) return;
-    setStage('reading');
-    const names = files.map((f) => f.name);
-    const { candidates: found, reports: rep } = await readFiles(
-      files,
-      (file, label, fraction) => setProgress({ file, label, fraction, index: names.indexOf(file), total: files.length }),
-      defaultType,
-    );
-    setProgress(null);
-    setReports((r) => [...r, ...rep]);
-    setCandidates((c) => [...c, ...found]);
-    setStage('review');
-  };
-
-  const addPasted = () => {
-    if (!paste?.trim()) return;
-    setCandidates((c) => [...c, ...fromText(paste, defaultType)]);
-    setReports((r) => [...r, { file: 'Pasted text', songs: fromText(paste, defaultType).length, via: 'text' }]);
-    setPaste(null);
-    setStage('review');
-  };
-
-  const update = (key: string, patch: Partial<Candidate>) => setCandidates((list) => list.map((c) => (c.key === key ? { ...c, ...patch } : c)));
+  const adding = imp.checked.filter((c) => c.included).length;
 
   const save = async () => {
-    if (!rightsAcknowledged) useSettings.getState().set({ rightsAcknowledged: true });
+    useSettings.getState().set({ rightsAcknowledged: true });
     setSaving(true);
     try {
-      setResult(await saveChecked(checked));
-      setStage('done');
+      setResult(await saveChecked(imp.checked));
     } finally {
       setSaving(false);
     }
   };
 
-  const pickers = (
-    <>
-      <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void start([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void start([...(e.target.files ?? [])]); e.target.value = ''; }} />
-    </>
-  );
+  const pickers = <Pickers imp={imp} fileRef={fileRef} folderRef={folderRef} cameraRef={cameraRef} />;
 
-  if (stage === 'done' && result) {
+  if (result) {
     return (
       <div className="max-w-xl mx-auto px-4 md:px-8 py-16 text-center">
         <div className="mx-auto h-16 w-16 rounded-full bg-ok/15 text-ok grid place-items-center mb-5"><Check size={32} /></div>
@@ -96,28 +192,15 @@ export function ImportSongsPage() {
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
           <Link to="/library?f=mine" className="btn-primary">Open My Songs <ArrowRight size={18} /></Link>
-          <button className="btn-soft" onClick={() => { setCandidates([]); setReports([]); setResult(null); setStage('pick'); }}>Add more files</button>
+          <button className="btn-soft" onClick={() => { imp.reset(); setResult(null); }}>Add more files</button>
         </div>
       </div>
     );
   }
 
-  if (stage === 'reading') {
-    const pct = progress ? Math.round(((progress.index + (progress.fraction ?? 0)) / progress.total) * 100) : 0;
-    return (
-      <div className="max-w-xl mx-auto px-4 md:px-8 py-20 text-center">
-        <Loader2 size={36} className="animate-spin mx-auto text-accent" />
-        <h1 className="font-serif text-2xl font-semibold mt-5">Finding your songs…</h1>
-        <p className="text-muted mt-2 truncate">{progress ? `${progress.file} · ${progress.label}` : 'Opening'}</p>
-        <div className="h-2 rounded-full bg-raised mt-6 overflow-hidden">
-          <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
-        </div>
-        <p className="text-xs text-muted mt-4">Everything is read on this device. Nothing is uploaded.</p>
-      </div>
-    );
-  }
+  if (imp.reading) return <ReadingScreen progress={imp.progress} />;
 
-  if (stage === 'pick') {
+  if (!imp.candidates.length && !imp.reports.length) {
     return (
       <div className="max-w-3xl mx-auto pb-16">
         <PageHeader back="/library" title="Add songs from files" subtitle="Song sheets with chords: we find each song, line up the chords, and skip the ones you already have." />
@@ -128,27 +211,47 @@ export function ImportSongsPage() {
             onClick={() => fileRef.current?.click()}
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
-            onDrop={(e) => { e.preventDefault(); setDragging(false); void start([...e.dataTransfer.files]); }}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); void imp.addFiles([...e.dataTransfer.files]); }}
           >
             <FileUp size={36} className="mx-auto text-accent" />
             <div className="font-semibold text-lg mt-3">Choose files</div>
-            <div className="text-muted text-sm mt-1">PDF, Word (.docx), photos or screenshots, text. You can pick many at once.</div>
+            <div className="text-muted text-sm mt-1">PDF, Word (.docx), photos or screenshots, text, or a .zip. You can pick many at once.</div>
             <div className="text-muted text-xs mt-3 hidden md:block">or drop them here</div>
           </button>
-          <div className="grid grid-cols-2 gap-3">
-            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => cameraRef.current?.click()}>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition md:order-2" onClick={() => cameraRef.current?.click()}>
               <Camera className="text-accent shrink-0" />
               <span><span className="font-semibold block">Take a photo</span><span className="text-xs text-muted">of a printed sheet</span></span>
             </button>
-            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => setPaste('')}>
+            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition md:order-3" onClick={() => setPaste('')}>
               <ClipboardPaste className="text-accent shrink-0" />
               <span><span className="font-semibold block">Paste text</span><span className="text-xs text-muted">copied from a doc</span></span>
             </button>
+            <button className="card p-4 hidden md:flex items-center gap-3 text-left hover:shadow-lift transition md:order-1" onClick={() => folderRef.current?.click()}>
+              <FolderOpen className="text-accent shrink-0" />
+              <span><span className="font-semibold block">Choose a folder</span><span className="text-xs text-muted">e.g. “Fast Song”</span></span>
+            </button>
           </div>
 
-          <div className="card p-4 flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium flex-1 min-w-[12rem]">Mark these songs as</span>
-            <Segmented size="sm" value={defaultType} onChange={setDefaultType} options={[{ value: 'praise', label: 'Praise (fast)' }, { value: 'worship', label: 'Worship (slow)' }]} />
+          <div className="card p-4 space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium flex-1 min-w-[10rem]">Praise or worship?</span>
+              <Segmented
+                size="sm"
+                value={imp.choice}
+                onChange={imp.setChoice}
+                options={[
+                  { value: 'auto', label: <span className="flex items-center gap-1"><Wand2 size={14} />Auto</span> },
+                  { value: 'praise', label: 'All praise' },
+                  { value: 'worship', label: 'All worship' },
+                ]}
+              />
+            </div>
+            <p className="text-xs text-muted">
+              {imp.choice === 'auto'
+                ? 'Folders named like “Fast Song” or “Slow Song” decide it. Otherwise Psalter guesses from the words, learning from the songs you already sorted.'
+                : 'Folders named like “Fast Song” / “Slow Song” still win.'}
+            </p>
           </div>
 
           {paste !== null && (
@@ -164,13 +267,13 @@ export function ImportSongsPage() {
                 value={paste}
                 onChange={(e) => setPaste(e.target.value)}
               />
-              <button className="btn-primary w-full" disabled={!paste.trim()} onClick={addPasted}>Find songs</button>
+              <button className="btn-primary w-full" disabled={!paste.trim()} onClick={() => { imp.addText(paste); setPaste(null); }}>Find songs</button>
             </div>
           )}
 
           <Tip id="import-files-how" title="Works best with">
             Titles in CAPITALS (one song after another is fine), chords on the line above the words, and labels like “Chorus:” or “Verse 2:”.
-            From Google Docs, use <b>File › Download › PDF</b>: PDFs line chords up most accurately.
+            From Google Drive: open the folder, <b>Download</b> it (you get a .zip with every doc as Word) and add the .zip here, or use <b>File › Download › PDF</b> for one doc.
           </Tip>
 
           <ul className="text-sm text-muted space-y-2 px-1">
@@ -187,48 +290,18 @@ export function ImportSongsPage() {
   // ---------------------------------------------------------------- review
   return (
     <div className="max-w-4xl mx-auto pb-32">
-      <PageHeader back="/library" title="Check your songs" subtitle={`${checked.length} found in ${reports.length} file${reports.length === 1 ? '' : 's'}`} />
+      <PageHeader back="/library" title="Check your songs" subtitle={`${imp.checked.length} found in ${imp.reports.length} file${imp.reports.length === 1 ? '' : 's'}`} />
       {pickers}
       <div className="px-4 md:px-8 space-y-4">
-        <div className="flex flex-wrap gap-2 text-sm">
-          <span className="pill bg-accent/15 text-accent"><Sparkles size={14} /> {counts.new} new</span>
-          {counts.variant > 0 && <span className="pill bg-raised"><GitBranch size={14} /> {counts.variant} new chord version{counts.variant === 1 ? '' : 's'}</span>}
-          {counts.duplicate > 0 && <span className="pill bg-raised text-muted"><CopyCheck size={14} /> {counts.duplicate} already have</span>}
-        </div>
-
-        {reports.filter((r) => r.error || r.songs === 0).map((r) => (
-          <div key={r.file} className="card p-3 flex gap-2 text-sm">
-            <AlertTriangle size={16} className="text-praise shrink-0 mt-0.5" />
-            <span><b>{r.file}:</b> {r.error ?? 'no songs found. Is it a picture? Try a clearer photo, or paste the text.'}</span>
-          </div>
-        ))}
-        {reports.some((r) => r.via === 'ocr') && (
-          <p className="text-sm text-muted flex gap-2"><AlertTriangle size={16} className="shrink-0 mt-0.5" /> Songs read from photos are a best guess: open a preview and fix any words or chords before adding.</p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">Set all to</span>
-          <button className="chip" onClick={() => setCandidates((l) => l.map((c) => ({ ...c, type: 'praise' })))}>Praise</button>
-          <button className="chip" onClick={() => setCandidates((l) => l.map((c) => ({ ...c, type: 'worship' })))}>Worship</button>
-          <span className="flex-1" />
-          <button className="chip" onClick={() => fileRef.current?.click()}><FileUp size={14} /> Add more files</button>
-        </div>
-
-        {checked.length === 0 && (
+        <ReviewSummary imp={imp} onAddFiles={() => fileRef.current?.click()} onAddFolder={() => folderRef.current?.click()} />
+        {imp.checked.length === 0 && (
           <div className="card p-8 text-center text-muted">
-            No songs found. <button className="underline text-accent" onClick={() => setStage('pick')}>Try another file</button>
+            No songs found. <button className="underline text-accent" onClick={imp.reset}>Try another file</button>
           </div>
         )}
-
         <ol className="space-y-3">
-          {checked.map((c, i) => (
-            <CandidateCard
-              key={c.key}
-              c={c}
-              canMerge={i > 0}
-              onChange={(p) => update(c.key, p)}
-              onMerge={() => setCandidates((l) => mergeIntoPrevious(l, i))}
-            />
+          {imp.checked.map((c, i) => (
+            <CandidateCard key={c.key} c={c} canMerge={i > 0} onChange={(p) => imp.update(c.key, p)} onMerge={() => imp.merge(i)} />
           ))}
         </ol>
       </div>
@@ -238,8 +311,8 @@ export function ImportSongsPage() {
           <p className="text-sm text-muted flex-1 hidden sm:block">Saved only on this device. You're responsible for the rights to songs you add.</p>
           <span className="flex-1 sm:hidden" />
           <button className="btn-ghost" onClick={() => nav('/library')}>Cancel</button>
-          <button className="btn-primary" disabled={!counts.adding || saving} onClick={save}>
-            {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Add {counts.adding} song{counts.adding === 1 ? '' : 's'}
+          <button className="btn-primary" disabled={!adding || saving} onClick={save}>
+            {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Add {adding} song{adding === 1 ? '' : 's'}
           </button>
         </div>
       </div>
@@ -247,25 +320,37 @@ export function ImportSongsPage() {
   );
 }
 
-function StatusLine({ c }: { c: Checked }) {
-  const where = c.matchInBatch ? 'earlier in these files' : 'in your library';
+function StatusLine({ c, where }: { c: Checked; where: string }) {
+  const place = c.matchInBatch ? 'earlier in these files' : where;
   if (c.status === 'duplicate')
-    return <p className="text-sm text-muted flex gap-1.5"><CopyCheck size={15} className="shrink-0 mt-0.5 text-ok" /> Same words and chords as “{c.match?.title}” {where}. Skipped.</p>;
+    return <p className="text-sm text-muted flex gap-1.5"><CopyCheck size={15} className="shrink-0 mt-0.5 text-ok" /> Same words and chords as “{c.match?.title}” {place}. Skipped.</p>;
   if (c.status === 'variant')
-    return <p className="text-sm flex gap-1.5"><GitBranch size={15} className="shrink-0 mt-0.5 text-accent" /> Same words as “{c.match?.title}” {where}, different chords: adds a new chord version.</p>;
+    return <p className="text-sm flex gap-1.5"><GitBranch size={15} className="shrink-0 mt-0.5 text-accent" /> Same words as “{c.match?.title}” {place}, different chords: adds a new chord version.</p>;
   if (c.sameTitle)
-    return <p className="text-sm text-muted flex gap-1.5"><AlertTriangle size={15} className="shrink-0 mt-0.5 text-praise" /> You have another “{c.sameTitle.title}” with different words.</p>;
+    return <p className="text-sm text-muted flex gap-1.5"><AlertTriangle size={15} className="shrink-0 mt-0.5 text-praise" /> There's another “{c.sameTitle.title}” {where} with different words.</p>;
   return <p className="text-sm text-muted flex gap-1.5"><Sparkles size={15} className="shrink-0 mt-0.5 text-accent" /> New song</p>;
 }
 
-function CandidateCard({ c, canMerge, onChange, onMerge }: { c: Checked; canMerge: boolean; onChange: (p: Partial<Candidate>) => void; onMerge: () => void }) {
+/** One found song: tick, title, status, key/type/artist, preview, smart editor, join with the song above. */
+export function CandidateCard({ c, canMerge, onChange, onMerge, extra, where = 'in your library', blocked }: {
+  c: Checked;
+  canMerge: boolean;
+  onChange: (p: Partial<Candidate>) => void;
+  onMerge: () => void;
+  /** Extra controls under the fields (the admin's public-domain check). */
+  extra?: ReactNode;
+  where?: string;
+  /** Why this song can't be added yet (shown instead of a tick). */
+  blocked?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const parsed = useMemo(() => parseChordPro(c.body), [c.body]);
   const firstLine = parsed.sections.flatMap((s) => s.lines).find((l) => l.kind === 'lyric' && /\p{L}{2,}/u.test(l.text));
+  const on = c.included && !blocked;
 
   return (
-    <li className={`card p-4 transition ${c.included ? '' : 'opacity-60'}`}>
+    <li className={`card p-4 transition ${on ? '' : 'opacity-70'}`}>
       <div className="flex items-start gap-3">
         <button
           role="checkbox"
@@ -284,17 +369,24 @@ function CandidateCard({ c, canMerge, onChange, onMerge }: { c: Checked; canMerg
             onChange={(e) => onChange({ title: e.target.value })}
           />
           {firstLine && firstLine.kind === 'lyric' && <p className="text-sm text-muted truncate">“{firstLine.text.trim()}”</p>}
-          <StatusLine c={c} />
+          <StatusLine c={c} where={where} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-sm">
               <span className="text-muted">Key</span>
               <input className="input h-8 w-16 text-center font-mono px-1" value={c.songKey} onChange={(e) => onChange({ songKey: e.target.value.trim() })} aria-label="Key" />
             </label>
-            <Segmented size="sm" value={c.type} onChange={(type) => onChange({ type })} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
+            <Segmented size="sm" value={c.type} onChange={(type) => onChange({ type, typeNote: undefined, typeUnsure: false })} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
             <input className="input h-8 text-sm flex-1 min-w-[9rem]" placeholder="Artist (optional)" value={c.artist} onChange={(e) => onChange({ artist: e.target.value })} />
           </div>
+          {c.typeNote && (
+            <p className={`text-xs flex items-center gap-1 ${c.typeUnsure ? 'text-praise font-medium' : 'text-muted'}`}>
+              {c.typeUnsure ? <AlertTriangle size={13} /> : <Wand2 size={13} />} {c.typeUnsure ? `Praise or worship? ${c.typeNote}` : `${c.type === 'praise' ? 'Praise' : 'Worship'}: ${c.typeNote}`}
+            </p>
+          )}
+          {extra}
+          {blocked && c.included && <p className="text-xs text-praise font-medium flex items-center gap-1"><AlertTriangle size={13} /> {blocked}</p>}
           <div className="flex flex-wrap items-center gap-1 -ml-2 text-sm">
-            <button className="btn-ghost h-8 px-2" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            <button className="btn-ghost h-8 px-2" onClick={() => { setOpen((o) => !o); setEditing(null); }} aria-expanded={open}>
               <ChevronDown size={16} className={`transition ${open ? 'rotate-180' : ''}`} /> {open ? 'Hide' : 'Preview'}
             </button>
             <button className="btn-ghost h-8 px-2" onClick={() => { setOpen(true); setEditing(toChordsAboveText(parsed)); }}><Pencil size={15} /> Fix words or chords</button>
@@ -307,15 +399,17 @@ function CandidateCard({ c, canMerge, onChange, onMerge }: { c: Checked; canMerg
         <div className="mt-3 pt-3 border-t border-line/60">
           {editing !== null ? (
             <div className="space-y-2">
-              <textarea
-                className="w-full h-80 rounded-xl bg-raised p-3 font-mono text-sm outline-none"
+              <AboveEditor
                 value={editing}
-                onChange={(e) => setEditing(e.target.value)}
-                spellCheck={false}
+                onChange={setEditing}
+                title={c.title}
+                onUseTitle={(title) => onChange({ title })}
+                songKey={c.songKey}
+                onUseKey={(songKey) => onChange({ songKey })}
               />
               <div className="flex gap-2 justify-end">
                 <button className="btn-ghost" onClick={() => setEditing(null)}>Cancel</button>
-                <button className="btn-primary" onClick={() => { onChange({ body: importChordsOverLyrics(editing).chordpro }); setEditing(null); }}>Done</button>
+                <button className="btn-primary" onClick={() => { onChange({ body: sheetToChordPro(editing) }); setEditing(null); }}>Done</button>
               </div>
             </div>
           ) : (

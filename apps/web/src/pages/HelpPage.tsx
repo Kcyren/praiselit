@@ -58,6 +58,8 @@ const TOPICS: Topic[] = [
       <>In <b>Library</b>, tap the <b>file</b> button (next to Add song). Choose one or many <b>PDF, Word (.docx), photo or text</b> files.</>,
       <>Psalter finds each song (titles in <b>CAPITALS</b>), lines up the chords and labels like <b>Chorus:</b> or <b>Verse 2:</b>, and skips dates like “MONDAY”.</>,
       <><b>Same words + same chords</b> as a song you have: skipped. <b>Same words, different chords or key</b>: added as another chord version.</>,
+      <><b>Praise or worship</b> is sorted for you: folders named like <b>“Fast Song”</b> / <b>“Slow Song”</b> decide it; otherwise Psalter guesses from the words and learns from the songs you already sorted. Songs it isn’t sure about are marked for you to check.</>,
+      <>Google Drive folder? On drive.google.com, right-click it › <b>Download</b>, then add the <b>.zip</b>: every doc and its folder come in at once.</>,
       <>Check the list: fix a title, open <b>Preview</b>, or <b>Fix words or chords</b>. If one song was cut in two, tap <b>Join with song above</b>.</>,
       <>From Google Docs, use <b>File › Download › PDF</b>. PDFs line up chords most exactly; photos are a best guess.</>,
       <>Everything is read <b>on your device</b>. PDF, Word and text work offline; photos need internet the first time only.</>,
@@ -75,7 +77,7 @@ const TOPICS: Topic[] = [
       <>Write chords on the line <b>above</b> the words.</>,
       <>To label a part, put the cursor on its first line (or highlight its lines) and tap <b>V1, Chorus, Bridge, Outro…</b> in the <b>Mark part</b> bar.</>,
       <>Or type <b>verse 2</b> or <b>chorus</b> on its own line and press <b>Enter</b>: it becomes a label. Start typing “ch” and Psalter suggests <b>Chorus</b>.</>,
-      <>Watch the yellow suggestions: “use this as the title”, “remove extra blank lines”, “set the key”.</>,
+      <>Watch the yellow suggestions: “use this as the title”, “remove extra blank lines”, “set the key”, and “label as Chorus” when lines come back later in the song.</>,
     ],
   },
   {

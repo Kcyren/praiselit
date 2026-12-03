@@ -4,6 +4,7 @@ export * from './chordpro';
 export * from './importer';
 export * from './docimport';
 export * from './layout';
+export * from './classify';
 export * from './slides';
 export * from './search';
 export * from './media';

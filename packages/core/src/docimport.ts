@@ -100,7 +100,8 @@ function sectionOf(word: string, num?: string): { type: SectionType; number?: nu
   const w = word.toLowerCase().replace(/\s+/g, '').replace(/^prechorus$/, 'pre-chorus').replace(/^endingtag$/, 'ending');
   const type = resolveSectionType(w);
   if (!type) return null;
-  const n = num ? (/^\d+$/.test(num) ? Number(num) : ROMAN[num.toLowerCase()]) : undefined;
+  // Photos often read "Verse II" as "Verse 11": only ones = Roman numerals.
+  const n = num ? (/^1{2,3}$/.test(num) ? num.length : /^\d+$/.test(num) ? Number(num) : ROMAN[num.toLowerCase()]) : undefined;
   return { type, number: n };
 }
 
@@ -156,9 +157,29 @@ export function smartTitle(s: string): string {
 
 // ---------------------------------------------------------------- ChordPro output
 
-function placeChords(text: string, chords: ChordHit[]): string {
+/**
+ * Chord sheets put chords at the start of a word or syllable. A chord that lands on a word's
+ * first letters, or on the space just before it, belongs at the start of that word
+ * (measured layouts are off by a letter now and then).
+ */
+export function snapToWords(text: string, chords: ChordHit[]): ChordHit[] {
+  const isLetter = (c: string | undefined) => !!c && /[\p{L}\p{N}'’]/u.test(c);
+  return chords.map((c) => {
+    let p = c.pos;
+    if (p >= text.length) return c;
+    if (text[p] === ' ' && isLetter(text[p + 1])) p++;
+    else if (isLetter(text[p])) {
+      let w = p;
+      while (w > 0 && isLetter(text[w - 1])) w--;
+      if (p - w <= 1) p = w;
+    }
+    return { ...c, pos: p };
+  });
+}
+
+function placeChords(text: string, chords: ChordHit[], snap: boolean): string {
   let out = text.replace(/\s+$/, '');
-  const sorted = [...chords].sort((a, b) => a.pos - b.pos);
+  const sorted = (snap ? snapToWords(out, chords) : [...chords]).sort((a, b) => a.pos - b.pos);
   // Keep chords from colliding: each starts at least one column after the previous chord name.
   let minPos = 0;
   const placed = sorted.map((c) => {
@@ -278,7 +299,8 @@ function findBlocks(lines: string[]): Block[] {
   return blocks;
 }
 
-function blockToChordPro(block: Block): { body: string; firstLyric?: string } {
+/** `snap`: imported sheets (chords may be a letter off); not while someone types in the editor. */
+function blockToChordPro(block: Block, snap = false): { body: string; firstLyric?: string } {
   const out: string[] = [];
   let firstLyric: string | undefined;
   const push = (s: string) => out.push(s);
@@ -319,7 +341,7 @@ function blockToChordPro(block: Block): { body: string; firstLyric?: string } {
     cs = cs.map((c) => ({ ...c, pos: c.pos - indent }));
     const lifted = liftParentheticals(t, cs);
     if (lifted.text.trim() && !firstLyric) firstLyric = lifted.text.trim();
-    push(placeChords(lifted.text, lifted.chords));
+    push(placeChords(lifted.text, lifted.chords, snap));
     for (const n of lifted.notes) push(`{c: ${n}}`);
   };
 
@@ -355,7 +377,8 @@ function blockToChordPro(block: Block): { body: string; firstLyric?: string } {
       blank();
       continue;
     }
-    const chordLine = readChordLine(line);
+    // "[F] [C]" (chords already in brackets) is a finished chord-only line, not chords for the next line.
+    const chordLine = /\[[A-G][^\]\s]*\]/.test(t) ? null : readChordLine(line);
     if (chordLine) {
       const next = lines[i + 1];
       const nextIsLyric = next !== undefined && next.trim() && !readChordLine(next) && !directionLine(next.trim());
@@ -531,6 +554,69 @@ export function detectTitleLine(text: string): { title: string; intro?: string; 
   return { title: smartTitle(title), intro, lineIndex: i };
 }
 
+export interface RepeatedPart {
+  /** First and last line index (in the text) of each place the lines appear. */
+  occurrences: { start: number; end: number }[];
+  /** First line, to show in the suggestion. */
+  firstLine: string;
+  lineCount: number;
+}
+
+const normLyric = (t: string) => {
+  const h = INLINE_HEADER_RE.exec(t);
+  return (h ? t.slice(h[0].length) : t).toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
+};
+
+/**
+ * Two or more lines that come back later in the song (a chorus written out again) and aren't
+ * labelled Chorus yet. Lines repeated back-to-back ("x2") don't count.
+ */
+export function findRepeatedPart(text: string): RepeatedPart | null {
+  const lines = text.split('\n');
+  const lyr: { i: number; n: string }[] = [];
+  lines.forEach((l, i) => {
+    const t = l.trim();
+    if (!t || t.startsWith('{') || /^\[[^\]]+\]$/.test(t) || readChordLine(t)) return;
+    const h = INLINE_HEADER_RE.exec(t);
+    if (h && !t.slice(h[0].length).trim()) return;
+    const n = normLyric(t);
+    if (n.length >= 6) lyr.push({ i, n });
+  });
+
+  let best = { a: -1, len: 0 };
+  for (let a = 0; a < lyr.length; a++) {
+    for (let b = a + 2; b < lyr.length; b++) {
+      let k = 0;
+      while (b + k < lyr.length && a + k < b - 1 && lyr[a + k]!.n === lyr[b + k]!.n) k++;
+      if (k > best.len) best = { a, len: k };
+    }
+  }
+  if (best.len < 2) return null;
+
+  const block = lyr.slice(best.a, best.a + best.len).map((x) => x.n);
+  const occurrences: { start: number; end: number }[] = [];
+  for (let p = 0; p + block.length <= lyr.length; p++) {
+    if (block.every((n, k) => lyr[p + k]!.n === n)) {
+      occurrences.push({ start: lyr[p]!.i, end: lyr[p + block.length - 1]!.i });
+      p += block.length - 1;
+    }
+  }
+  if (occurrences.length < 2) return null;
+
+  // Already labelled? (a Chorus/Refrain label just above any of them, or "Chorus:" on its first line)
+  const labelledChorus = (o: { start: number }) => {
+    if (/^\s*[([]?\s*(chorus|refrain|koro)\b/i.test(lines[o.start]!)) return true;
+    for (let j = o.start - 1; j >= 0; j--) {
+      const t = lines[j]!.trim();
+      if (!t || readChordLine(t)) continue;
+      return /^[([]?\s*(chorus|refrain|koro)\b/i.test(t) && (/^\[[^\]]+\]$/.test(t) || !!canonicalHeader(t));
+    }
+    return false;
+  };
+  if (occurrences.some(labelledChorus)) return null;
+  return { occurrences, firstLine: lines[occurrences[0]!.start]!.trim(), lineCount: block.length };
+}
+
 /** Take the title line out of the text (its intro chords become an [Intro] section). */
 export function removeTitleLine(text: string, found: { intro?: string; lineIndex: number }): string {
   const lines = text.split('\n');
@@ -548,7 +634,7 @@ export function splitSongSheet(text: string): DetectedSong[] {
   const lines = prepLines(text);
   const songs: DetectedSong[] = [];
   for (const block of findBlocks(lines)) {
-    const { body, firstLyric } = blockToChordPro(block);
+    const { body, firstLyric } = blockToChordPro(block, true);
     const parsed = parseChordPro(body);
     const lyricCount = parsed.sections.flatMap((s) => s.lines).filter((l) => l.kind === 'lyric' && /\p{L}{2,}/u.test(l.text)).length;
     if (lyricCount < 2) continue;

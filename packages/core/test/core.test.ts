@@ -279,7 +279,7 @@ describe('tuner', () => {
   });
 });
 
-import { setChordAt, toChordsAboveText } from '../src';
+import { setChordAt, sheetToChordPro, toChordsAboveText } from '../src';
 describe('chords-above editing', () => {
   it('round-trips chords-above text back into the same song', () => {
     for (const s of SEED_SONGS) {
@@ -292,6 +292,17 @@ describe('chords-above editing', () => {
       // Chords closer together than their own width shift right by a few characters in chord-sheet form.
       a.forEach((l, i) => l.chords.forEach((c, k) => expect(Math.abs(b[i]!.chords[k]!.pos - c.pos)).toBeLessThanOrEqual(4)));
       expect(back.sections.map((x) => x.code)).toEqual(parsed.sections.map((x) => x.code));
+    }
+  });
+  it('round-trips through the editor converter (sheetToChordPro) too', () => {
+    for (const s of SEED_SONGS) {
+      const parsed = parseChordPro(s.body);
+      const back = parseChordPro(sheetToChordPro(toChordsAboveText(parsed)));
+      const flat = (p: typeof parsed) => p.sections.flatMap((x) => x.lines).filter((l) => l.kind === 'lyric') as { text: string; chords: { pos: number; chord: string }[] }[];
+      const a = flat(parsed), b = flat(back);
+      expect(b.map((l) => l.text.trim()), s.title).toEqual(a.map((l) => l.text.trim()));
+      expect(b.map((l) => l.chords.map((c) => c.chord)), s.title).toEqual(a.map((l) => l.chords.map((c) => c.chord)));
+      expect(back.sections.map((x) => x.code), s.title).toEqual(parsed.sections.map((x) => x.code));
     }
   });
   it('sets, replaces and removes a chord at a position', () => {

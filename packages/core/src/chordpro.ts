@@ -298,11 +298,12 @@ export function toChordsAboveText(song: ParsedSong): string {
     out.push(`[${s.label}]`);
     for (const l of s.lines) {
       if (l.kind === 'lyric') {
-        if (l.chords.length) {
-          const { chords } = toChordOverLyric(l);
-          out.push(chords);
-          // A chord-only line (no lyrics) must still be followed by something it can attach to.
-          if (l.text.trim()) out.push(l.text);
+        if (l.chords.length && !l.text.trim()) {
+          // A chord-only line (intro, instrumental) stays in [F] [C] form, so it can't be
+          // mistaken for chords over the lyric line below it.
+          out.push(l.chords.map((c) => `[${c.chord}]`).join(' '));
+        } else if (l.chords.length) {
+          out.push(toChordOverLyric(l).chords, l.text);
         } else out.push(l.text);
       } else if (l.kind === 'comment') out.push(`{c: ${l.text}}`);
       else out.push(`{key: ${l.key}}`);

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Lightbulb, X, Type, Rows3, KeyRound, CornerDownLeft } from 'lucide-react';
+import { Lightbulb, X, Type, Rows3, KeyRound, CornerDownLeft, Repeat } from 'lucide-react';
 import {
-  SECTION_CHOICES, canonicalHeader, detectTitleLine, guessKey, headerCompletions, isDoubleSpacedText,
+  SECTION_CHOICES, canonicalHeader, detectTitleLine, findRepeatedPart, guessKey, headerCompletions, isDoubleSpacedText,
   nextVerseNumber, readChordLine, removeTitleLine, sheetToChordPro, tightenSpacing,
 } from '@psalter/core';
 
@@ -121,12 +121,14 @@ export function AboveEditor({
   const titleLine = useMemo(() => detectTitleLine(value), [value]);
   const doubleSpaced = useMemo(() => isDoubleSpacedText(value), [value]);
   const keyGuess = useMemo(() => guessKey(sheetToChordPro(value)), [value]);
+  const repeated = useMemo(() => findRepeatedPart(value), [value]);
   const outline = useMemo(
     () =>
-      lines
+      value
+        .split('\n')
         .map((l, i) => ({ i, label: HEADER_LINE.exec(l)?.[1] ?? canonicalHeader(l)?.slice(1, -1) }))
         .filter((x): x is { i: number; label: string } => !!x.label),
-    [lines],
+    [value],
   );
   const lyricLines = lines.filter((l) => l.trim() && !readChordLine(l) && !isHeader(l)).length;
 
@@ -150,6 +152,27 @@ export function AboveEditor({
       text: 'There’s an empty line after every line (common when copying from Google Docs), so chords can’t reach their words.',
       action: 'Remove extra lines',
       run: () => setText(tightenSpacing(value)),
+    });
+  }
+  if (repeated && !dismissed.has(`chorus:${repeated.firstLine}`)) {
+    const n = repeated.occurrences.length;
+    suggestions.push({
+      id: `chorus:${repeated.firstLine}`,
+      icon: <Repeat size={16} />,
+      text: <>“{repeated.firstLine}” and the {repeated.lineCount - 1} line{repeated.lineCount === 2 ? '' : 's'} after it come back {n === 2 ? 'twice' : `${n} times`}. That's usually the chorus.</>,
+      action: 'Label as Chorus',
+      run: () => {
+        // Last place first, so earlier line numbers stay valid while labels are added.
+        let text = value;
+        let caret = 0;
+        for (const o of [...repeated.occurrences].reverse()) {
+          const ls = text.split('\n');
+          const r = applySection(text, lineStart(ls, o.start), lineStart(ls, o.end) + ls[o.end]!.length, '[Chorus]');
+          text = r.text;
+          caret = r.caret;
+        }
+        setText(text, caret);
+      },
     });
   }
   if (keyGuess && keyGuess !== songKey && !dismissed.has(`key:${keyGuess}`)) {

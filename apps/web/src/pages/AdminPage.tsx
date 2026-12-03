@@ -5,7 +5,7 @@ import {
   Loader2, Check, X, ExternalLink, ArrowLeft, Database, Upload,
 } from 'lucide-react';
 import {
-  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, importChordsOverLyrics, parseChordPro, toChordsAboveText,
+  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, parseChordPro, sheetToChordPro, toChordsAboveText,
 } from '@psalter/core';
 import {
   deleteBackground, deleteSong, getSession, isAdmin, listBackgrounds, listRequests, listSongs, saveSong, setRequestStatus,
@@ -16,6 +16,7 @@ import { compressImage } from '../lib/sets';
 import { ChordChart } from '../components/ChordChart';
 import { LogoMark } from '../components/Logo';
 import { Segmented } from '../components/ui';
+import { AdminImport } from './AdminImport';
 
 type Tab = 'songs' | 'requests' | 'backgrounds';
 
@@ -212,11 +213,13 @@ function SongsAdmin({ verifier }: { verifier: string }) {
   const [songs, setSongs] = useState<AdminSong[] | null>(null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<AdminSong | null>(null);
+  const [importing, setImporting] = useState(false);
   const [err, setErr] = useState('');
   const reload = () => listSongs().then(setSongs).catch((e) => setErr(e.message));
   useEffect(() => void reload(), []);
 
   const filtered = useMemo(() => (songs ?? []).filter((s) => `${s.title} ${s.artist}`.toLowerCase().includes(q.toLowerCase())), [songs, q]);
+  if (importing && songs) return <AdminImport songs={songs} verifier={verifier} onClose={(changed) => { setImporting(false); if (changed) void reload(); }} />;
   if (editing) return <SongEditor initial={editing} verifier={verifier} onClose={(changed) => { setEditing(null); if (changed) void reload(); }} />;
 
   const unverified = (songs ?? []).filter((s) => s.rightsStatus === 'unverified').length;
@@ -224,6 +227,7 @@ function SongsAdmin({ verifier }: { verifier: string }) {
     <div className="max-w-6xl space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="font-serif text-3xl font-semibold flex-1">Songs</h1>
+        <button className="btn-soft" disabled={!songs} onClick={() => setImporting(true)}><Upload size={18} /> Import public-domain songs</button>
         <button className="btn-primary" onClick={() => setEditing(blankSong())}><Plus size={18} /> New song</button>
       </div>
       {unverified > 0 && <p className="text-sm text-danger flex items-center gap-2"><ShieldAlert size={16} /> {unverified} song(s) need rights verification before they appear publicly.</p>}
@@ -346,7 +350,7 @@ function SongEditor({ initial, verifier, onClose }: { initial: AdminSong; verifi
             <div>
               <div className="text-sm font-medium mb-1.5">Lyrics with chords above</div>
               <textarea className="w-full h-[65vh] rounded-2xl bg-raised p-4 font-mono text-sm leading-relaxed outline-none border border-transparent focus:border-accent/60 whitespace-pre" wrap="off" spellCheck={false}
-                value={above} onChange={(e) => { setAbove(e.target.value); up('body', importChordsOverLyrics(e.target.value).chordpro); }} />
+                value={above} onChange={(e) => { setAbove(e.target.value); up('body', sheetToChordPro(e.target.value)); }} />
               {linkOnlyWithLyrics && <p className="text-danger text-xs mt-1">Link-only songs must not include lyrics.</p>}
             </div>
             <div>
@@ -412,7 +416,7 @@ function RequestsAdmin({ verifier }: { verifier: string }) {
                   <button className="btn-primary h-10 text-sm" onClick={() => setEditing({
                     reqId: r.id,
                     song: { ...blankSong(), title: r.title, artist: r.artist ?? '', type: r.type ?? 'praise', key: r.key ?? 'G', youtubeUrl: r.link ?? undefined,
-                      body: r.body ? importChordsOverLyrics(r.body).chordpro : '{verse 1}\n', rightsStatus: r.has_permission ? 'unverified' : 'link_only' },
+                      body: r.body ? sheetToChordPro(r.body) : '{verse 1}\n', rightsStatus: r.has_permission ? 'unverified' : 'link_only' },
                   })}><Check size={16} /> Review & create song</button>
                   <button className="btn-soft h-10 text-sm" onClick={async () => { await setRequestStatus(r.id, 'rejected'); void reload(); }}><X size={16} /> Reject</button>
                 </div>

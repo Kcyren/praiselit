@@ -91,7 +91,7 @@ export function LibraryPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl xl:max-w-6xl mx-auto">
       <PageHeader
         title="Library"
         subtitle={`${songs.length} songs · search by title, artist or any lyric line`}

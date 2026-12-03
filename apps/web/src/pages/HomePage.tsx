@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download } from 'lucide-react';
+import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download, FileUp } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useInstall } from '../lib/install';
 import { Tip } from '../components/Tip';
@@ -16,6 +16,10 @@ function greeting(): string {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
+/**
+ * Home. Phones: one column. Laptops (xl+): wider page, two columns: Song of the Day on the
+ * left, your recent / favorite songs on the right, so big screens aren't mostly empty.
+ */
 export function HomePage() {
   const { songs, byId } = useLibrary();
   const { history, favorites } = useUserData();
@@ -23,13 +27,16 @@ export function HomePage() {
   const church = useChurch((s) => s.profile);
   const sotd = songOfTheDay(songs);
   const firstLines = sotd
-    ? parseChordPro(sotd.body).sections[0]?.lines.filter((l) => l.kind === 'lyric').slice(0, 2).map((l) => (l as { text: string }).text)
+    ? parseChordPro(sotd.body).sections[0]?.lines.filter((l) => l.kind === 'lyric').slice(0, 4).map((l) => (l as { text: string }).text)
     : [];
-  const recent = history.map((h) => byId.get(h.songId)).filter(Boolean).slice(0, 5);
-  const favs = [...favorites].map((id) => byId.get(id)).filter(Boolean).slice(0, 5);
+  const recent = history.map((h) => byId.get(h.songId)).filter(Boolean).slice(0, 6);
+  const favs = [...favorites].map((id) => byId.get(id)).filter(Boolean).slice(0, 6);
+  const seen = new Set([...recent, ...favs].map((s) => s!.id));
+  const suggestions = songs.filter((s) => !seen.has(s.id) && s.id !== sotd?.id).slice(0, 6 - recent.length);
+  const sideLists = recent.length > 0 || favs.length > 0 || songs.length > 0;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 md:px-8 pt-6 md:pt-10 pb-8 space-y-8">
+    <div className="max-w-4xl xl:max-w-6xl 2xl:max-w-7xl mx-auto px-4 md:px-8 xl:px-12 pt-6 md:pt-10 xl:pt-14 pb-8 space-y-8">
       <div className="flex items-center justify-between md:hidden">
         <Logo />
         <div className="flex items-center">
@@ -39,14 +46,15 @@ export function HomePage() {
         </div>
       </div>
 
-      <div>
-        <p className="text-muted">{greeting()}{church.name ? `, ${church.name}` : ''}</p>
-        <h1 className="font-serif text-3xl md:text-4xl font-semibold mt-1">What will we sing today?</h1>
+      <div className="xl:flex xl:items-end xl:gap-10 space-y-6 xl:space-y-0">
+        <div className="xl:flex-1">
+          <p className="text-muted xl:text-lg">{greeting()}{church.name ? `, ${church.name}` : ''}</p>
+          <h1 className="font-serif text-3xl md:text-4xl xl:text-5xl font-semibold mt-1">What will we sing today?</h1>
+        </div>
+        <Link to="/library" className="input flex items-center gap-3 text-muted hover:border-accent/50 xl:w-[28rem] xl:h-14 xl:text-lg" aria-label="Search songs">
+          <Search size={20} /> Search songs, artists or lyrics…
+        </Link>
       </div>
-
-      <Link to="/library" className="input flex items-center gap-3 text-muted hover:border-accent/50" aria-label="Search songs">
-        <Search size={20} /> Search songs, artists or lyrics…
-      </Link>
 
       {!installed && (
         <Link to="/install" className="card p-4 flex items-center gap-4 border-accent/40">
@@ -64,64 +72,70 @@ export function HomePage() {
         Need more? Open <a href="/help" className="underline font-semibold">Help & Guide</a>.
       </Tip>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 xl:gap-4">
         <QuickAction to="/lineups" icon={<ListMusic size={22} />} label="Lineups" sub="Plan Sunday" />
         <QuickAction to="/live" icon={<Radio size={22} />} label="Lead" sub="Everyone follows you" />
         <QuickAction to="/studio" icon={<AudioWaveform size={22} />} label="Studio" sub="Tuner, metronome, pads" />
         <QuickAction to="/library?f=favorites" icon={<Heart size={22} />} label="Favorites" sub={`${favorites.size} saved`} />
+        <QuickAction to="/library/import" icon={<FileUp size={22} />} label="Add songs" sub="From PDF, Word or photo" className="col-span-2 sm:col-span-1" />
       </div>
 
-      {sotd && (
-        <Link to={`/song/${sotd.id}`} className="block card p-6 md:p-8 relative overflow-hidden group">
-          <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-accent/10 blur-2xl group-hover:bg-accent/20 transition" />
-          <div className="flex items-center gap-2 text-accent text-sm font-semibold">
-            <Sparkles size={16} /> Song of the Day
+      <div className={`grid gap-8 items-start ${sideLists ? 'xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''}`}>
+        <div className="space-y-8 min-w-0">
+          {sotd && (
+            <Link to={`/song/${sotd.id}`} className="block card p-6 md:p-8 xl:p-10 relative overflow-hidden group">
+              <div className="absolute -right-10 -top-10 h-48 w-48 xl:h-72 xl:w-72 rounded-full bg-accent/10 blur-2xl group-hover:bg-accent/20 transition" />
+              <div className="flex items-center gap-2 text-accent text-sm font-semibold">
+                <Sparkles size={16} /> Song of the Day
+              </div>
+              <h2 className="font-serif text-2xl md:text-3xl xl:text-4xl font-semibold mt-3">{sotd.title}</h2>
+              <p className="text-muted xl:text-lg">{sotd.artist}</p>
+              <blockquote className="font-serif italic text-lg xl:text-xl mt-4 xl:mt-6 text-ink/90 leading-relaxed">
+                {firstLines?.map((l, i) => <div key={i} className={i > 1 ? 'hidden xl:block' : ''}>{l}</div>)}
+              </blockquote>
+              <div className="flex items-center gap-2 mt-4 xl:mt-6">
+                <TypeBadge type={sotd.type} />
+                {sotd.scripture?.[0] && <span className="text-sm text-muted">· {sotd.scripture[0]}</span>}
+              </div>
+            </Link>
+          )}
+          {songs.length === 0 && <EmptyLibraryStart />}
+          {songs.length > 0 && songs.length < 20 && <HymnPackOffer compact />}
+        </div>
+
+        {sideLists && (
+          <div className="space-y-8 min-w-0">
+            {recent.length > 0 && (
+              <section>
+                <h2 className="section-title flex items-center gap-2 mb-2 px-1"><Clock size={14} /> Recently opened</h2>
+                <div className="card p-1">{recent.map((s) => <SongRow key={s!.id} song={s!} />)}</div>
+              </section>
+            )}
+            {favs.length > 0 && (
+              <section>
+                <h2 className="section-title flex items-center gap-2 mb-2 px-1"><Heart size={14} /> Favorites</h2>
+                <div className="card p-1">{favs.map((s) => <SongRow key={s!.id} song={s!} />)}</div>
+              </section>
+            )}
+            {recent.length < 3 && suggestions.length > 0 && (
+              <section>
+                <h2 className="section-title mb-2 px-1">{recent.length ? 'More from your library' : 'Start with a song'}</h2>
+                <div className="card p-1">{suggestions.map((s) => <SongRow key={s.id} song={s} />)}</div>
+              </section>
+            )}
           </div>
-          <h2 className="font-serif text-2xl md:text-3xl font-semibold mt-3">{sotd.title}</h2>
-          <p className="text-muted">{sotd.artist}</p>
-          <blockquote className="font-serif italic text-lg mt-4 text-ink/90 leading-relaxed">
-            {firstLines?.map((l, i) => <div key={i}>{l}</div>)}
-          </blockquote>
-          <div className="flex items-center gap-2 mt-4">
-            <TypeBadge type={sotd.type} />
-            {sotd.scripture?.[0] && <span className="text-sm text-muted">· {sotd.scripture[0]}</span>}
-          </div>
-        </Link>
-      )}
-
-      {recent.length > 0 && (
-        <section>
-          <h2 className="section-title flex items-center gap-2 mb-2 px-1"><Clock size={14} /> Recently opened</h2>
-          <div className="card p-1">{recent.map((s) => <SongRow key={s!.id} song={s!} />)}</div>
-        </section>
-      )}
-
-      {favs.length > 0 && (
-        <section>
-          <h2 className="section-title flex items-center gap-2 mb-2 px-1"><Heart size={14} /> Favorites</h2>
-          <div className="card p-1">{favs.map((s) => <SongRow key={s!.id} song={s!} />)}</div>
-        </section>
-      )}
-
-      {songs.length === 0 && <EmptyLibraryStart />}
-      {songs.length > 0 && songs.length < 20 && <HymnPackOffer compact />}
-
-      {recent.length === 0 && songs.length > 0 && (
-        <section>
-          <h2 className="section-title mb-2 px-1">Start with a song</h2>
-          <div className="card p-1">{songs.slice(0, 5).map((s) => <SongRow key={s.id} song={s} />)}</div>
-        </section>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
-function QuickAction({ to, icon, label, sub }: { to: string; icon: React.ReactNode; label: string; sub: string }) {
+function QuickAction({ to, icon, label, sub, className = '' }: { to: string; icon: React.ReactNode; label: string; sub: string; className?: string }) {
   return (
-    <Link to={to} className="card p-4 hover:border-accent/50 transition active:scale-[0.98]">
-      <div className="h-10 w-10 icon-tile">{icon}</div>
-      <div className="font-semibold mt-3">{label}</div>
-      <div className="text-xs text-muted">{sub}</div>
+    <Link to={to} className={`card p-4 xl:p-5 hover:border-accent/50 transition active:scale-[0.98] ${className}`}>
+      <div className="h-10 w-10 xl:h-12 xl:w-12 icon-tile">{icon}</div>
+      <div className="font-semibold mt-3 xl:text-lg">{label}</div>
+      <div className="text-xs xl:text-sm text-muted">{sub}</div>
     </Link>
   );
 }

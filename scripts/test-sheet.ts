@@ -8,7 +8,7 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import fs from 'fs';
 import { pdfToLines } from '../apps/web/src/lib/docread';
-import { fingerprint, layoutLines, matchAgainstLibrary, splitSongSheet, type SongRecord } from '../packages/core/src';
+import { fingerprint, guessSongType, layoutLines, matchAgainstLibrary, splitSongSheet, type SongRecord } from '../packages/core/src';
 
 const files = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const mode = process.argv.find((a) => a.startsWith('--'));
@@ -24,6 +24,11 @@ for (const file of files) {
   const songs = splitSongSheet(text);
   console.log(`\n=== ${file}: ${songs.length} songs`);
   for (const s of songs) {
+    if (mode === '--types') {
+      const g = guessSongType(s);
+      console.log(`${g.type.padEnd(8)} ${(g.confidence * 100).toFixed(0).padStart(3)}%  ${s.title}  (${g.because.join(', ')})`);
+      continue;
+    }
     if (mode === '--songs') {
       console.log(`\n##### ${s.title}  [key ${s.key}]\n${s.body}`);
       continue;

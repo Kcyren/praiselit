@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canonicalHeader, detectTitleLine, fingerprint, formatPastedSong, headerCompletions, isDoubleSpacedText,
-  matchAgainstLibrary, parseChordPro, readChordLine, removeTitleLine, sheetToChordPro, splitSongSheet,
-  type SongRecord,
+  canonicalHeader, detectTitleLine, findRepeatedPart, fingerprint, formatPastedSong, guessSongType, trainTypeModel, typeFromPath, headerCompletions, isDoubleSpacedText,
+  matchAgainstLibrary, parseChordPro, readChordLine, removeTitleLine, sheetToChordPro, splitSongSheet, toChordsAboveText,
+  layoutLines, type PosLine, type SongRecord,
 } from '../src';
 
 const GREAT_THINGS = `GREAT THINGS    Intro: F - (Gm) - Dm - ©
@@ -92,10 +92,102 @@ describe('editor helpers', () => {
     expect(p.sections.map((s) => s.label)).toEqual(['Verse 1', 'Chorus']);
   });
 
+  it('keeps a chord-only line apart from the plain lyric under it', () => {
+    const body = '{verse 1}\n[F] [C]\nAmazing grace how sweet\n[G]That saved a wretch';
+    const back = parseChordPro(sheetToChordPro(toChordsAboveText(parseChordPro(body))));
+    const lines = back.sections[0]!.lines as { text: string; chords: { chord: string }[] }[];
+    expect(lines.map((l) => [l.text.trim(), l.chords.map((c) => c.chord).join(' ')])).toEqual([
+      ['', 'F C'],
+      ['Amazing grace how sweet', ''],
+      ['That saved a wretch', 'G'],
+    ]);
+  });
+
   it('offers to move a title line out of the lyrics', () => {
     const found = detectTitleLine(GREAT_THINGS)!;
     expect(found.title).toBe('Great Things');
     expect(removeTitleLine(GREAT_THINGS, found).startsWith('[Intro]\nF Gm Dm\n')).toBe(true);
+  });
+});
+
+describe('page layout', () => {
+  /** A line of text at a position, 6 units per character. */
+  const at = (top: number, ...parts: [number, string][]): PosLine => ({
+    top, h: 10, page: 1,
+    // Like the real readers: separate text runs on one line get a space between them.
+    chars: parts.flatMap(([x, s], i) => [...(i ? [{ ch: ' ', x: x - 6 }] : []), ...[...s].map((ch, k) => ({ ch, x: x + k * 6 }))]),
+  });
+
+  it('reads side-by-side columns one after the other', () => {
+    const text = layoutLines([
+      at(0, [0, 'Verse II:'], [300, 'Verse III:']),
+      at(12, [0, 'With a mighty hand'], [300, 'From the rising sun']),
+      at(24, [0, 'His love endures'], [300, 'His love endures too']),
+      at(36, [0, 'For the life reborn'], [300, 'By the grace of God']),
+    ]);
+    expect(text.split('\n')).toEqual([
+      'Verse II:', 'With a mighty hand', 'His love endures', 'For the life reborn', '',
+      'Verse III:', 'From the rising sun', 'His love endures too', 'By the grace of God',
+    ]);
+  });
+
+  it('keeps one column with a wide gap on a single line together', () => {
+    const text = layoutLines([
+      at(0, [0, 'We worship You'], [200, 'Hallelujah']),
+      at(12, [0, 'You are good, You are good all the time']),
+    ]);
+    expect(text.split('\n')[0]).toBe('We worship You Hallelujah');
+  });
+
+  it('puts chords at the start of the word they were printed over', () => {
+    // F lands on the "o" of Come, Bb on the "a" of has: both move to the start of the word.
+    const body = splitSongSheet('GREAT THINGS\n F\nCome let us worship\n    Bb\nHe has done great things')[0]!.body;
+    expect(body).toContain('[F]Come');
+    expect(body).toContain('He [Bb]has');
+  });
+
+  it('leaves chords exactly where they are typed in the editor', () => {
+    expect(sheetToChordPro(' G\nAmazing grace')).toContain('A[G]mazing');
+  });
+});
+
+describe('spotting the chorus', () => {
+  const song = [
+    '[Verse 1]', 'G', 'You moved the mountains told the wind', 'C', 'You cast out demons bid the soul be filled',
+    '', 'Now we proclaim in Jesus name', 'Walls fall down in Jesus name',
+    '', '[Verse 2]', 'You crushed the darkness made a fool of death', 'Oh King Jesus you make royals of slaves',
+    '', 'Now we proclaim in Jesus name', 'Walls fall down in Jesus name',
+  ].join('\n');
+
+  it('finds lines that come back later', () => {
+    const r = findRepeatedPart(song)!;
+    expect(r.lineCount).toBe(2);
+    expect(r.firstLine).toBe('Now we proclaim in Jesus name');
+    expect(r.occurrences.map((o) => o.start)).toEqual([6, 13]);
+  });
+  it('stays quiet once it is labelled, and ignores back-to-back repeats', () => {
+    expect(findRepeatedPart(song.replace('\nNow we proclaim', '\n[Chorus]\nNow we proclaim'))).toBeNull();
+    expect(findRepeatedPart('Holy holy holy\nLord God almighty\nHoly holy holy\nLord God almighty')).toBeNull();
+  });
+});
+
+describe('praise or worship', () => {
+  it('guesses from the words', () => {
+    expect(guessSongType({ title: 'Shout', body: '[G]Shout for joy, dance and clap your hands, victory is ours' }).type).toBe('praise');
+    expect(guessSongType({ title: 'Worthy', body: '[G]Holy, worthy, we bow before Your throne in Your presence' }).type).toBe('worship');
+  });
+  it('learns from the library', () => {
+    const lib = [
+      { title: 'A', body: 'banana banana mango', type: 'praise' as const },
+      { title: 'B', body: 'banana kiwi', type: 'praise' as const },
+      { title: 'C', body: 'cabbage lettuce', type: 'worship' as const },
+    ];
+    expect(guessSongType({ title: 'X', body: 'banana mango' }, trainTypeModel(lib)).type).toBe('praise');
+  });
+  it('reads folder names', () => {
+    expect(typeFromPath('Fast Song/GREAT THINGS.docx')).toBe('praise');
+    expect(typeFromPath('Drive/Slow Songs/Above All.pdf')).toBe('worship');
+    expect(typeFromPath('Conference Song Sheet/May 2026.pdf')).toBeNull();
   });
 });
 
