@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Read .env.local from the repo root (one settings file for the whole project).
+  envDir: '../..',
   plugins: [
     react(),
     VitePWA({

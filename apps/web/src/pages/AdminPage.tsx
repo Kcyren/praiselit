@@ -96,10 +96,10 @@ function SetupGuide() {
       <p className="text-muted">The public app works offline with the built-in hymns. To manage the official library, connect your free Supabase project:</p>
       <ol className="card p-6 space-y-3 list-decimal pl-10 text-sm leading-relaxed">
         <li>Create a project at supabase.com (free plan).</li>
-        <li>In <b>SQL Editor</b>, run <code>supabase/migrations/0001_init.sql</code>, then <code>0002_rights_and_packs.sql</code>, then <code>supabase/seed.sql</code>.</li>
+        <li>In <b>SQL Editor</b>, run <code>supabase/migrations/0001_init.sql</code>, <code>0002_rights_and_packs.sql</code>, <code>0003_grants.sql</code>, then <code>supabase/seed.sql</code>.</li>
         <li>In <b>Authentication → Users</b>, add your admin user (email + password). Copy its <b>User UID</b>.</li>
         <li>In SQL Editor run: <code className="text-accent">insert into public.admins (user_id) values ('YOUR-USER-UID');</code></li>
-        <li>Copy <b>Project URL</b> and <b>anon public key</b> (Settings → API) into <code>apps/web/.env.local</code>:
+        <li>Copy <b>Project URL</b> and <b>anon public key</b> (Settings → API) into <code>.env.local</code> (project root):
           <pre className="mt-2 rounded-lg bg-raised p-3 text-xs overflow-x-auto">VITE_SUPABASE_URL=https://xxxx.supabase.co{'\n'}VITE_SUPABASE_ANON_KEY=eyJ...{'\n'}VITE_CONTACT_EMAIL=you@example.com</pre>
         </li>
         <li>Restart the dev server and open <code>/admin</code> again.</li>

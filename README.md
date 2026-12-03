@@ -27,10 +27,10 @@ shared official library, song requests, the admin site and online live sync.
 ## Connect Supabase (free plan)
 
 1. Create a project at supabase.com.
-2. In SQL Editor, run `supabase/migrations/0001_init.sql`, then `0002_rights_and_packs.sql`, then `supabase/seed.sql`.
+2. In SQL Editor, run `supabase/migrations/0001_init.sql`, `0002_rights_and_packs.sql`, `0003_grants.sql`, then `supabase/seed.sql`.
 3. Authentication → Users → add your admin user, then run
    `insert into public.admins (user_id) values ('<user uid>');`
-4. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the URL and anon key.
+4. Fill in `.env.local` in the project root (template: `apps/web/.env.example`).
 5. Open `/admin`.
 
 Free projects pause after about a week of inactivity. `.github/workflows/supabase-keepalive.yml` pings the API twice a week
