@@ -36,7 +36,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Psalter: Songs of Worship',
@@ -74,4 +74,18 @@ export default defineConfig({
     copyToRepoRoot(),
   ],
   server: { host: true, port: 5173 },
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change rarely: keep them in their own cached files so app updates download less.
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) return 'vendor-react';
+          if (/[\\/](dexie|zustand|minisearch|lz-string)[\\/]/.test(id)) return 'vendor-data';
+          if (/[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
+          return undefined;
+        },
+      },
+    },
+  },
 });

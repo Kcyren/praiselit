@@ -92,11 +92,23 @@ export async function syncOfficialSongs(
   if (!supabaseConfigured) return null;
   const syncedAt = new Date().toISOString();
   const filter = since ? `&updated_at=gt.${encodeURIComponent(since)}` : '';
-  const rows = await rest<SongRow[]>(`songs?select=*,artists(name)&status=eq.published${filter}&order=updated_at`);
+  // The server returns at most 1,000 rows per request, so read in pages until a short page comes back.
+  const rows = await allPages<SongRow>(`songs?select=*,artists(name)&status=eq.published${filter}&order=updated_at.asc,id.asc`);
   const tomb = since
-    ? await rest<{ id: string }[]>(`song_tombstones?select=id&deleted_at=gt.${encodeURIComponent(since)}`)
+    ? await allPages<{ id: string }>(`song_tombstones?select=id&deleted_at=gt.${encodeURIComponent(since)}&order=id.asc`)
     : [];
   return { upserts: rows.map(rowToSong), deletes: tomb.map((t) => t.id), syncedAt };
+}
+
+const PAGE = 500;
+
+async function allPages<T>(path: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await rest<T[]>(`${path}&limit=${PAGE}&offset=${offset}`);
+    out.push(...page);
+    if (page.length < PAGE) return out;
+  }
 }
 
 export interface SongRequestInput {

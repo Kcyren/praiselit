@@ -3,6 +3,7 @@ import { ChevronRight, Info, ScrollText, Trash2, Send, Sparkles, LifeBuoy } from
 import { useSettings, type Theme, type LyricFont } from '../lib/settings';
 import { useUserData } from '../lib/userdata';
 import { PageHeader, Segmented, Toggle } from '../components/ui';
+import { BackupCard } from '../components/BackupCard';
 
 const THEMES: { value: Theme; label: string; swatch: string }[] = [
   { value: 'system', label: 'Auto', swatch: 'linear-gradient(135deg,#0E1726 50%,#FAF6EE 50%)' },
@@ -105,6 +106,7 @@ export function SettingsPage() {
         </Group>
 
         <Group title="Data">
+          <BackupCard />
           <button className="w-full flex items-center gap-3 p-4 hover:bg-raised text-left" onClick={() => confirm('Clear recently opened songs?') && clearHistory()}>
             <Trash2 size={18} className="text-muted" /> Clear history
           </button>

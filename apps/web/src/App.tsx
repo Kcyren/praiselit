@@ -4,22 +4,12 @@ import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { SongPage } from './pages/SongPage';
-import { EditSongPage } from './pages/EditSongPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { AboutPage } from './pages/AboutPage';
-import { CreditsPage } from './pages/CreditsPage';
-import { RequestPage } from './pages/RequestPage';
 import { SetsPage } from './pages/SetsPage';
-import { SetPage } from './pages/SetPage';
-import { GuidePage } from './pages/GuidePage';
-import { ImportPage } from './pages/ImportPage';
-import { TermsPage } from './pages/TermsPage';
-import { HelpPage } from './pages/HelpPage';
-import { InstallPage } from './pages/InstallPage';
 
 // Heavier, less-frequent screens load on demand (still precached for offline by the service worker).
 const lazy = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => async () => ({ Component: (await load())[name] });
 import { useLibrary } from './lib/library';
+import { UpdateToast } from './components/UpdateToast';
 import { useUserData } from './lib/userdata';
 import { resolvedTheme, useSettings } from './lib/settings';
 
@@ -37,24 +27,24 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/library', element: <LibraryPage /> },
       { path: '/song/:id', element: <SongPage /> },
-      { path: '/song/:id/edit', element: <EditSongPage /> },
+      { path: '/song/:id/edit', lazy: lazy(() => import('./pages/EditSongPage'), 'EditSongPage') },
       { path: '/lineups', element: <SetsPage /> },
       // Old addresses keep working.
       { path: '/sets', element: <Redirect to="/lineups" /> },
       { path: '/sets/:id', element: <Redirect to="/lineups" /> },
       { path: '/tools', element: <Redirect to="/studio" /> },
-      { path: '/lineups/:id', element: <SetPage /> },
-      { path: '/guide/:id', element: <GuidePage /> },
-      { path: '/import', element: <ImportPage /> },
-      { path: '/terms', element: <TermsPage /> },
+      { path: '/lineups/:id', lazy: lazy(() => import('./pages/SetPage'), 'SetPage') },
+      { path: '/guide/:id', lazy: lazy(() => import('./pages/GuidePage'), 'GuidePage') },
+      { path: '/import', lazy: lazy(() => import('./pages/ImportPage'), 'ImportPage') },
+      { path: '/terms', lazy: lazy(() => import('./pages/TermsPage'), 'TermsPage') },
       { path: '/live', lazy: lazy(() => import('./pages/LivePage'), 'LivePage') },
       { path: '/studio', lazy: lazy(() => import('./pages/ToolsPage'), 'ToolsPage') },
-      { path: '/settings', element: <SettingsPage /> },
-      { path: '/help', element: <HelpPage /> },
-      { path: '/install', element: <InstallPage /> },
-      { path: '/about', element: <AboutPage /> },
-      { path: '/credits', element: <CreditsPage /> },
-      { path: '/request', element: <RequestPage /> },
+      { path: '/settings', lazy: lazy(() => import('./pages/SettingsPage'), 'SettingsPage') },
+      { path: '/help', lazy: lazy(() => import('./pages/HelpPage'), 'HelpPage') },
+      { path: '/install', lazy: lazy(() => import('./pages/InstallPage'), 'InstallPage') },
+      { path: '/about', lazy: lazy(() => import('./pages/AboutPage'), 'AboutPage') },
+      { path: '/credits', lazy: lazy(() => import('./pages/CreditsPage'), 'CreditsPage') },
+      { path: '/request', lazy: lazy(() => import('./pages/RequestPage'), 'RequestPage') },
     ],
   },
   { path: '/present/:id', lazy: lazy(() => import('./pages/PresentPage'), 'PresentPage') },
@@ -103,5 +93,10 @@ export function App() {
   }, [ready]);
 
   if (!ready) return null;
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      <UpdateToast />
+    </>
+  );
 }
