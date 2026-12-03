@@ -237,3 +237,32 @@ export function cssBackground(bg: SlideBackground): string {
   if (bg.kind === 'design') return `center / cover no-repeat url(${renderDesign(bg.id, 1280)})`;
   return `center / cover no-repeat url(${bg.dataUrl})`;
 }
+
+// ---------------- My Themes (saved on this device only) ----------------
+
+export interface MyTheme {
+  id: string;
+  name: string;
+  style: SlideStyle;
+  createdAt: string;
+}
+
+export async function loadMyThemes(): Promise<MyTheme[]> {
+  return ((await db.meta.get('myThemes'))?.value as MyTheme[] | undefined) ?? [];
+}
+
+export async function saveMyThemes(themes: MyTheme[]): Promise<void> {
+  await db.meta.put({ key: 'myThemes', value: themes });
+}
+
+/** A theme file friends can import (.psaltertheme): JSON with the style, image included. */
+export function themeFile(t: MyTheme): File {
+  const data = JSON.stringify({ psalterTheme: 1, name: t.name, style: t.style });
+  return new File([data], `${t.name.replace(/[\/:*?"<>|]+/g, '-') || 'theme'}.psaltertheme`, { type: 'application/json' });
+}
+
+export async function readThemeFile(file: File): Promise<MyTheme> {
+  const json = JSON.parse(await file.text()) as { psalterTheme?: number; name?: string; style?: Partial<SlideStyle> };
+  if (json.psalterTheme !== 1 || !json.style) throw new Error('This is not a Psalter theme file.');
+  return { id: uid(), name: json.name || 'Imported theme', style: { ...DEFAULT_STYLE, ...json.style }, createdAt: new Date().toISOString() };
+}

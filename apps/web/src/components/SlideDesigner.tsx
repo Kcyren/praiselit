@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X, Upload, Download, ChevronLeft, ChevronRight, Loader2, Palette, Type, Scissors, Merge, Plus, Copy, Trash2,
-  ArrowUp, ArrowDown, AlertTriangle, Wand2, RotateCcw, Minus, Presentation,
+  ArrowUp, ArrowDown, AlertTriangle, Wand2, RotateCcw, Minus, Presentation, Share2,
 } from 'lucide-react';
 import { balancedChunks, breakLongLine } from '@psalter/core';
 import type { Folder } from '../lib/db';
@@ -10,6 +10,7 @@ import { creditLine } from '../lib/credits';
 import {
   BG_PRESETS, DEFAULT_STYLE, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
   resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
+  loadMyThemes, saveMyThemes, themeFile, readThemeFile, type MyTheme,
 } from '../lib/sets';
 import { SlideView } from './SlideView';
 import { DESIGNS, renderDesign } from '../lib/designs';
@@ -394,6 +395,88 @@ const THEMES: { name: string; style: Partial<SlideStyle> }[] = [
   { name: 'Livestream', style: { background: { kind: 'design', id: 'charcoal' }, font: 'Inter', color: '#FFFFFF', bold: true, shadow: true, uppercase: false, align: 'center', valign: 'bottom', maxLines: 2 } },
 ];
 
+/** The user's own saved themes: stored on this device only, shareable as a .psaltertheme file. */
+function MyThemes({ style, setStyle }: { style: SlideStyle; setStyle: React.Dispatch<React.SetStateAction<SlideStyle>> }) {
+  const [themes, setThemes] = useState<MyTheme[]>([]);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const importRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    void loadMyThemes().then(setThemes);
+  }, []);
+  const persist = (next: MyTheme[]) => {
+    setThemes(next);
+    void saveMyThemes(next);
+  };
+  const share = async (t: MyTheme) => {
+    const f = themeFile(t);
+    if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: t.name }).catch(() => {});
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f);
+      a.download = f.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  };
+
+  return (
+    <section>
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="section-title">My themes</h3>
+        <button className="text-xs font-semibold text-accent hover:underline flex items-center gap-1" onClick={() => importRef.current?.click()}>
+          <Upload size={13} /> Import
+        </button>
+      </div>
+      <p className="text-xs text-muted mb-2">Saved on this device only. Works offline.</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+        {themes.map((t) => (
+          <div key={t.id} className="group relative rounded-xl p-1.5 border-2 border-transparent hover:border-line">
+            <button className="w-full text-left" onClick={() => setStyle({ ...t.style })} title={`Use “${t.name}”`}>
+              <SlideView slide={{ kind: 'lyrics', lines: ['How great is our God', 'Sing with me'], itemIndex: 0 }} style={t.style} className="rounded-lg shadow-soft" />
+              <div className="text-xs font-semibold mt-1.5 px-0.5 truncate">{t.name}</div>
+            </button>
+            <div className="absolute top-2.5 right-2.5 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+              <button className="h-7 w-7 rounded-md bg-black/60 text-white grid place-items-center" aria-label={`Share ${t.name}`} onClick={() => void share(t)}><Share2 size={13} /></button>
+              <button className="h-7 w-7 rounded-md bg-black/60 text-white grid place-items-center" aria-label={`Delete ${t.name}`}
+                onClick={() => confirm(`Delete the theme “${t.name}”?`) && persist(themes.filter((x) => x.id !== t.id))}><Trash2 size={13} /></button>
+            </div>
+          </div>
+        ))}
+        <button onClick={() => setNaming('')} className="aspect-video rounded-xl border-2 border-dashed border-line hover:border-accent/60 text-muted hover:text-ink flex flex-col items-center justify-center gap-1 text-xs font-semibold">
+          <Plus size={18} /> Save current as theme
+        </button>
+      </div>
+      {naming !== null && (
+        <form className="flex gap-2 mt-2" onSubmit={(e) => {
+          e.preventDefault();
+          const name = naming.trim() || `My theme ${themes.length + 1}`;
+          persist([...themes, { id: crypto.randomUUID?.() ?? String(Date.now()), name, style: { ...style }, createdAt: new Date().toISOString() }]);
+          setNaming(null);
+        }}>
+          <input autoFocus className="input h-10 text-sm" placeholder="Theme name, e.g. Easter Sunday" value={naming} onChange={(e) => setNaming(e.target.value)} />
+          <button className="btn-primary h-10 text-sm">Save</button>
+          <button type="button" className="btn-ghost h-10 text-sm" onClick={() => setNaming(null)}>Cancel</button>
+        </form>
+      )}
+      {err && <p className="text-danger text-xs mt-1">{err}</p>}
+      <input ref={importRef} type="file" accept=".psaltertheme,application/json" hidden onChange={async (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (!f) return;
+        try {
+          const t = await readThemeFile(f);
+          persist([...themes, t]);
+          setStyle({ ...t.style });
+          setErr('');
+        } catch (x) {
+          setErr((x as Error).message);
+        }
+      }} />
+    </section>
+  );
+}
+
 function DesignPanel({ style, up, setStyle, fileRef }: {
   style: SlideStyle;
   up: <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => void;
@@ -403,6 +486,8 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
   const designCls = (on: boolean) => `relative aspect-video rounded-lg overflow-hidden ring-2 transition hover:scale-[1.03] ${on ? 'ring-accent shadow-lift' : 'ring-line/40'}`;
   return (
     <>
+      <MyThemes style={style} setStyle={setStyle} />
+
       <section>
         <h3 className="section-title mb-1">Themes</h3>
         <p className="text-xs text-muted mb-2">One tap sets the background, font and colours together.</p>

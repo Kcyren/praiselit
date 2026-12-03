@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy } from 'lucide-react';
+import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { useInstall } from '../lib/install';
 import { Tip } from '../components/Tip';
 import { parseChordPro } from '@psalter/core';
 import { songOfTheDay, useLibrary } from '../lib/library';
@@ -16,6 +17,7 @@ function greeting(): string {
 export function HomePage() {
   const { songs, byId } = useLibrary();
   const { history, favorites } = useUserData();
+  const installed = useInstall((s) => s.installed);
   const sotd = songOfTheDay(songs.filter((s) => s.source === 'official'));
   const firstLines = sotd
     ? parseChordPro(sotd.body).sections[0]?.lines.filter((l) => l.kind === 'lyric').slice(0, 2).map((l) => (l as { text: string }).text)
@@ -42,6 +44,17 @@ export function HomePage() {
       <Link to="/library" className="input flex items-center gap-3 text-muted hover:border-accent/50" aria-label="Search songs">
         <Search size={20} /> Search songs, artists or lyrics…
       </Link>
+
+      {!installed && (
+        <Link to="/install" className="card p-4 flex items-center gap-4 border-accent/40">
+          <div className="h-11 w-11 icon-tile shrink-0"><Download size={20} /></div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold">Install Psalter on this device</div>
+            <div className="text-sm text-muted">Free, works offline, opens like a normal app</div>
+          </div>
+          <span className="btn-primary h-9 px-3 text-sm">Install</span>
+        </Link>
+      )}
 
       <Tip id="home-start" title="New here? Start in 3 steps">
         1) Search a song in <b>Library</b>. 2) Build Sunday's songs in <b>Lineups</b>. 3) Tap <b>Present</b> or <b>Go Live</b>.

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { WelcomeTour } from './WelcomeTour';
-import { LifeBuoy } from 'lucide-react';
+import { LifeBuoy, Download } from 'lucide-react';
+import { useInstall } from '../lib/install';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -32,6 +33,7 @@ export function useOnline(): boolean {
 export function Layout() {
   const { pathname } = useLocation();
   const online = useOnline();
+  const installed = useInstall((s) => s.installed);
   // Full-screen reading views hide the mobile tab bar to give lyrics the room.
   const immersive = /^\/(song|present|guide)\//.test(pathname);
 
@@ -68,6 +70,11 @@ export function Layout() {
           <NavLink to="/help" className={({ isActive }) => `flex items-center gap-3 h-10 px-3 rounded-xl hover:bg-raised ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
             <LifeBuoy size={18} /> Help & Guide
           </NavLink>
+          {!installed && (
+            <NavLink to="/install" className="flex items-center gap-3 h-10 px-3 rounded-xl text-accent font-medium hover:bg-raised">
+              <Download size={18} /> Install app
+            </NavLink>
+          )}
           <ThemeToggle withLabel />
           <NavLink to="/settings" className="flex items-center gap-3 h-10 px-3 rounded-xl text-muted hover:text-ink hover:bg-raised">
             <Settings size={18} /> Settings

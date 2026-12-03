@@ -15,6 +15,7 @@ import { GuidePage } from './pages/GuidePage';
 import { ImportPage } from './pages/ImportPage';
 import { TermsPage } from './pages/TermsPage';
 import { HelpPage } from './pages/HelpPage';
+import { InstallPage } from './pages/InstallPage';
 
 // Heavier, less-frequent screens load on demand (still precached for offline by the service worker).
 const lazy = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => async () => ({ Component: (await load())[name] });
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
       { path: '/studio', lazy: lazy(() => import('./pages/ToolsPage'), 'ToolsPage') },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/help', element: <HelpPage /> },
+      { path: '/install', element: <InstallPage /> },
       { path: '/about', element: <AboutPage /> },
       { path: '/credits', element: <CreditsPage /> },
       { path: '/request', element: <RequestPage /> },
