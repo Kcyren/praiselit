@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Wand2, Copy, Save, Eye, Pencil, Info, MousePointerClick, Code2 } from 'lucide-react';
+import { Wand2, Copy, Save, Eye, Pencil, Info, MousePointerClick, Code2, Check, X } from 'lucide-react';
 import { TapChordEditor } from '../components/TapChordEditor';
+import { AboveEditor } from '../components/AboveEditor';
 import {
-  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, fillChordsFromFirst, importChordsOverLyrics, parseChordPro, serializeChordPro, toChordsAboveText,
+  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, fillChordsFromFirst, formatPastedSong, parseChordPro, serializeChordPro, sheetToChordPro, toChordsAboveText,
   type SongRecord,
 } from '@psalter/core';
 import { useLibrary } from '../lib/library';
@@ -59,6 +60,7 @@ export function EditSongPage() {
     setTab(t);
   };
   const [paste, setPaste] = useState<string | null>(null);
+  const [notice, setNotice] = useState<React.ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
   const [rightsPrompt, setRightsPrompt] = useState(false);
 
@@ -204,24 +206,25 @@ export function EditSongPage() {
           </div>
           {tab === 'above' ? (
             <>
-              <textarea
-                className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y whitespace-pre overflow-x-auto"
+              {notice && (
+                <div className="card p-3 flex items-start gap-2 text-sm border-l-4 border-ok">
+                  <Check size={16} className="text-ok shrink-0 mt-0.5" />
+                  <p className="flex-1">{notice}</p>
+                  <button className="icon-btn h-7 w-7" aria-label="Close" onClick={() => setNotice(null)}><X size={15} /></button>
+                </div>
+              )}
+              <AboveEditor
                 value={above}
-                onChange={(e) => {
-                  setAbove(e.target.value);
-                  up('body', importChordsOverLyrics(e.target.value).chordpro);
+                onChange={(text) => {
+                  setAbove(text);
+                  up('body', sheetToChordPro(text));
                 }}
-                spellCheck={false}
-                wrap="off"
-                aria-label="Lyrics with chords above"
+                title={form.title}
+                onUseTitle={(t) => up('title', t)}
+                songKey={form.key}
+                onUseKey={(k) => up('key', k)}
               />
-              <div className="text-sm text-muted space-y-1">
-                <p>
-                  Type chords on the line <b className="text-ink">above</b> the words, lined up with the syllable, like a normal chord sheet.
-                  Start sections with <code className="text-ink">[Verse 1]</code>, <code className="text-ink">[Chorus]</code>, <code className="text-ink">[Bridge]</code>.
-                </p>
-                <p>{sectionCount} section{sectionCount === 1 ? '' : 's'} detected: {parsed.sections.map((s) => s.label).join(' · ')}</p>
-              </div>
+              <p className="text-sm text-muted">{sectionCount} section{sectionCount === 1 ? '' : 's'}: {parsed.sections.map((s) => s.label).join(' · ')}</p>
             </>
           ) : tab === 'tap' ? (
             <TapChordEditor song={parsed} songKey={form.key} onChange={(s) => setBody(serializeChordPro(s, { includeMeta: false }))} />
@@ -305,9 +308,26 @@ export function EditSongPage() {
               className="btn-primary w-full"
               disabled={!paste.trim()}
               onClick={() => {
-                setBody(importChordsOverLyrics(paste).chordpro);
+                const r = formatPastedSong(paste);
+                setBody(r.body);
+                const filled: string[] = [];
+                if (r.title && !form.title.trim()) {
+                  up('title', r.title);
+                  filled.push(`title “${r.title}”`);
+                }
+                if (r.key && r.key !== form.key) {
+                  up('key', r.key);
+                  filled.push(`key ${r.key}`);
+                }
+                const n = parseChordPro(r.body).sections.length;
+                setNotice(
+                  <>
+                    Formatted into {n} part{n === 1 ? '' : 's'}{filled.length ? ` and filled in the ${filled.join(' and ')}` : ''}. You can keep editing below: tap a part name to relabel lines.
+                    {r.otherSongs > 0 && <> The paste had {r.otherSongs} more song{r.otherSongs === 1 ? '' : 's'}: use <Link to="/library/import" className="underline text-accent">Add songs from files</Link> to add them all at once.</>}
+                  </>,
+                );
                 setPaste(null);
-                setTab('preview');
+                setTab('above');
               }}
             >
               <Wand2 size={18} /> Convert

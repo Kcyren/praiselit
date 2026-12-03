@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Check, Download, Loader2, Plus, QrCode, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Download, FileUp, Loader2, Plus, QrCode, Trash2 } from 'lucide-react';
 import { useLibrary } from '../lib/library';
 
 /** "Get the free hymns" offer. Psalter starts empty; this pack is optional. */
@@ -73,7 +73,8 @@ export function EmptyLibraryStart() {
           Psalter is yours to fill. Add the songs your church sings: they stay on this device, work offline, and you can share them with your team.
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
-          <Link to="/song/new/edit" className="btn-primary"><Plus size={16} /> Add a song</Link>
+          <Link to="/library/import" className="btn-primary"><FileUp size={16} /> Add from PDF, Word or photo</Link>
+          <Link to="/song/new/edit" className="btn-soft"><Plus size={16} /> Type a song</Link>
           <Link to="/import" className="btn-soft"><QrCode size={16} /> Get songs from a friend</Link>
         </div>
       </div>

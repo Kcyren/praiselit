@@ -1,10 +1,37 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
+const nodeModules = `${here}../../node_modules`;
+
+/**
+ * The photo text reader (Tesseract) is served from our own site at /ocr/, not a CDN, so after the
+ * first photo import it's cached and works offline. Not precached: only people who import photos download it.
+ */
+const OCR_FILES: Record<string, string> = {
+  'worker.min.js': `${nodeModules}/tesseract.js/dist/worker.min.js`,
+  'tesseract-core-lstm.wasm.js': `${nodeModules}/tesseract.js-core/tesseract-core-lstm.wasm.js`,
+  'tesseract-core-simd-lstm.wasm.js': `${nodeModules}/tesseract.js-core/tesseract-core-simd-lstm.wasm.js`,
+};
+function ocrAssets(): Plugin {
+  return {
+    name: 'psalter-ocr-assets',
+    configureServer(server) {
+      server.middlewares.use('/ocr', (req, res, next) => {
+        const src = OCR_FILES[(req.url ?? '').replace(/^\//, '').split('?')[0]!];
+        if (!src) return next();
+        res.setHeader('Content-Type', 'text/javascript');
+        res.end(readFileSync(src));
+      });
+    },
+    generateBundle() {
+      for (const [name, src] of Object.entries(OCR_FILES)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: readFileSync(src) });
+    },
+  };
+}
 
 /**
  * On Vercel, also copy the finished site to <repo>/dist, so the deploy works whether the
@@ -35,6 +62,7 @@ export default defineConfig({
   envDir: '../..',
   plugins: [
     react(),
+    ocrAssets(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -72,15 +100,23 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Store screenshots are only for the install dialog: don't download them for offline use.
-        globIgnores: ['screenshots/**'],
+        // .mjs = the PDF reader's worker (song-sheet import works offline).
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        // Store screenshots are only for the install dialog; the photo reader is cached on first use (below).
+        globIgnores: ['screenshots/**', 'ocr/**'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts', expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            // Photo text reader + its English language data: kept after the first photo import.
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/') || /^\/npm\/@tesseract\.js-data\//.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
           },
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/.*/i,

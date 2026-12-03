@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, FileUp, AlertCircle } from 'lucide-react';
+import { fingerprint, matchAgainstLibrary } from '@psalter/core';
 import { decodeSet, type SharedSet } from '../lib/share';
 import { useLibrary } from '../lib/library';
 import { useSets } from '../lib/sets';
@@ -28,22 +29,35 @@ export function ImportPage() {
   const doImport = async () => {
     if (!data) return;
     // Personal songs from the sender: keep their ids so the set references resolve; don't overwrite newer local edits.
+    // A song this device already has (same words and chords, added separately) isn't added twice:
+    // the lineup just points at the copy that's already here.
+    const pool = useLibrary.getState().songs.map((song) => ({ song, fp: fingerprint(song.body) }));
+    const remap = new Map<string, string>();
     for (const s of data.songs) {
       const existing = await db.songs.get(s.id);
+      if (!existing) {
+        const m = matchAgainstLibrary(s.body, s.title, pool);
+        if (m.status === 'duplicate' && m.match) {
+          remap.set(s.id, m.match.id);
+          continue;
+        }
+        pool.push({ song: s, fp: fingerprint(s.body) });
+      }
       if (!existing || existing.updatedAt < s.updatedAt) await db.songs.put({ ...s, source: s.source === 'official' ? 'official' : 'mine' });
     }
+    const items = data.items.map((i) => (i.songId && remap.has(i.songId) ? { ...i, songId: remap.get(i.songId) } : i));
     await useLibrary.getState().load();
     if (data.library) {
       history.replaceState(null, '', '/import');
       nav('/library?f=mine', { replace: true });
       return;
     }
-    if (data.single && data.items[0]?.songId) {
+    if (data.single && items[0]?.songId) {
       history.replaceState(null, '', '/import');
-      nav(`/song/${data.items[0].songId}`, { replace: true });
+      nav(`/song/${items[0].songId}`, { replace: true });
       return;
     }
-    const folder = await create(data.name, { scheduledAt: data.scheduledAt, items: data.items.map((i) => ({ ...i, uid: uid() })) });
+    const folder = await create(data.name, { scheduledAt: data.scheduledAt, items: items.map((i) => ({ ...i, uid: uid() })) });
     history.replaceState(null, '', '/import');
     nav(`/lineups/${folder.id}`, { replace: true });
   };

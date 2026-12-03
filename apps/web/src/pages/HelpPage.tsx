@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, Smartphone, Music, ListMusic, Presentation, Radio, AudioWaveform, Share2, PenLine, WifiOff, Keyboard,
-  ChevronDown, Sparkles, Lightbulb, BookOpen, FileText, Megaphone,
+  ChevronDown, Sparkles, Lightbulb, BookOpen, FileText, Megaphone, FileUp, Pencil,
 } from 'lucide-react';
 import { PageHeader } from '../components/ui';
 import { useSettings } from '../lib/settings';
@@ -45,6 +45,37 @@ const TOPICS: Topic[] = [
       <><b>Tap any chord</b> to see how to play it on guitar or piano.</>,
       <>Press <b>▶</b> to auto-scroll at the song's tempo. Use <b>A− A+</b> for text size.</>,
       <>The pills at the bottom (<b>V1 C V2 B</b>) jump straight to a section.</>,
+    ],
+  },
+  {
+    id: 'import-files',
+    icon: <FileUp size={20} />,
+    title: 'Add songs from a PDF, Word file or photo',
+    summary: 'Turn your song sheets into songs, with chords, in one go.',
+    keywords: 'import pdf word docx photo picture camera scan song sheet google docs paste bulk many duplicate chords version',
+    link: { to: '/library/import', label: 'Add songs from files' },
+    steps: [
+      <>In <b>Library</b>, tap the <b>file</b> button (next to Add song). Choose one or many <b>PDF, Word (.docx), photo or text</b> files.</>,
+      <>Psalter finds each song (titles in <b>CAPITALS</b>), lines up the chords and labels like <b>Chorus:</b> or <b>Verse 2:</b>, and skips dates like “MONDAY”.</>,
+      <><b>Same words + same chords</b> as a song you have: skipped. <b>Same words, different chords or key</b>: added as another chord version.</>,
+      <>Check the list: fix a title, open <b>Preview</b>, or <b>Fix words or chords</b>. If one song was cut in two, tap <b>Join with song above</b>.</>,
+      <>From Google Docs, use <b>File › Download › PDF</b>. PDFs line up chords most exactly; photos are a best guess.</>,
+      <>Everything is read <b>on your device</b>. PDF, Word and text work offline; photos need internet the first time only.</>,
+    ],
+  },
+  {
+    id: 'edit-song',
+    icon: <Pencil size={20} />,
+    title: 'Type or paste one song',
+    summary: 'Chords above the words, tap to label parts.',
+    keywords: 'add song edit paste auto format verse chorus bridge label section title key',
+    link: { to: '/song/new/edit', label: 'Add a song' },
+    steps: [
+      <>Tap <b>Add song</b>. Use <b>Paste & auto-format</b> for a copied sheet: it fills in the title and key and keeps you in the editor.</>,
+      <>Write chords on the line <b>above</b> the words.</>,
+      <>To label a part, put the cursor on its first line (or highlight its lines) and tap <b>V1, Chorus, Bridge, Outro…</b> in the <b>Mark part</b> bar.</>,
+      <>Or type <b>verse 2</b> or <b>chorus</b> on its own line and press <b>Enter</b>: it becomes a label. Start typing “ch” and Psalter suggests <b>Chorus</b>.</>,
+      <>Watch the yellow suggestions: “use this as the title”, “remove extra blank lines”, “set the key”.</>,
     ],
   },
   {
