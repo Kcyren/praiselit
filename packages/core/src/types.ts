@@ -90,6 +90,8 @@ export interface SongRecord {
   /** Set when this is a variant (same lyrics, different chords/arrangement). */
   variantOf?: string;
   variantName?: string;
+  /** Full attribution (words, translator, music, source) shown under the song. */
+  credits?: string;
   /** 'official' songs come from the admin library; 'mine' are local user songs. */
   source: 'official' | 'mine';
   /** For user forks: the official song id this was copied from. */

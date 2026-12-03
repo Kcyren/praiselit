@@ -47,6 +47,7 @@ export interface SongRow {
   sync_points: { step: number; t: number }[];
   variant_of: string | null;
   variant_name: string | null;
+  rights_note?: string | null;
   updated_at: string;
 }
 
@@ -77,6 +78,8 @@ export function rowToSong(r: SongRow): SongRecord {
     syncPoints: r.sync_points,
     variantOf: u(r.variant_of),
     variantName: u(r.variant_name),
+    // e.g. "Words: Martin Luther, 1529 | Music: … | Source: The Open Hymnal Project" (drop the internal copyright note)
+    credits: r.rights_note ? r.rights_note.replace(/\s*\|\s*copyright:[^|]*/i, '') : undefined,
     source: 'official',
     updatedAt: r.updated_at,
   };

@@ -39,6 +39,13 @@ export function CreditsPage() {
             when their rights holders have given permission.
           </p>
 
+          <h2 className="font-sans text-base font-semibold uppercase tracking-wider pt-2">Sources</h2>
+          <p>
+            Many hymn texts come from <strong>The Open Hymnal Project</strong> (openhymnal.org), a collection of public-domain
+            hymns carefully checked for copyright. Each song lists its author, translator, composer and source. Our thanks
+            to the volunteers who keep these treasures of the faith freely available.
+          </p>
+
           <h2 className="font-sans text-base font-semibold uppercase tracking-wider pt-2">Songs added by users</h2>
           <p>
             Churches and individuals may enter songs on their own devices. These remain private to that device unless the

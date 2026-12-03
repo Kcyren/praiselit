@@ -213,6 +213,11 @@ export function SongPage() {
 
         <footer className="mt-12 pt-6 border-t border-line/50 text-sm text-muted space-y-1">
           <p>{creditLine(song)}</p>
+          {song.credits && (
+            <ul className="text-xs space-y-0.5 pt-1">
+              {song.credits.split('|').map((c) => c.trim()).filter(Boolean).map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          )}
           {song.scripture?.length ? <p>Scripture: {song.scripture.join(' · ')}</p> : null}
           {song.themes?.length ? <p>Themes: {song.themes.join(', ')}</p> : null}
           <p className="pt-2">
