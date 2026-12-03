@@ -214,6 +214,18 @@ export function LiveFollowPage() {
       ? { parsed: resolved[pos.item + 1]!.parsed!, section: 0 }
       : null;
 
+  // Livestream overlay (OBS / vMix browser source): transparent page, lyrics in the lower third.
+  if (role === 'overlay')
+    return (
+      <OverlayView
+        pos={pos}
+        lines={sectionLines(cur?.parsed, pos.section)}
+        title={cur?.song?.title}
+        artist={cur?.song?.artist}
+        look={(params.get('look') as OverlayLook) ?? 'bar'}
+      />
+    );
+
   if (!set)
     return (
       <div className="min-h-screen grid place-items-center p-8 text-center">
@@ -480,6 +492,68 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
           <button className="btn-primary h-14 flex-[2]" onClick={() => step(1)}>Next part <ChevronRight size={22} /></button>
         </div>
       </div>
+    </div>
+  );
+}
+
+type OverlayLook = 'bar' | 'shadow' | 'green';
+
+/**
+ * For livestreams: a see-through page that OBS/vMix lays over the camera. Lyrics sit in the lower third;
+ * a "Now singing" credit shows for a few seconds when each song starts. look=green gives a chroma-key background.
+ */
+function OverlayView({ pos, lines, title, artist, look }: { pos: LivePos; lines: string[]; title?: string; artist?: string; look: OverlayLook }) {
+  const [credit, setCredit] = useState(false);
+  const lastItem = useRef(-1);
+  useEffect(() => {
+    // Transparent page background (OBS shows the camera behind it).
+    const prev = [document.documentElement.style.background, document.body.style.background, document.body.style.backgroundImage];
+    document.documentElement.style.background = look === 'green' ? '#00FF00' : 'transparent';
+    document.body.style.background = look === 'green' ? '#00FF00' : 'transparent';
+    document.body.style.backgroundImage = 'none';
+    return () => {
+      document.documentElement.style.background = prev[0]!;
+      document.body.style.background = prev[1]!;
+      document.body.style.backgroundImage = prev[2]!;
+    };
+  }, [look]);
+  useEffect(() => {
+    if (pos.item === lastItem.current) return;
+    lastItem.current = pos.item;
+    setCredit(true);
+    const t = setTimeout(() => setCredit(false), 6000);
+    return () => clearTimeout(t);
+  }, [pos.item]);
+
+  // Lower thirds read best with at most 2–3 lines; long sections use smaller text.
+  const size = lines.length <= 2 ? '4.2vw' : lines.length <= 4 ? '3.2vw' : '2.4vw';
+  const textShadow = '0 0.25vw 0.9vw rgba(0,0,0,.9), 0 0 0.2vw rgba(0,0,0,.9)';
+  return (
+    <div className="fixed inset-0 pointer-events-none select-none" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {credit && title && (
+        <div className="absolute top-[6%] left-[4%] px-[1.4vw] py-[0.8vw] rounded-[0.6vw] text-white" style={{ background: 'rgba(20,35,61,0.85)', borderLeft: '0.4vw solid #D7B56F', animation: 'appear .5s ease both' }}>
+          <div className="uppercase tracking-[0.2em] text-[#D7B56F] font-semibold" style={{ fontSize: '1vw' }}>Now singing</div>
+          <div className="font-bold" style={{ fontSize: '2vw' }}>{title}</div>
+          {artist && <div className="opacity-80" style={{ fontSize: '1.2vw' }}>{artist}</div>}
+        </div>
+      )}
+      {!pos.black && lines.length > 0 && (
+        <div className="absolute inset-x-0 bottom-[5%] flex justify-center px-[5%]">
+          <div
+            className="text-center text-white font-bold leading-tight"
+            style={{
+              fontSize: size,
+              textShadow: look === 'bar' ? 'none' : textShadow,
+              background: look === 'bar' ? 'rgba(0,0,0,0.62)' : 'transparent',
+              padding: look === 'bar' ? '1vw 2.5vw' : 0,
+              borderRadius: '0.8vw',
+            }}
+          >
+            {lines.map((l, i) => <div key={i}>{l}</div>)}
+          </div>
+        </div>
+      )}
+      <style>{'@keyframes appear{from{opacity:0;transform:translateY(-0.6vw)}to{opacity:1;transform:none}}'}</style>
     </div>
   );
 }

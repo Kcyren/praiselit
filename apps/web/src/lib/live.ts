@@ -10,7 +10,7 @@ import type { Folder } from './db';
 import { packSet, type SharedSet } from './share';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
 
-export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display' | 'controller';
+export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display' | 'controller' | 'overlay';
 
 /** How many devices of each kind are connected. */
 export type PeerCounts = Partial<Record<Role, number>> & { total: number };

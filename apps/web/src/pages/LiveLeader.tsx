@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Zap, Minus, Plus, QrCode, Monitor, EyeOff, Users, Guitar,
-  MonitorSpeaker, Tv, Wifi, WifiOff, Copy, Check, KeyRound, ShieldAlert, SkipBack, SkipForward,
+  MonitorSpeaker, Tv, Wifi, WifiOff, Copy, Check, KeyRound, ShieldAlert, SkipBack, SkipForward, Radio,
 } from 'lucide-react';
 import { transposeKey } from '@psalter/core';
 import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
@@ -322,6 +322,7 @@ function ConnectionCard({ online, peers }: { online: boolean; peers: PeerCounts 
     ['Stage monitors', <MonitorSpeaker key="s" size={15} />, peers.stage ?? 0],
     ['Screens / projectors', <Tv key="d" size={15} />, peers.display ?? 0],
     ['Helpers controlling', <KeyRound key="c" size={15} />, peers.controller ?? 0],
+    ['Livestream overlays', <Radio key="o" size={15} />, peers.overlay ?? 0],
   ];
   return (
     <section className="card p-4 space-y-3">
@@ -351,10 +352,12 @@ function ConnectionCard({ online, peers }: { online: boolean; peers: PeerCounts 
 }
 
 function InviteSheet({ code, ctlKey, onClose }: { code: string; ctlKey: string; onClose: () => void }) {
-  const [tab, setTab] = useState<'join' | 'control'>('join');
+  const [tab, setTab] = useState<'join' | 'control' | 'stream'>('join');
+  const [look, setLook] = useState<'bar' | 'shadow' | 'green'>('bar');
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
-  const url = tab === 'join' ? joinUrl(code) : controlUrl(code, ctlKey);
+  const url =
+    tab === 'join' ? joinUrl(code) : tab === 'control' ? controlUrl(code, ctlKey) : `${location.origin}/live/${code}?role=overlay&look=${look}`;
   useEffect(() => {
     setCopied(false);
     void QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#0E1726', light: '#FFFFFF' } }).then(setQr);
@@ -362,8 +365,8 @@ function InviteSheet({ code, ctlKey, onClose }: { code: string; ctlKey: string; 
   return (
     <Sheet title="Invite people" onClose={onClose}>
       <div className="px-3 pb-3 space-y-4">
-        <div className="grid grid-cols-2 gap-2">
-          {([['join', 'Join & follow', 'Musicians, congregation, screens'], ['control', 'Share control', 'A helper can move the slides']] as const).map(([v, label, sub]) => (
+        <div className="grid grid-cols-3 gap-2">
+          {([['join', 'Join & follow', 'Musicians, congregation, screens'], ['control', 'Share control', 'A helper can move the slides'], ['stream', 'Livestream', 'Lyrics on OBS / Facebook Live']] as const).map(([v, label, sub]) => (
             <button key={v} onClick={() => setTab(v)} className={`rounded-xl p-2.5 text-left border-2 ${tab === v ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
               <div className="text-sm font-semibold">{label}</div>
               <div className="text-xs text-muted">{sub}</div>
@@ -371,8 +374,26 @@ function InviteSheet({ code, ctlKey, onClose }: { code: string; ctlKey: string; 
           ))}
         </div>
         <div className="text-center">
-          {qr && <img src={qr} alt="QR code" className="w-52 h-52 mx-auto rounded-2xl bg-white p-2" />}
-          {tab === 'join' ? (
+          {qr && tab !== 'stream' && <img src={qr} alt="QR code" className="w-52 h-52 mx-auto rounded-2xl bg-white p-2" />}
+          {tab === 'stream' ? (
+            <div className="text-left space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                {([['bar', 'Soft bar'], ['shadow', 'Text only'], ['green', 'Green screen']] as const).map(([v, label]) => (
+                  <button key={v} onClick={() => setLook(v)} className={`rounded-xl px-2 py-2 text-sm border-2 ${look === v ? 'border-accent bg-accent/10 font-semibold' : 'border-line/60'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-xl bg-raised p-3 font-mono text-xs break-all">{url}</div>
+              <ol className="text-sm text-muted list-decimal pl-5 space-y-1">
+                <li>In <b>OBS Studio</b>: Sources → <b>+</b> → <b>Browser</b>.</li>
+                <li>Paste this link as the URL. Set width <b>1920</b> and height <b>1080</b>.</li>
+                <li>Put it above your camera. The background is see-through, so only the lyrics show.</li>
+                <li>Using a video switcher (e.g. ATEM)? Pick <b>Green screen</b> and key out the green.</li>
+              </ol>
+              <p className="text-xs text-muted">It follows your slides, and shows “Now singing” with the song credit when a new song starts.</p>
+            </div>
+          ) : tab === 'join' ? (
             <>
               <div className="font-mono text-5xl font-bold tracking-[0.3em] mt-3">{code}</div>
               <p className="text-sm text-muted mt-2">Scan the QR, or open Psalter → <b>Lead</b> → <b>Join</b> → enter the code. Each person then picks Musician, Congregation, Stage or Screen.</p>
@@ -385,7 +406,7 @@ function InviteSheet({ code, ctlKey, onClose }: { code: string; ctlKey: string; 
           )}
         </div>
         <button className="btn-soft w-full" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>
-          {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Link copied' : tab === 'join' ? 'Copy join link' : 'Copy control link'}
+          {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Link copied' : tab === 'join' ? 'Copy join link' : tab === 'control' ? 'Copy control link' : 'Copy overlay link'}
         </button>
       </div>
     </Sheet>
