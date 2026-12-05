@@ -1,6 +1,8 @@
 /**
  * Offline Bible: public-domain translations downloaded once (about 4–5 MB each) and kept on this
  * device. Source: github.com/thiagobodruk/bible (JSON: [{abbrev, name, chapters: [[verse…]]}]).
+ * The Tagalog ULB is converted from eBible.org (CC BY-SA 4.0) and served by the app itself
+ * (public/bibles/), because eBible.org does not allow browser downloads.
  */
 import { create } from 'zustand';
 import { BIBLE_BOOKS, cleanVerse, formatBibleRef, type BibleRef } from '@psalter/core';
@@ -14,14 +16,28 @@ export interface Translation {
   file: string;
   /** Download size in MB (approx.). */
   mb: number;
+  /** Full download address when not from the thiagobodruk repo. */
+  url?: string;
+  /** Required credit line (open-licence translations). */
+  credit?: string;
 }
 
 const RAW = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/';
 
-/** All public domain. */
+/** All public domain, except the Tagalog ULB (free to use with credit, CC BY-SA 4.0). */
 export const TRANSLATIONS: Translation[] = [
   { id: 'kjv', short: 'KJV', name: 'King James Version', lang: 'en', file: 'en_kjv', mb: 4.2 },
   { id: 'tl1905', short: 'ADB', name: 'Ang Biblia (1905), Tagalog', lang: 'tl', file: 'tl_abtag', mb: 5.0 },
+  {
+    id: 'tlulb',
+    short: 'TLULB',
+    name: 'Tagalog Unlocked Literal Bible (2018), modern Tagalog',
+    lang: 'tl',
+    file: 'tl_ulb',
+    mb: 5.0,
+    url: '/bibles/tl_ulb.json',
+    credit: 'Tagalog Unlocked Literal Bible © 2018 Door43 World Missions Community, CC BY-SA 4.0 (eBible.org)',
+  },
   { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en', file: 'en_web', mb: 4.2 },
   { id: 'webbe', short: 'WEBBE', name: 'World English Bible (British)', lang: 'en', file: 'en_webbe', mb: 4.2 },
   { id: 'asv', short: 'ASV', name: 'American Standard Version (1901)', lang: 'en', file: 'en_asv', mb: 4.2 },
@@ -129,7 +145,7 @@ export const useBible = create<BibleState>()((set, get) => ({
     if (!t || get().downloading) return false;
     set({ downloading: { id, progress: 0 }, error: null });
     try {
-      const res = await fetch(`${RAW}${t.file}.json`);
+      const res = await fetch(t.url ?? `${RAW}${t.file}.json`);
       if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
       const total = Number(res.headers.get('content-length')) || t.mb * 1024 * 1024;
       const reader = res.body.getReader();

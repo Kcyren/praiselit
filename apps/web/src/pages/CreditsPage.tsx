@@ -75,6 +75,13 @@ export function CreditsPage() {
 
           <h2 className="font-sans text-base font-semibold uppercase tracking-wider pt-2">Scripture</h2>
           <p>Scripture quotations are from the World English Bible (WEB), which is in the public domain.</p>
+          <p>
+            The offline Bible offers public-domain translations (KJV, Ang Biblia 1905, WEB, WEBBE, ASV, BBE, Darby, Douay-Rheims, YLT) from
+            github.com/thiagobodruk/bible, and the <b>Tagalog Unlocked Literal Bible</b>, © 2018 Door43 World Missions Community, used under the
+            Creative Commons Attribution-ShareAlike 4.0 licence (creativecommons.org/licenses/by-sa/4.0), text from eBible.org, converted to
+            Psalter's verse format without changing the wording.
+          </p>
+          <p>Copyrighted translations (for example Magandang Balita Biblia, NIV, ESV) are not included; they need permission from their publishers.</p>
 
           <div className="pt-4 border-t border-line/60">
             <p>With gratitude,</p>

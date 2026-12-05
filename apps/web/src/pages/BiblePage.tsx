@@ -4,7 +4,7 @@ import { BookOpen, Check, Copy, Download, Loader2, Plus, Trash2, ChevronLeft, Ch
 import { BIBLE_BOOKS, findBibleRefs, formatBibleRef, type BibleRef } from '@psalter/core';
 import { TRANSLATIONS, chapterCount, getPassage, passageLines, translationById, useBible, type Passage } from '../lib/bible';
 import { useSets, noteItem } from '../lib/sets';
-import { PageHeader } from '../components/ui';
+import { PageHeader, Segmented } from '../components/ui';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
 import { formatSchedule, lineupTitle, groupLineups } from './SetsPage';
@@ -82,17 +82,7 @@ export function BiblePage() {
                   {Array.from({ length: Math.max(chapters, ref.chapter) }, (_, i) => <option key={i} value={i + 1}>Ch. {i + 1}</option>)}
                 </select>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted">Show</span>
-                <select className="input h-9 w-auto" value={main} onChange={(e) => choose({ main: e.target.value, second: second === e.target.value ? null : second })} aria-label="Main translation">
-                  {installed.map((id) => <option key={id} value={id}>{translationById(id)?.short}</option>)}
-                </select>
-                <span className="text-muted">next to</span>
-                <select className="input h-9 w-auto" value={second ?? ''} onChange={(e) => choose({ second: e.target.value || null })} aria-label="Second translation">
-                  <option value="">nothing</option>
-                  {installed.filter((id) => id !== main).map((id) => <option key={id} value={id}>{translationById(id)?.short}</option>)}
-                </select>
-              </div>
+              <ReadIn />
             </div>
 
             <div className="flex items-center gap-2">
@@ -116,6 +106,7 @@ export function BiblePage() {
                       </p>
                     ))}
                   </div>
+                  {p.translation.credit && <p className="text-[11px] text-muted mt-3">{p.translation.credit}</p>}
                 </article>
               ))}
               {!passages.length && <p className="text-muted text-sm">Not found in this translation.</p>}
@@ -143,7 +134,12 @@ export function BiblePage() {
       {manage && (
         <Sheet title="Bible translations" onClose={() => setManage(false)}>
           <div className="px-2 pb-3 space-y-2">
-            <p className="text-sm text-muted px-1">All are public domain (free to project and print). Download needs internet once.</p>
+            {installed.length > 0 && (
+              <div className="card p-3 mb-1">
+                <ReadIn />
+              </div>
+            )}
+            <p className="text-sm text-muted px-1">All are free to project and print (public domain, or free with credit). Download needs internet once; get as many as you like.</p>
             {error && <p className="text-sm text-danger px-1 flex gap-1.5"><WifiOff size={15} className="shrink-0 mt-0.5" /> {error}</p>}
             {TRANSLATIONS.map((t) => {
               const has = installed.includes(t.id);
@@ -152,8 +148,8 @@ export function BiblePage() {
                 <div key={t.id} className="card p-3 flex items-center gap-3">
                   <span className={`pill text-xs shrink-0 ${t.lang === 'tl' ? 'bg-praise/15 text-praise' : 'bg-raised'}`}>{t.lang === 'tl' ? 'Tagalog' : 'English'}</span>
                   <span className="flex-1 min-w-0">
-                    <span className="font-medium block truncate">{t.short} · {t.name}</span>
-                    <span className="text-xs text-muted">{has ? 'On this device' : `${t.mb} MB`}</span>
+                    <span className="font-medium block">{t.short} · {t.name}</span>
+                    <span className="text-xs text-muted">{has ? 'On this device' : `${t.mb} MB`}{t.credit ? ' · Free to use with credit' : ''}</span>
                     {dl && <span className="block h-1.5 rounded-full bg-raised mt-1 overflow-hidden"><span className="block h-full bg-accent transition-all" style={{ width: `${Math.round(downloading!.progress * 100)}%` }} /></span>}
                   </span>
                   {has ? (
@@ -216,5 +212,60 @@ function AddToLineup({ passages, onClose, onDone }: { passages: Passage[]; onClo
         {!list.length && <p className="text-sm text-muted px-1">No upcoming lineups. Make one in Lineups first.</p>}
       </div>
     </Sheet>
+  );
+}
+
+type ReadMode = 'en' | 'tl' | 'both';
+
+/** "Read in: English / Tagalog / Both" plus a version picker when a language has more than one Bible. */
+function ReadIn() {
+  const { installed, main, second, choose } = useBible();
+  const ofLang = (lang: 'en' | 'tl') => installed.filter((id) => translationById(id)?.lang === lang);
+  const en = ofLang('en');
+  const tl = ofLang('tl');
+  const shown = [main, ...(second ? [second] : [])];
+  const curEn = shown.find((id) => en.includes(id)) ?? en[0];
+  const curTl = shown.find((id) => tl.includes(id)) ?? tl[0];
+  const mode: ReadMode = second && curEn && curTl ? 'both' : translationById(main)?.lang === 'tl' ? 'tl' : 'en';
+
+  const pick = (m: ReadMode, v: { en?: string; tl?: string } = {}) => {
+    const e = v.en ?? curEn;
+    const t = v.tl ?? curTl;
+    if (m === 'en' && e) choose({ main: e, second: null });
+    else if (m === 'tl' && t) choose({ main: t, second: null });
+    else if (m === 'both' && e && t) choose({ main: e, second: t });
+  };
+
+  const options: { value: ReadMode; label: string }[] = [];
+  if (en.length) options.push({ value: 'en', label: 'English' });
+  if (tl.length) options.push({ value: 'tl', label: 'Tagalog' });
+  if (en.length && tl.length) options.push({ value: 'both', label: 'Both' });
+
+  const versionSelect = (lang: 'en' | 'tl', ids: string[], cur: string | undefined) =>
+    ids.length > 1 && (
+      <label className="flex items-center gap-2 text-sm min-w-0 flex-1">
+        <span className="text-muted shrink-0">{lang === 'en' ? 'English version' : 'Tagalog version'}</span>
+        <select className="input h-9 flex-1 min-w-0" value={cur} onChange={(e) => pick(mode, { [lang]: e.target.value })}>
+          {ids.map((id) => {
+            const t = translationById(id)!;
+            return <option key={id} value={id}>{t.short} · {t.name}</option>;
+          })}
+        </select>
+      </label>
+    );
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Read in</span>
+        {options.length > 1 ? (
+          <Segmented size="sm" value={mode} onChange={(m) => pick(m)} options={options} />
+        ) : (
+          <span className="font-medium">{options[0]?.label}</span>
+        )}
+      </div>
+      {(mode !== 'tl' ? versionSelect('en', en, curEn) : null)}
+      {(mode !== 'en' ? versionSelect('tl', tl, curTl) : null)}
+    </div>
   );
 }
