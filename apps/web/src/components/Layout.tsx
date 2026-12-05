@@ -75,7 +75,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           <LifeBuoy size={18} /> Help & Guide
         </NavLink>
         <NavLink to="/church" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
-          <Church size={18} /> Church <Church size={18} /> Church & announcements welcome loop
+          <Church size={18} /> Church & welcome loop
         </NavLink>
         {!installed && (
           <NavLink to="/install" className={`${small} text-accent font-medium`}>

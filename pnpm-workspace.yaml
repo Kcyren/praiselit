@@ -1,0 +1,9 @@
+# This project normally uses npm (`npm install`, `npm run dev`). These settings let pnpm work too.
+packages:
+  - packages/*
+  - apps/*
+# "@psalter/core": "*" is our own package in packages/core: link it instead of downloading it.
+linkWorkspacePackages: true
+# Same as package.json "overrides": the pure-JavaScript Rollup (Windows Smart App Control blocks the native one).
+overrides:
+  rollup: npm:@rollup/wasm-node@^4.27.4

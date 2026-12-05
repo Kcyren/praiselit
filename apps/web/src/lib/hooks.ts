@@ -88,7 +88,7 @@ export function usePedalKeys(handlers: { next: () => void; prev: () => void; tog
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select, [contenteditable]')) return;
+      if (t instanceof Element && t.closest('input, textarea, select, [contenteditable]')) return;
       if (['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key)) {
         e.preventDefault();
         ref.current.next();

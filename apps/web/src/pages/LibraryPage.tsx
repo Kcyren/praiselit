@@ -136,7 +136,7 @@ export function LibraryPage() {
             </button>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Segmented
             size="sm"
             value={view}
@@ -153,7 +153,7 @@ export function LibraryPage() {
               onChange={(e) => setLang(e.target.value as '' | 'en' | 'tl')}
               aria-label="Language"
             >
-              <option value="">All languages</option>
+              <option value="">Any language</option>
               <option value="en">English</option>
               <option value="tl">Tagalog</option>
             </select>

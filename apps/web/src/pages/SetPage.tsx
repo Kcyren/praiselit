@@ -8,12 +8,12 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Plus, Minus, Trash2, Presentation, BookOpen, Radio, MoreHorizontal, Printer, Copy, CheckCheck,
   Music, MessageSquareText, AlertTriangle, CheckCircle2, Info, CalendarDays, Link2, X, Guitar, Download, QrCode,
-  FileText, Pencil, BookmarkPlus, Megaphone, CalendarPlus, MonitorPlay, Timer,
+  FileText, Pencil, BookmarkPlus, Check, Megaphone, CalendarPlus, MonitorPlay, Timer,
 } from 'lucide-react';
 import { checkFlow, transposeKey } from '@psalter/core';
 import type { FolderItem } from '../lib/db';
 import { useSets, songItem, noteItem, pageItem, NOTE_PRESETS, itemsSignature } from '../lib/sets';
-import { SERVICE_CHOICES, lineupTitle } from './SetsPage';
+import { SERVICE_CHOICES, lineupTitle, formatSchedule } from './SetsPage';
 import { chunkLines, newPageId, usePages } from '../lib/pages';
 import { useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
@@ -39,6 +39,14 @@ export function SetPage() {
   const [designer, setDesigner] = useState(false);
   const [share, setShare] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  const hasFolder = !!folder;
+  const undated = hasFolder && !folder!.scheduledAt;
+  // A new lineup without a date opens its details once.
+  useEffect(() => {
+    if (undated) setDetails(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasFolder]);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -95,10 +103,20 @@ export function SetPage() {
         back="/lineups"
         title={lineupTitle(folder).main}
         subtitle={<span className="text-sm">{songCount} song{songCount === 1 ? '' : 's'} · {totals.praise} praise · {totals.worship} worship</span>}
-        actions={<button className="btn-soft h-10 px-3" onClick={() => setMenu(true)}><MoreHorizontal size={18} /> More</button>}
+        actions={items.length === 0 ? <button className="btn-soft h-10 px-3" onClick={() => setMenu(true)}><MoreHorizontal size={18} /> More</button> : undefined}
       />
 
       <div className="px-4 md:px-8 mb-4">
+        {!details ? (
+          <button className="card w-full p-3 flex items-center gap-3 text-left hover:border-accent/50" onClick={() => setDetails(true)}>
+            <CalendarDays size={18} className="text-accent shrink-0" />
+            <span className="flex-1 min-w-0 text-sm">
+              <span className="block font-medium truncate">{[folder.service, folder.name].filter(Boolean).join(' · ') || 'Lineup'}</span>
+              <span className="block text-muted truncate">{formatSchedule(folder.scheduledAt)}{folder.autoStart !== false ? ' · Auto-start on' : ''}</span>
+            </span>
+            <span className="text-sm text-accent font-medium shrink-0 flex items-center gap-1"><Pencil size={14} /> Edit</span>
+          </button>
+        ) : (
         <div className="card p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
             <span className="text-xs font-medium text-muted">Service</span>
@@ -120,7 +138,9 @@ export function SetPage() {
               <span className="block text-xs text-muted">{folder.scheduledAt ? 'Screens show the welcome loop, then the first slide at the start time.' : 'Set a date & time first.'}</span>
             </span>
           </label>
+          {details && <button className="btn-soft h-10 sm:col-span-2" onClick={() => setDetails(false)}><Check size={16} /> Done</button>}
         </div>
+        )}
         {staleDeck && (
           <div className="mt-3 card p-3 border-praise/60 flex items-start gap-2 text-sm">
             <AlertTriangle size={18} className="text-praise shrink-0 mt-0.5" />

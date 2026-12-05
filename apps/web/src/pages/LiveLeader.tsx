@@ -282,7 +282,7 @@ export function LiveLeader({ setId }: { setId: string }) {
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-semibold text-accent uppercase tracking-wider">Song {pos.item + 1} of {resolved.length}</div>
-                <h1 className="font-serif text-2xl md:text-3xl font-semibold leading-tight truncate">{cur?.song?.title ?? cur?.item.title ?? '—'}</h1>
+                <h1 className="font-serif text-xl md:text-2xl font-semibold leading-tight line-clamp-2 break-words">{cur?.song?.title ?? cur?.item.title ?? '—'}</h1>
               </div>
               {cur?.song && (
                 <div className="flex flex-col items-center shrink-0">

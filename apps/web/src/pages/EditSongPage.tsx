@@ -161,7 +161,7 @@ export function EditSongPage() {
               <input className="input" value={form.variantName ?? ''} onChange={(e) => up('variantName', e.target.value)} placeholder="e.g. Acoustic in D" />
             </Field>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3">
             <Field label="Praise or worship?">
               <Segmented value={form.type} onChange={(v) => up('type', v)} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
             </Field>
