@@ -8,11 +8,12 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Plus, Minus, Trash2, Presentation, BookOpen, Radio, MoreHorizontal, Printer, Copy, CheckCheck,
   Music, MessageSquareText, AlertTriangle, CheckCircle2, Info, CalendarDays, Link2, X, Guitar, Download, QrCode,
-  FileText, Pencil, BookmarkPlus, Megaphone,
+  FileText, Pencil, BookmarkPlus, Megaphone, CalendarPlus, MonitorPlay, Timer,
 } from 'lucide-react';
 import { checkFlow, transposeKey } from '@psalter/core';
 import type { FolderItem } from '../lib/db';
-import { useSets, songItem, noteItem, pageItem, NOTE_PRESETS } from '../lib/sets';
+import { useSets, songItem, noteItem, pageItem, NOTE_PRESETS, itemsSignature } from '../lib/sets';
+import { SERVICE_CHOICES, lineupTitle } from './SetsPage';
 import { chunkLines, newPageId, usePages } from '../lib/pages';
 import { useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
@@ -65,6 +66,8 @@ export function SetPage() {
     return { praise, worship };
   }, [items, byId]);
 
+  const staleDeck = !!folder?.deck?.length && folder.deckSig !== itemsSignature(items);
+
   if (!loaded) return null;
   if (!folder)
     return (
@@ -89,29 +92,42 @@ export function SetPage() {
     <div className="max-w-3xl mx-auto pb-32">
       <PageHeader
         back="/lineups"
-        title={
-          <input
-            className="bg-transparent outline-none w-full font-serif focus:bg-raised rounded-lg -mx-1 px-1"
-            value={folder.name}
-            onChange={(e) => void update(folder.id, { name: e.target.value })}
-            aria-label="Set name"
-          />
-        }
-        subtitle={
-          <span className="flex items-center gap-2 flex-wrap text-sm">
-            <CalendarDays size={14} />
-            <input
-              type="datetime-local"
-              className="bg-transparent text-muted outline-none focus:text-ink"
-              value={folder.scheduledAt ?? ''}
-              onChange={(e) => void update(folder.id, { scheduledAt: e.target.value || undefined })}
-              aria-label="Scheduled date and time"
-            />
-            <span>· {totals.praise} praise · {totals.worship} worship</span>
-          </span>
-        }
-        actions={<button className="icon-btn" aria-label="More" onClick={() => setMenu(true)}><MoreHorizontal size={22} /></button>}
+        title={lineupTitle(folder).main}
+        subtitle={<span className="text-sm">{songCount} song{songCount === 1 ? '' : 's'} · {totals.praise} praise · {totals.worship} worship</span>}
+        actions={<button className="btn-soft h-10 px-3" onClick={() => setMenu(true)}><MoreHorizontal size={18} /> More</button>}
       />
+
+      <div className="px-4 md:px-8 mb-4">
+        <div className="card p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className="text-xs font-medium text-muted">Service</span>
+            <input className="input mt-1" list="service-choices" value={folder.service ?? ''} placeholder="Sunday Service" onChange={(e) => void update(folder.id, { service: e.target.value || undefined })} />
+            <datalist id="service-choices">{SERVICE_CHOICES.map((c) => <option key={c} value={c} />)}</datalist>
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-muted">Title or theme (optional)</span>
+            <input className="input mt-1" value={folder.name} placeholder="e.g. Great Is Thy Faithfulness" onChange={(e) => void update(folder.id, { name: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-muted flex items-center gap-1"><CalendarDays size={13} /> Date & start time</span>
+            <input type="datetime-local" className="input mt-1" value={folder.scheduledAt ?? ''} onChange={(e) => void update(folder.id, { scheduledAt: e.target.value || undefined })} />
+          </label>
+          <label className={`flex items-start gap-3 rounded-xl p-2 -m-1 ${folder.scheduledAt ? 'cursor-pointer' : 'opacity-60'}`}>
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-[rgb(var(--accent))]" disabled={!folder.scheduledAt} checked={!!folder.scheduledAt && folder.autoStart !== false} onChange={(e) => void update(folder.id, { autoStart: e.target.checked })} />
+            <span className="text-sm">
+              <span className="font-medium flex items-center gap-1"><Timer size={14} /> Auto-start at service time</span>
+              <span className="block text-xs text-muted">{folder.scheduledAt ? 'Screens show the welcome loop, then the first slide at the start time.' : 'Set a date & time first.'}</span>
+            </span>
+          </label>
+        </div>
+        {staleDeck && (
+          <div className="mt-3 card p-3 border-praise/60 flex items-start gap-2 text-sm">
+            <AlertTriangle size={18} className="text-praise shrink-0 mt-0.5" />
+            <span className="flex-1">You changed the songs after editing the slides by hand. The slides may be out of date.</span>
+            <button className="btn-soft h-9 px-3 text-sm shrink-0" onClick={() => setDesigner(true)}>Check slides</button>
+          </div>
+        )}
+      </div>
 
       <div className="px-4 md:px-8">
         {items.length > 0 && (
@@ -125,16 +141,8 @@ export function SetPage() {
             <EmptyState
               icon={<Music size={28} />}
               title="Build your lineup"
-              body="A common flow is 3 praise songs to lift up, then 1 worship song to go deeper. Tap a slot to fill it."
+              body="A common flow is 3 praise songs to lift up, then 1 worship song to go deeper. Use the buttons below."
             />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 pt-0">
-              {(['praise', 'praise', 'praise', 'worship'] as const).map((t, i) => (
-                <button key={i} onClick={() => setPicker({ type: t })} className="h-20 rounded-xl border-2 border-dashed border-line hover:border-accent/60 text-muted hover:text-ink transition flex flex-col items-center justify-center gap-1">
-                  <Plus size={18} />
-                  <span className="text-sm font-medium">{t === 'praise' ? `Praise ${i + 1}` : 'Worship'}</span>
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -160,20 +168,21 @@ export function SetPage() {
           </DndContext>
         )}
 
-        <div className="flex gap-2 mt-4">
-          <button className="btn-soft flex-1" onClick={() => setPicker({})}><Plus size={18} /> Add song</button>
-          <button className="btn-soft flex-1" onClick={() => setNotePicker(true)}><MessageSquareText size={18} /> Service item</button>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <AddBtn tone="praise" label="Praise song" sub={`${totals.praise} added`} onClick={() => setPicker({ type: 'praise' })} />
+          <AddBtn tone="worship" label="Worship song" sub={`${totals.worship} added`} onClick={() => setPicker({ type: 'worship' })} />
+          <AddBtn label="Other item" sub="Prayer, offering…" onClick={() => setNotePicker(true)} />
         </div>
+        <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. Hold and drag ⋮⋮ to change the order.</p>
       </div>
 
       {/* Primary actions */}
       {items.length > 0 && (
         <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60">
-          <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-4 gap-2">
+          <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-3 gap-2">
             <ActionBtn icon={<Presentation size={20} />} label="Present" onClick={() => nav(`/present/${folder.id}`)} primary />
-            <ActionBtn icon={<BookOpen size={20} />} label="Guide" onClick={() => nav(`/guide/${folder.id}`)} />
-            <ActionBtn icon={<Download size={20} />} label="Slides" onClick={() => setDesigner(true)} />
-            <ActionBtn icon={<Radio size={20} />} label="Lead" onClick={() => nav(`/live?set=${folder.id}`)} />
+            <ActionBtn icon={<Radio size={20} />} label="Lead live" onClick={() => nav(`/live?set=${folder.id}`)} />
+            <ActionBtn icon={<MoreHorizontal size={20} />} label="More" onClick={() => setMenu(true)} />
           </div>
         </div>
       )}
@@ -182,7 +191,7 @@ export function SetPage() {
         <SongPicker
           type={picker.type}
           onClose={() => setPicker(null)}
-          onPick={(s) => updateItems(folder.id, (l) => [...l, songItem(s.id)])}
+          onPick={(s) => updateItems(folder.id, (l) => insertByType(l, songItem(s.id), s.type, byId))}
         />
       )}
 
@@ -222,7 +231,11 @@ export function SetPage() {
       )}
 
       {menu && (
-        <Sheet title={folder.name} onClose={() => setMenu(false)}>
+        <Sheet title={lineupTitle(folder).main} onClose={() => setMenu(false)}>
+          <MenuItem icon={<MonitorPlay size={18} />} label="Presenter view (laptop + projector, like PowerPoint)" onClick={() => nav(`/present/${folder.id}?mode=presenter`)} />
+          <MenuItem icon={<BookOpen size={18} />} label="Guide for musicians (chords, keys, order)" onClick={() => nav(`/guide/${folder.id}`)} />
+          <MenuItem icon={<Download size={18} />} label="Edit slides / download PowerPoint" onClick={() => { setMenu(false); setDesigner(true); }} />
+          <MenuItem icon={<CalendarPlus size={18} />} label="Copy for next week (same songs)" onClick={async () => { const c = await duplicate(folder.id, { nextWeek: true }); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
           <MenuItem icon={<QrCode size={18} />} label="Share with the team (QR / file)" onClick={() => { setMenu(false); setShare(true); }} />
           <MenuItem icon={<CheckCheck size={18} />} label="Mark as used today (rotation tracker)" onClick={async () => {
             await logPlayed(items.filter((i) => i.songId).map((i) => i.songId!));
@@ -230,9 +243,9 @@ export function SetPage() {
             setToast('Logged. These songs now show as played today.');
           }} />
           <MenuItem icon={<Printer size={18} />} label="Print chord sheets" onClick={() => nav(`/guide/${folder.id}?print=1`)} />
-          <MenuItem icon={<Megaphone size={18} />} label="Play announcements (before the service)" onClick={() => { setMenu(false); if (!window.open("/announcements/play", "psalter-announcements", "popup")) nav("/announcements/play"); }} />
-          <MenuItem icon={<Copy size={18} />} label="Duplicate lineup" onClick={async () => { const c = await duplicate(folder.id); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
-          <MenuItem icon={<Trash2 size={18} />} label="Delete lineup" danger onClick={async () => { if (confirm(`Delete “${folder.name}”?`)) { await remove(folder.id); nav('/lineups', { replace: true }); } }} />
+          <MenuItem icon={<Megaphone size={18} />} label="Play the welcome loop (before the service)" onClick={() => { setMenu(false); if (!window.open("/announcements/play", "psalter-announcements", "popup")) nav("/announcements/play"); }} />
+          <MenuItem icon={<Copy size={18} />} label="Make a copy" onClick={async () => { const c = await duplicate(folder.id); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
+          <MenuItem icon={<Trash2 size={18} />} label="Delete lineup" danger onClick={async () => { if (confirm(`Delete “${lineupTitle(folder).main}”?`)) { await remove(folder.id); nav('/lineups', { replace: true }); } }} />
         </Sheet>
       )}
 
@@ -246,6 +259,29 @@ export function SetPage() {
       )}
     </div>
   );
+}
+
+function AddBtn({ label, sub, onClick, tone }: { label: string; sub: string; onClick: () => void; tone?: 'praise' | 'worship' }) {
+  const color = tone === 'praise' ? 'text-praise border-praise/40' : tone === 'worship' ? 'text-worship border-worship/40' : 'text-muted border-line';
+  return (
+    <button onClick={onClick} className={`min-h-[64px] rounded-xl border-2 border-dashed ${color} hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-1 text-center`}>
+      <span className="flex items-center gap-1 text-sm font-semibold text-ink"><Plus size={16} /> {label}</span>
+      <span className="text-[11px] text-muted">{sub}</span>
+    </button>
+  );
+}
+
+/** Put a picked song where it belongs: after the last song of the same type (praise before worship). */
+function insertByType(list: FolderItem[], item: FolderItem, type: string | undefined, byId: Map<string, { type?: string }>): FolderItem[] {
+  const typeOf = (i: FolderItem) => (i.songId ? byId.get(i.songId)?.type : undefined);
+  let at = -1;
+  for (let k = list.length - 1; k >= 0; k--) if (typeOf(list[k]!) === type) { at = k + 1; break; }
+  if (at < 0 && type === 'praise') {
+    const w = list.findIndex((i) => typeOf(i) === 'worship');
+    if (w >= 0) at = w;
+  }
+  if (at < 0) at = list.length;
+  return [...list.slice(0, at), item, ...list.slice(at)];
 }
 
 function ActionBtn({ icon, label, onClick, primary }: { icon: React.ReactNode; label: string; onClick: () => void; primary?: boolean }) {

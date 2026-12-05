@@ -11,11 +11,12 @@ interface SetsState {
   loaded: boolean;
   sets: Folder[];
   load: () => Promise<void>;
-  create: (name: string, opts?: { scheduledAt?: string; items?: FolderItem[] }) => Promise<Folder>;
+  create: (name: string, opts?: { scheduledAt?: string; items?: FolderItem[]; service?: string; autoStart?: boolean }) => Promise<Folder>;
   update: (id: string, patch: Partial<Folder>) => Promise<void>;
   updateItems: (id: string, fn: (items: FolderItem[]) => FolderItem[]) => Promise<void>;
   remove: (id: string) => Promise<void>;
-  duplicate: (id: string) => Promise<Folder | undefined>;
+  /** Copy a lineup. nextWeek: same name, date moved 7 days later (or next Sunday). */
+  duplicate: (id: string, opts?: { nextWeek?: boolean }) => Promise<Folder | undefined>;
 }
 
 export const useSets = create<SetsState>()((set, get) => ({
@@ -27,7 +28,7 @@ export const useSets = create<SetsState>()((set, get) => ({
   },
   create: async (name, opts) => {
     const now = new Date().toISOString();
-    const folder: Folder = { id: uid(), name, scheduledAt: opts?.scheduledAt, items: opts?.items ?? [], createdAt: now, updatedAt: now };
+    const folder: Folder = { id: uid(), name, service: opts?.service, scheduledAt: opts?.scheduledAt, autoStart: opts?.autoStart, items: opts?.items ?? [], createdAt: now, updatedAt: now };
     await db.folders.put(folder);
     set({ sets: [folder, ...get().sets] });
     return folder;
@@ -47,12 +48,38 @@ export const useSets = create<SetsState>()((set, get) => ({
     await db.folders.delete(id);
     set({ sets: get().sets.filter((s) => s.id !== id) });
   },
-  duplicate: async (id) => {
+  duplicate: async (id, opts) => {
     const cur = get().sets.find((s) => s.id === id);
     if (!cur) return undefined;
-    return get().create(`${cur.name} (copy)`, { items: cur.items.map((i) => ({ ...i, uid: uid() })) });
+    const items = cur.items.map((i) => ({ ...i, uid: uid() }));
+    if (opts?.nextWeek) {
+      return get().create(cur.name, { items, service: cur.service, autoStart: cur.autoStart, scheduledAt: weekAfter(cur.scheduledAt) });
+    }
+    return get().create(`${cur.name} (copy)`, { items, service: cur.service, autoStart: cur.autoStart, scheduledAt: cur.scheduledAt });
   },
 }));
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Local "YYYY-MM-DDTHH:mm" for a date-time picker. */
+export function toLocalInput(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** The same time one week later (or next Sunday 9:00 when there is no date). Never in the past. */
+export function weekAfter(scheduledAt?: string): string {
+  const m = scheduledAt ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(scheduledAt) : null;
+  const now = new Date();
+  if (!m) {
+    const d = new Date();
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
+    d.setHours(9, 0, 0, 0);
+    return toLocalInput(d);
+  }
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+  do d.setDate(d.getDate() + 7);
+  while (d < now);
+  return toLocalInput(d);
+}
 
 export function songItem(songId: string): FolderItem {
   return { uid: uid(), kind: 'song', songId, transpose: 0, showChords: true };
