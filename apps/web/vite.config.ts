@@ -106,6 +106,8 @@ export default defineConfig({
         globIgnores: ['screenshots/**', 'ocr/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // Real files opened as pages (the hub download) must not become the app.
+        navigateFallbackDenylist: [/\.zip$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

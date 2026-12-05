@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/make-hub-zip.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "build:check": "tsc --noEmit && vite build"
+    "build:check": "tsc --noEmit && vite build && node scripts/make-hub-zip.mjs"
   },
   "dependencies": {
     "@psalter/core": "*",

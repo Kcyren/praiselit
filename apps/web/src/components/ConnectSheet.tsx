@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import {
   Smartphone, Tv, Radio, KeyRound, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
 } from 'lucide-react';
-import { controlUrl, joinUrl, type LiveStatus, type Transport } from '../lib/live';
+import { controlUrl, hubEnabled, hubInfo, joinUrl, setHubEnabled, type HubInfo, type LiveStatus, type Transport } from '../lib/live';
 import { deviceKind, openOnSecondScreen } from '../lib/screens';
 import { AddPersonSheet } from './PairSheet';
 import { Sheet } from '../pages/SongPage';
@@ -134,14 +134,64 @@ function Phones({ code, online, onPair, canPair }: { code: string; online: boole
         <button className="btn-primary w-full h-12" disabled={!canPair} onClick={onPair}><UserPlus size={18} /> Add a phone</button>
         <p className="text-xs text-muted">Bad camera? Use <b>Send the code</b> (text message, Quick Share, Bluetooth). Anyone already connected can add the next person.</p>
       </section>
-      <section className="card p-4 space-y-2">
-        <h3 className="font-semibold flex items-center gap-2"><Laptop size={17} className="text-accent" /> Many people, no internet: church laptop hub</h3>
-        <p className="text-sm text-muted">
-          Run <b>Psalter Hub</b> on the laptop. Then people just open the laptop's address shown on its screen (e.g. <span className="font-mono">192.168.43.5:8090</span>) and type the code: no scanning back.
-        </p>
-        <Link to="/help/connect#hub" className="text-sm text-accent font-semibold">How to set up the hub</Link>
-      </section>
+      <HubPanel code={code} />
     </div>
+  );
+}
+
+/** Info about the Psalter Hub on this laptop (or the hub this page was opened from). */
+function useHub(enabled: boolean) {
+  const [info, setInfo] = useState<HubInfo | null | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) return setInfo(null);
+    let live = true;
+    const check = () => void hubInfo().then((i) => live && setInfo(i));
+    check();
+    const t = setInterval(check, 5000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [enabled]);
+  return info;
+}
+
+function HubPanel({ code }: { code: string }) {
+  const fromHub = location.port === '8090';
+  const laptop = deviceKind() === 'laptop';
+  const [on, setOn] = useState(fromHub || hubEnabled());
+  const info = useHub(on);
+  const ip = info?.ips[0];
+  const url = ip ? `http://${ip}:${info!.port}/live/${code}` : '';
+  const qr = useQr(url || 'about:blank');
+  return (
+    <section className="card p-4 space-y-3">
+      <h3 className="font-semibold flex items-center gap-2"><Laptop size={17} className="text-accent" /> Many people, no internet: church laptop hub</h3>
+      <p className="text-sm text-muted">
+        The church laptop becomes the meeting point. Everyone scans <b>one</b> QR and they're in (no scanning back). Also needed for OBS without internet.
+      </p>
+      {laptop && !fromHub && (
+        <label className="flex items-center gap-3 rounded-xl bg-raised p-3 cursor-pointer">
+          <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--accent))]" checked={on} onChange={(e) => { setHubEnabled(e.target.checked); setOn(e.target.checked); }} />
+          <span className="text-sm"><b>This laptop runs Psalter Hub</b><span className="block text-xs text-muted">If the browser asks to “access other apps on this device”, tap Allow.</span></span>
+        </label>
+      )}
+      {on && info === undefined && <p className="text-sm text-muted">Looking for the hub…</p>}
+      {on && info === null && (
+        <p className="text-sm text-praise">Hub not found. Double-click <b>Start Psalter Hub</b> on this laptop, then wait a few seconds.</p>
+      )}
+      {url && (
+        <div className="text-center space-y-2">
+          {qr && <img src={qr} alt="Hub QR code" className="w-44 h-44 mx-auto rounded-2xl bg-white p-2" />}
+          <div className="font-mono text-sm break-all">{url}</div>
+          <p className="text-xs text-muted">Phones on the same hotspot/Wi-Fi scan this with the camera app. Lead from this laptop, or add this laptop to your phone with <b>Add a phone</b>.</p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {laptop && !fromHub && <a href="/psalter-hub.zip" download className="text-sm text-accent font-semibold">Download Psalter Hub (laptop, 1 time)</a>}
+        <Link to="/help/connect#hub" className="text-sm text-accent font-semibold">How to set up the hub</Link>
+      </div>
+    </section>
   );
 }
 
@@ -204,7 +254,9 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
 
 function Stream({ code }: { code: string }) {
   const [look, setLook] = useState<'bar' | 'shadow' | 'green' | 'slides'>('bar');
-  const base = location.origin;
+  const hub = useHub(hubEnabled() || location.port === '8090');
+  const [offline, setOffline] = useState(false);
+  const base = offline && hub ? 'http://localhost:8090' : location.origin;
   const url = look === 'slides' ? `${base}/live/${code}?role=display&stream=1` : `${base}/live/${code}?role=overlay&look=${look}`;
   return (
     <div className="space-y-3">
@@ -216,6 +268,11 @@ function Stream({ code }: { code: string }) {
           </button>
         ))}
       </div>
+      {hub && (
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} /> No internet: use the laptop hub link
+        </label>
+      )}
       <div className="rounded-xl bg-raised p-3 font-mono text-xs break-all">{url}</div>
       <CopyLink url={url} label="Copy link for OBS" />
       <ol className="space-y-1.5">

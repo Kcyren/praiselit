@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, Smartphone, Music, ListMusic, Presentation, Radio, AudioWaveform, Share2, PenLine, WifiOff, Keyboard,
-  ChevronDown, Sparkles, Lightbulb, BookOpen, FileText, Megaphone, FileUp, Pencil,
+  ChevronDown, Sparkles, Lightbulb, BookOpen, FileText, Megaphone, FileUp, Pencil, Tv, CalendarClock, ArrowRight,
 } from 'lucide-react';
 import { PageHeader } from '../components/ui';
 import { useSettings } from '../lib/settings';
@@ -18,6 +18,47 @@ interface Topic {
 }
 
 const TOPICS: Topic[] = [
+  {
+    id: 'lineups',
+    icon: <CalendarClock size={20} />,
+    title: 'Lineups, history & auto-start',
+    summary: 'Today, Coming up and Past; reuse last week; start by itself.',
+    keywords: 'lineup service sunday youth date history past next week copy auto start time praise worship',
+    link: { to: '/lineups', label: 'Open Lineups' },
+    steps: [
+      <>Tap <b>New lineup</b>: pick the service (Sunday Service, Youth…), an optional title or theme, and the date and time.</>,
+      <>Add songs with <b>+ Praise song</b>, <b>+ Worship song</b> or <b>+ Other item</b>. Each goes into its place, and you can drag ⋮⋮ to reorder.</>,
+      <>Lineups are grouped into <b>Today</b>, <b>Coming up</b> and <b>Past</b>. Past lineups are your history and can be searched.</>,
+      <><b>Next week</b> copies a lineup with the same songs, one week later.</>,
+      <><b>Auto-start at service time</b>: screens show the welcome loop, then the first slide at the start time, and stay there.</>,
+    ],
+  },
+  {
+    id: 'ppt',
+    icon: <Presentation size={20} />,
+    title: "Songs from the pastor's PowerPoint",
+    summary: 'Split a .pptx into songs, name the parts, make the lineup.',
+    keywords: 'powerpoint pptx ppt import slides pastor split song title verse chorus',
+    link: { to: '/library/import/ppt', label: 'Open PowerPoint import' },
+    steps: [
+      <>Go to <b>Library → From files → From the pastor's PowerPoint</b> and pick the .pptx file.</>,
+      <>Check <b>New song starts here</b> on each song's first slide and type its title. Title slides are guessed for you.</>,
+      <>Optional: tap <b>Verse</b>, <b>Chorus</b>… on slides, or <b>Continues ↑</b> when a slide continues the one before it. Numbering is automatic.</>,
+      <>Choose Praise or Worship, then save. Tick <b>Also make a lineup</b> to get the service order too.</>,
+    ],
+  },
+  {
+    id: 'connect',
+    icon: <Tv size={20} />,
+    title: 'Projector, TranScreen, OBS & no internet',
+    summary: 'Which way to connect, and simple steps for each.',
+    keywords: 'projector transcreen mirror cast obs livestream hotspot offline hub cable hdmi presenter monitor clean mode camera',
+    link: { to: '/help/connect', label: 'Open How to connect' },
+    steps: [
+      <>Answer 3 quick questions and Psalter tells you the best way.</>,
+      <>Covers cable, <b>Presenter view</b> (like PowerPoint), TranScreen, Chromecast and Smart TVs, OBS, phones with no internet, and phones without a working camera.</>,
+    ],
+  },
   {
     id: 'install',
     icon: <Smartphone size={20} />,
@@ -128,15 +169,16 @@ const TOPICS: Topic[] = [
   {
     id: 'church',
     icon: <Megaphone size={20} />,
-    title: 'Church profile & announcement loop',
-    summary: 'Your name and logo on slides; welcome and event slides before service.',
+    title: 'Church profile & welcome loop',
+    summary: 'Your name and logo on slides; welcome and announcement slides before service.',
     keywords: 'church profile logo name colour ccli announcements loop countdown welcome before service projector',
     link: { to: '/announcements', label: 'Open Announcements' },
     steps: [
       <>In <b>Settings → Church profile</b>, add your church name, logo, colour and usual service time.</>,
       <>They appear on the welcome slide, announcements, printed chord sheets and the livestream “Now singing” card.</>,
-      <>In <b>Announcements</b>, add slides (text, a picture, or both). Tap <b>Play</b>, move the window to the projector and press <b>F</b>.</>,
-      <>Slides change by themselves. With a service time set, <b>“Service starts in 04:32”</b> counts down at the bottom.</>,
+      <>In <b>Welcome loop</b> (Lineups → Welcome loop), add slides: text, a picture, or both.</>,
+      <>Before the service, Present, Lead and every projector screen show the loop, with <b>“Service starts in 04:32”</b> near the start time.</>,
+      <>With <b>Auto-start at service time</b> on (in the lineup), the screens switch to the first slide at the start time by themselves. Off: the lead taps <b>Start service</b>.</>,
     ],
   },
   {
@@ -146,12 +188,12 @@ const TOPICS: Topic[] = [
     summary: 'Turn a lineup into slides in seconds.',
     keywords: 'ppt powerpoint slides background font present projector edit split',
     steps: [
-      <>Open a lineup and tap <b>Slides</b>.</>,
+      <>Open a lineup, then <b>More → Edit slides / download PowerPoint</b>.</>,
       <><b>Design</b> tab: pick a background (or upload your own photo), font, size and colours.</>,
       <><b>Edit text</b> tab: change words on any slide. Put the cursor where you want to cut, then tap <b>✂</b> to split. You can also merge, add, move or delete slides, or make one slide’s text bigger.</>,
       <>A <span className="text-amber-500 font-semibold">yellow dot</span> means too much text. Tap <b>Auto-fit</b>.</>,
       <>Tap <b>PowerPoint</b> to download a .pptx, or <b>Present</b> to show it straight from Psalter.</>,
-      <>When presenting from a laptop: <b>← →</b> or a clicker changes slides, <b>B</b> blacks the screen, <b>F</b> goes full screen, and <b>Projector window</b> opens a clean screen for the projector.</>,
+      <>When presenting from a laptop: <b>← →</b> or a clicker changes slides, <b>B</b> blacks the screen, <b>F</b> goes full screen. <b>More → Presenter view</b> shows your controls on the laptop and only slides on the projector, like PowerPoint.</>,
     ],
   },
   {
@@ -160,15 +202,15 @@ const TOPICS: Topic[] = [
     title: 'Lead: everyone follows one leader',
     summary: 'The leader moves the song; every phone and screen follows.',
     keywords: 'live sync leader follow musicians audience stage monitor code qr cue chorus timer',
-    link: { to: '/live', label: 'Open Lead' },
     steps: [
-      <>Leader: open a lineup and tap <b>Lead</b>. A <b>4-digit code</b> and QR code appear.</>,
+      <>Leader: open a lineup and tap <b>Lead live</b>. A <b>4-digit code</b> and QR code appear.</>,
       <>Everyone else: <b>Lead → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
       <>The leader taps a section (Verse, Chorus…) and every screen jumps there.</>,
       <><b>Repeat chorus</b> flashes “↺ CHORUS” on every screen. <b>Wrap up</b> (yellow) and <b>Transition</b> (red) are silent cues for the band.</>,
       <>Musicians can tap <b>Following leader</b> to scroll on their own, and tap again to follow.</>,
-      <>Online, it works across any networks. Offline, it works between windows on the same device. Wi-Fi sync without internet comes with the Psalter mobile app.</>,
+      <>No internet? Phones can still connect over the hotspot: <b>Connect → Add a phone</b> (QR pairing), or use the <b>church laptop hub</b>. See <b>How to connect</b>.</>,
     ],
+    link: { to: '/help/connect', label: 'How to connect (all ways)' },
   },
   {
     id: 'studio',
@@ -224,7 +266,7 @@ const TOPICS: Topic[] = [
     keywords: 'offline privacy account data backup storage',
     steps: [
       <>There is <b>no login</b>. Your songs, lineups, favorites and settings live on this device.</>,
-      <>Everything except Lead (online), song requests and YouTube works without internet.</>,
+      <>Everything except song requests, YouTube and the Bible download works without internet. Lead works offline over the hotspot too.</>,
       <>Use sharing (QR or file) to copy your lineups to another phone.</>,
     ],
   },
@@ -256,6 +298,15 @@ export function HelpPage() {
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input className="input pl-11" placeholder="What do you want to do? e.g. transpose, slides, tuner" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+
+        <Link to="/help/connect" className="card p-4 flex items-center gap-3 border-accent/40 hover:border-accent">
+          <div className="h-11 w-11 icon-tile shrink-0"><Tv size={20} /></div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold">How to connect</div>
+            <div className="text-sm text-muted">Projector, TranScreen, livestream, phones without internet</div>
+          </div>
+          <ArrowRight size={18} className="text-muted" />
+        </Link>
 
         <div className="grid grid-cols-2 gap-2">
           <button className="card p-4 text-left hover:border-accent/50" onClick={() => setSettings({ onboarded: false })}>

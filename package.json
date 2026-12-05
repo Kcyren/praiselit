@@ -11,6 +11,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "seed:sql": "esbuild scripts/gen-seed-sql.ts --bundle --platform=node --format=esm --outfile=scripts/.out/gen-seed-sql.mjs && node scripts/.out/gen-seed-sql.mjs",
     "build": "npm run build -w @psalter/web",
+    "hub": "node tools/psalter-hub/hub.mjs",
     "import:openhymnal": "esbuild scripts/import-openhymnal.mjs --bundle --platform=node --format=esm --outfile=scripts/.out/import-openhymnal.mjs && node scripts/.out/import-openhymnal.mjs"
   },
   "devDependencies": {

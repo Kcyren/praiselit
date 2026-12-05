@@ -47,6 +47,7 @@ const router = createBrowserRouter([
       { path: '/studio', lazy: lazy(() => import('./pages/ToolsPage'), 'ToolsPage') },
       { path: '/settings', lazy: lazy(() => import('./pages/SettingsPage'), 'SettingsPage') },
       { path: '/help', lazy: lazy(() => import('./pages/HelpPage'), 'HelpPage') },
+      { path: '/help/connect', lazy: lazy(() => import('./pages/ConnectGuidePage'), 'ConnectGuidePage') },
       { path: '/install', lazy: lazy(() => import('./pages/InstallPage'), 'InstallPage') },
       { path: '/about', lazy: lazy(() => import('./pages/AboutPage'), 'AboutPage') },
       { path: '/credits', lazy: lazy(() => import('./pages/CreditsPage'), 'CreditsPage') },

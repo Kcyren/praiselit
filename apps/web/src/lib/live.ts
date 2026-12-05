@@ -183,9 +183,35 @@ export function hubSocketUrl(): string | null {
   const fromHub = new URLSearchParams(location.search).get('hub') ?? sessionStorage.getItem('psalter-hub');
   if (fromHub) return fromHub;
   if (location.port === '8090') return `ws://${location.host}/ws`;
-  // Phones never run the hub; laptops might (the installed app may talk to localhost).
-  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return null;
+  // Only on a laptop where someone switched on "This laptop runs Psalter Hub" (browsers ask
+  // permission before a website may talk to this computer, so we don't try it for everyone).
+  if (!hubEnabled()) return null;
   return 'ws://localhost:8090/ws';
+}
+
+const HUB_KEY = 'psalter-use-hub';
+export const hubEnabled = () => localStorage.getItem(HUB_KEY) === '1';
+export const setHubEnabled = (on: boolean) => (on ? localStorage.setItem(HUB_KEY, '1') : localStorage.removeItem(HUB_KEY));
+
+export interface HubInfo {
+  /** The laptop's addresses on the Wi-Fi / hotspot. */
+  ips: string[];
+  port: number;
+}
+
+/** Asks the Psalter Hub on this laptop (or the hub this page came from) for its network addresses. */
+export async function hubInfo(): Promise<HubInfo | null> {
+  const base = location.port === '8090' ? '' : 'http://localhost:8090';
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 2000);
+    const r = await fetch(`${base}/hub-info`, { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    if (!r.ok) return null;
+    return (await r.json()) as HubInfo;
+  } catch {
+    return null;
+  }
 }
 
 /** Hub link: a WebSocket relay on the laptop (works with no internet). */
@@ -359,6 +385,11 @@ export async function connect(
     const l = await hubLink(code, role, deliver, counts);
     if (closed) return l?.close();
     if (l) attach(l);
+    // The hub may be started later: keep looking now and then (laptops only).
+    else if (hubSocketUrl()) {
+      clearTimeout(hubTimer);
+      hubTimer = setTimeout(() => void tryHub(), 15_000);
+    }
   };
   const scheduleHub = () => {
     clearTimeout(hubTimer);
