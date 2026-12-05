@@ -110,8 +110,8 @@ export function LibraryPage() {
             <IconLabel to="/import" icon={<Download size={20} />} label="Receive" title="Songs or a lineup a friend shared (QR / file)" />
             <IconLabel icon={<Share2 size={20} />} label="Share" disabled={mineCount === 0} onClick={() => setSharing(true)} title={mineCount ? `Share all ${mineCount} of my songs` : 'Add your own songs first'} />
             <IconLabel to="/library/import" icon={<FileUp size={20} />} label="From files" title="Add songs from PDF, Word, PowerPoint or photos" />
-            <Link to="/song/new/edit" className="btn-primary h-10 px-3 ml-1" aria-label="Add a song">
-              <Plus size={18} /> Add song
+            <Link to="/song/new/edit" className="btn-primary h-10 px-3 ml-1 shrink-0" aria-label="Add a song">
+              <Plus size={18} /> <span>Add<span className="hidden min-[380px]:inline"> song</span></span>
             </Link>
           </>
         }
@@ -123,7 +123,7 @@ export function LibraryPage() {
           <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
             className="input pl-12 pr-12 text-base"
-            placeholder="Search songs, artists or lyrics…"
+            placeholder="Search title, artist or lyrics"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoComplete="off"
@@ -147,28 +147,30 @@ export function LibraryPage() {
             ]}
           />
           {view === 'songs' && (
-            <select
-              className="ml-auto h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
-              value={lang}
-              onChange={(e) => setLang(e.target.value as '' | 'en' | 'tl')}
-              aria-label="Language"
-            >
-              <option value="">Any language</option>
-              <option value="en">English</option>
-              <option value="tl">Tagalog</option>
-            </select>
-          )}
-          {view === 'songs' && !q && (
-            <select
-              className="h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
-              aria-label="Sort"
-            >
-              <option value="title">A–Z</option>
-              <option value="artist">By artist</option>
-              <option value="recent">Last played</option>
-            </select>
+            <div className="flex gap-2 w-full sm:w-auto sm:ml-auto">
+              <select
+                className="flex-1 min-w-0 sm:flex-none h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as '' | 'en' | 'tl')}
+                aria-label="Language"
+              >
+                <option value="">Any language</option>
+                <option value="en">English</option>
+                <option value="tl">Tagalog</option>
+              </select>
+              {!q && (
+                <select
+                  className="flex-1 min-w-0 sm:flex-none h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as Sort)}
+                  aria-label="Sort"
+                >
+                  <option value="title">A–Z</option>
+                  <option value="artist">By artist</option>
+                  <option value="recent">Last played</option>
+                </select>
+              )}
+            </div>
           )}
         </div>
         {view === 'songs' && (
@@ -235,7 +237,7 @@ export function LibraryPage() {
             ))}
           </ul>
         ) : songs.length === 0 ? (
-          <div className="px-4 md:px-8 py-4"><EmptyLibraryStart /></div>
+          <div className="px-2 md:px-2 py-2"><EmptyLibraryStart /></div>
         ) : results.length === 0 ? (
           <EmptyState
             icon={<Search size={28} />}

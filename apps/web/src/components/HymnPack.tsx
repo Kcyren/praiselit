@@ -67,13 +67,13 @@ export function HymnPackSetting() {
 export function EmptyLibraryStart() {
   return (
     <div className="space-y-3">
-      <div className="card p-5 md:p-6">
-        <h2 className="font-serif text-xl font-semibold">Your song library is empty</h2>
+      <div className="card p-4 sm:p-5 md:p-6">
+        <h2 className="font-serif text-lg sm:text-xl font-semibold">Your song library is empty</h2>
         <p className="text-sm text-muted mt-1">
           Psalter is yours to fill. Add the songs your church sings: they stay on this device, work offline, and you can share them with your team.
         </p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <Link to="/library/import" className="btn-primary"><FileUp size={16} /> Add from PDF, Word or photo</Link>
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 mt-4">
+          <Link to="/library/import" className="btn-primary"><FileUp size={16} /> Add from files or photo</Link>
           <Link to="/song/new/edit" className="btn-soft"><Plus size={16} /> Type a song</Link>
           <Link to="/import" className="btn-soft"><QrCode size={16} /> Get songs from a friend</Link>
         </div>

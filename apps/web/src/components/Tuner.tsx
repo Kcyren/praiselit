@@ -215,9 +215,9 @@ export function Tuner() {
           <div className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-64 rounded-full blur-3xl transition-colors duration-300 ${inTune ? 'bg-ok/25' : reading ? 'bg-accent/15' : 'bg-transparent'}`} />
 
           {/* Top bar: tuning + mode + mic */}
-          <div className="relative flex items-center gap-2 p-3 sm:p-4">
+          <div className="relative flex flex-wrap items-center gap-2 p-3 sm:p-4">
             {options.length > 1 ? (
-              <select className="h-9 rounded-lg bg-raised px-2 text-sm font-medium outline-none max-w-[55%]" value={tuning.id} onChange={(e) => setTuningId(e.target.value)} aria-label="Tuning">
+              <select className="h-9 rounded-lg bg-raised px-2 text-sm font-medium outline-none max-w-[55%] min-w-0" value={tuning.id} onChange={(e) => setTuningId(e.target.value)} aria-label="Tuning">
                 {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             ) : (

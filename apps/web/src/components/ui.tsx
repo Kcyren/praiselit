@@ -31,7 +31,7 @@ export function PageHeader({
         <h1 className="font-serif text-2xl md:text-3xl font-semibold truncate">{title}</h1>
         {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-1 shrink-0 ml-auto">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-1 ml-auto max-w-full">{actions}</div>}
     </header>
   );
 }

@@ -142,7 +142,7 @@ export function Layout() {
         </aside>
       </div>
 
-      <main className={`flex-1 min-w-0 ${immersive ? '' : 'pb-24 md:pb-0'}`}>
+      <main className={`flex-1 min-w-0 overflow-x-clip ${immersive ? '' : 'pb-24 md:pb-0'}`}>
         <Outlet />
       </main>
       <WelcomeTour />
