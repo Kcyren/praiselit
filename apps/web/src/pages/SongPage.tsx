@@ -118,15 +118,15 @@ export function SongPage() {
             </button>
           )}
           {yt && (
-            <button className={`icon-btn ${video ? 'text-accent' : ''}`} aria-label="Play with video" onClick={() => setVideo((v) => !v)}>
-              <Youtube size={22} />
+            <button className={`flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition ${video ? 'text-accent' : ''}`} aria-label="Play with video" onClick={() => setVideo((v) => !v)}>
+              <Youtube size={20} /><span className="text-[10px] font-medium leading-none">Video</span>
             </button>
           )}
-          <button className="icon-btn" aria-label={fav ? 'Remove favorite' : 'Add favorite'} onClick={() => toggleFavorite(song.id)}>
-            <Heart size={21} className={fav ? 'fill-accent text-accent' : ''} />
+          <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={fav ? 'Remove favorite' : 'Add favorite'} onClick={() => toggleFavorite(song.id)}>
+            <Heart size={19} className={fav ? 'fill-accent text-accent' : ''} /><span className="text-[10px] font-medium leading-none">Favorite</span>
           </button>
-          <button className="icon-btn" aria-label="More" onClick={() => setMenu(true)}>
-            <MoreHorizontal size={22} />
+          <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="More" onClick={() => setMenu(true)}>
+            <MoreHorizontal size={20} /><span className="text-[10px] font-medium leading-none">More</span>
           </button>
         </div>
         {/* Arrangement roadmap */}

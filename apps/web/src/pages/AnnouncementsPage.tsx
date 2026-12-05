@@ -96,9 +96,9 @@ export function AnnouncementsPage() {
                 </button>
                 <div className="flex items-center gap-1">
                   <span className="text-sm font-medium truncate flex-1 px-1">{i + 1}. {a.title || 'Untitled'}</span>
-                  <button className="icon-btn h-9 w-9" aria-label="Edit" onClick={() => setEditing(a)}><Pencil size={16} /></button>
-                  <button className="icon-btn h-9 w-9" aria-label={a.hidden ? 'Show in loop' : 'Skip in loop'} title={a.hidden ? 'Skipped. Tap to show' : 'Showing. Tap to skip'} onClick={() => update(announcements.map((x) => (x.id === a.id ? { ...x, hidden: !x.hidden } : x)))}>
-                    {a.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Edit" onClick={() => setEditing(a)}><Pencil size={16} /><span className="text-[10px] font-medium leading-none">Edit</span></button>
+                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={a.hidden ? 'Show in loop' : 'Skip in loop'} title={a.hidden ? 'Skipped. Tap to show' : 'Showing. Tap to skip'} onClick={() => update(announcements.map((x) => (x.id === a.id ? { ...x, hidden: !x.hidden } : x)))}>
+                    {a.hidden ? <EyeOff size={16} /> : <Eye size={16} />}<span className="text-[10px] font-medium leading-none">{a.hidden ? 'Skipped' : 'Showing'}</span>
                   </button>
                   <button className="icon-btn h-9 w-9" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} /></button>
                   <button className="icon-btn h-9 w-9" aria-label="Move down" disabled={i === announcements.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} /></button>

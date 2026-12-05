@@ -110,8 +110,8 @@ export function SettingsPage() {
           </Row>
         </Group>
 
-        <Group title="Help">
-          <Row title="Show tips" sub="Little hints on each screen">
+        <Group title="Help & tips">
+          <Row title="Show tips" sub="Short hints at the top of each screen. Off: tips shrink to a small “?” link you can tap anytime.">
             <Toggle label="Show tips" checked={s.showTips} onChange={(v) => s.set({ showTips: v, ...(v ? { dismissedTips: [] } : {}) })} />
           </Row>
           <button className="w-full flex items-center gap-3 p-4 hover:bg-raised text-left" onClick={() => s.set({ onboarded: false })}>
@@ -119,6 +119,9 @@ export function SettingsPage() {
           </button>
           <Link to="/help" className="flex items-center gap-3 p-4 hover:bg-raised">
             <LifeBuoy size={18} className="text-muted" /> <span className="flex-1">Help & Guide</span> <ChevronRight size={18} className="text-muted" />
+          </Link>
+          <Link to="/help/connect" className="flex items-center gap-3 p-4 hover:bg-raised">
+            <LifeBuoy size={18} className="text-muted" /> <span className="flex-1">How to connect (projector, TranScreen, OBS, no internet)</span> <ChevronRight size={18} className="text-muted" />
           </Link>
         </Group>
 

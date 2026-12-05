@@ -423,6 +423,17 @@ export function CandidateCard({ c, canMerge, onChange, onMerge, extra, where = '
                 <button className="btn-primary" onClick={() => { onChange({ body: sheetToChordPro(editing) }); setEditing(null); }}>Done</button>
               </div>
             </div>
+          ) : c.sourceImage ? (
+            <div className="grid md:grid-cols-2 gap-3">
+              <figure className="max-h-[28rem] overflow-auto rounded-xl bg-raised">
+                <figcaption className="text-xs text-muted px-2 pt-1.5">Your photo: compare the words and chords</figcaption>
+                <img src={c.sourceImage} alt="The photo this song was read from" className="w-full" />
+              </figure>
+              <div className="max-h-[28rem] overflow-auto">
+                <div className="text-xs text-muted pb-1">What Psalter read (use <b>Fix words or chords</b> to correct)</div>
+                <ChordChart song={parsed} showChords showLabels fontSize={15} fontClass="font-sans" />
+              </div>
+            </div>
           ) : (
             <div className="max-h-[28rem] overflow-auto">
               <ChordChart song={parsed} showChords showLabels fontSize={15} fontClass="font-sans" />

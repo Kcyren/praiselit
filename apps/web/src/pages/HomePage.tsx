@@ -40,9 +40,9 @@ export function HomePage() {
       <div className="flex items-center justify-between md:hidden">
         <Logo />
         <div className="flex items-center">
-          <Link to="/help" className="icon-btn" aria-label="Help and guide"><LifeBuoy size={22} /></Link>
+          <Link to="/help" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Help and guide"><LifeBuoy size={20} /><span className="text-[10px] font-medium leading-none">Help</span></Link>
           <ThemeToggle />
-          <Link to="/settings" className="icon-btn" aria-label="Settings"><Settings size={22} /></Link>
+          <Link to="/settings" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Settings"><Settings size={20} /><span className="text-[10px] font-medium leading-none">Settings</span></Link>
         </div>
       </div>
 

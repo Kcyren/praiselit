@@ -31,6 +31,8 @@ export interface Candidate {
   publicDomain?: boolean;
   /** Admin import: who wrote it (words / music / year). */
   credits?: string;
+  /** The photo it was read from (to check words and chords against it). */
+  sourceImage?: string;
 }
 
 export interface Checked extends Candidate {
@@ -119,8 +121,9 @@ export async function readFiles(
       const { text, via } = await readSongFile(f, progress);
       const found = splitSongSheet(text);
       reports.push({ file: path, songs: found.length, via });
+      const sourceImage = f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined;
       for (const s of found) {
-        candidates.push({ key: uid(), file: f.name, title: s.title, body: s.body, songKey: s.key, artist: '', ...sortType(s.title, s.body, path, choice, model) });
+        candidates.push({ key: uid(), file: f.name, title: s.title, body: s.body, songKey: s.key, artist: '', sourceImage, ...sortType(s.title, s.body, path, choice, model) });
       }
     } catch (e) {
       console.warn('Import failed for', path, e);
