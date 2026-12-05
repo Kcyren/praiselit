@@ -6,7 +6,7 @@ import { packLibrary } from '../lib/share';
 import type { SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { daysSince, useUserData } from '../lib/userdata';
-import { PageHeader, Segmented, SongRow, EmptyState } from '../components/ui';
+import { PageHeader, Segmented, SongRow, EmptyState, IconLabel } from '../components/ui';
 import { EmptyLibraryStart, HymnPackOffer } from '../components/HymnPack';
 import { Tip } from '../components/Tip';
 
@@ -97,17 +97,11 @@ export function LibraryPage() {
         subtitle={`${songs.length} songs · search by title, artist or any lyric line`}
         actions={
           <>
-            <Link to="/import" className="icon-btn" aria-label="Import songs or a lineup a friend shared" title="Import from a friend (QR / file)">
-              <Download size={20} />
-            </Link>
-            <button className="icon-btn" disabled={mineCount === 0} onClick={() => setSharing(true)} aria-label="Share all my songs" title={mineCount ? `Share all ${mineCount} of my songs` : 'Add your own songs first'}>
-              <Share2 size={20} />
-            </button>
-            <Link to="/library/import" className="icon-btn" aria-label="Add songs from PDF, Word or photos" title="Add songs from PDF, Word or photos">
-              <FileUp size={20} />
-            </Link>
+            <IconLabel to="/import" icon={<Download size={20} />} label="Receive" title="Songs or a lineup a friend shared (QR / file)" />
+            <IconLabel icon={<Share2 size={20} />} label="Share" disabled={mineCount === 0} onClick={() => setSharing(true)} title={mineCount ? `Share all ${mineCount} of my songs` : 'Add your own songs first'} />
+            <IconLabel to="/library/import" icon={<FileUp size={20} />} label="From files" title="Add songs from PDF, Word, PowerPoint or photos" />
             <Link to="/song/new/edit" className="btn-primary h-10 px-3 ml-1" aria-label="Add a song">
-              <Plus size={18} /> <span className="hidden sm:inline">Add song</span>
+              <Plus size={18} /> Add song
             </Link>
           </>
         }

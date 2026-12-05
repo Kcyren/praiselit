@@ -250,8 +250,8 @@ export function EditSongPage() {
           )}
           {empty && (
             <p className="text-sm text-muted flex items-center gap-2">
-              <Presentation size={16} className="shrink-0" /> Many songs in one PowerPoint or PDF?{' '}
-              <Link to="/library/import" className="underline text-accent">Add them all at once</Link>
+              <Presentation size={16} className="shrink-0" /> Many songs in one file? Add them all at once:{' '}
+              <Link to="/library/import/ppt" className="underline text-accent">PowerPoint</Link>{' · '}<Link to="/library/import" className="underline text-accent">PDF or other files</Link>
             </p>
           )}
           <Tip id="editor-modes" title="How to add chords">

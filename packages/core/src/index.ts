@@ -12,3 +12,4 @@ export * from './chords';
 export * from './flow';
 export * from './pitch';
 export { SEED_SONGS } from './seed/hymns';
+export * from './pptsong';

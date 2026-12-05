@@ -12,26 +12,26 @@ export function PageHeader({
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
-  back?: boolean | string;
+  back?: boolean | string | (() => void);
   actions?: ReactNode;
 }) {
   const nav = useNavigate();
   return (
-    <header className="px-4 md:px-8 pt-6 md:pt-10 pb-4 flex items-start gap-3">
+    <header className="px-4 md:px-8 pt-6 md:pt-10 pb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
       {back && (
         <button
           className="icon-btn -ml-2 shrink-0"
           aria-label="Back"
-          onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}
+          onClick={() => (typeof back === 'function' ? back() : typeof back === 'string' ? nav(back) : nav(-1))}
         >
           <ArrowLeft size={22} />
         </button>
       )}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-[11rem]">
         <h1 className="font-serif text-2xl md:text-3xl font-semibold truncate">{title}</h1>
         {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-1 shrink-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-1 shrink-0 ml-auto">{actions}</div>}
     </header>
   );
 }
@@ -148,4 +148,19 @@ export function Segmented<T extends string>({
       ))}
     </div>
   );
+}
+
+/** An icon button that always shows a short word under (phones) or beside (wider) the icon. */
+export function IconLabel({ icon, label, title, onClick, to, disabled, className = '' }: {
+  icon: ReactNode;
+  label: string;
+  title?: string;
+  onClick?: () => void;
+  to?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const cls = `inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[3rem] h-12 sm:h-10 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-medium text-muted hover:text-ink hover:bg-raised transition disabled:opacity-40 ${className}`;
+  if (to) return <Link to={to} className={cls} title={title}>{icon}<span className="leading-none">{label}</span></Link>;
+  return <button type="button" className={cls} title={title} onClick={onClick} disabled={disabled}>{icon}<span className="leading-none">{label}</span></button>;
 }

@@ -57,7 +57,7 @@ export interface SourceFile {
 }
 
 const fileBase = (name: string) => name.replace(/^.*[/\\]/, '').replace(/\.[a-z0-9]+$/i, '');
-const READABLE = /\.(pdf|docx|txt|text|cho|chopro|chordpro|png|jpe?g|webp|bmp|gif)$/i;
+const READABLE = /\.(pdf|docx|pptx|txt|text|cho|chopro|chordpro|png|jpe?g|webp|bmp|gif)$/i;
 
 /**
  * Files picked one by one, a whole folder, or a .zip (Google Drive downloads folders as .zip,

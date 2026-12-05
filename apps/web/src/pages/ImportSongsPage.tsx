@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FileUp, Camera, ClipboardPaste, Loader2, Check, CopyCheck, GitBranch, Sparkles, ChevronDown, Pencil, Merge,
-  AlertTriangle, ShieldCheck, WifiOff, ArrowRight, X, FolderOpen, Wand2,
+  AlertTriangle, ShieldCheck, WifiOff, ArrowRight, X, FolderOpen, Wand2, Presentation, ImageUp,
 } from 'lucide-react';
 import { parseChordPro, sheetToChordPro, toChordsAboveText, type SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
@@ -83,11 +83,12 @@ export function useSongImport(library: SongRecord[]) {
 export type SongImport = ReturnType<typeof useSongImport>;
 
 /** Hidden pickers: files (many), a folder, a camera photo. */
-export function Pickers({ imp, fileRef, folderRef, cameraRef }: {
+export function Pickers({ imp, fileRef, folderRef, cameraRef, photoRef }: {
   imp: SongImport;
   fileRef: React.RefObject<HTMLInputElement>;
   folderRef: React.RefObject<HTMLInputElement>;
   cameraRef?: React.RefObject<HTMLInputElement>;
+  photoRef?: React.RefObject<HTMLInputElement>;
 }) {
   const take = (e: React.ChangeEvent<HTMLInputElement>) => {
     void imp.addFiles([...(e.target.files ?? [])]);
@@ -98,6 +99,7 @@ export function Pickers({ imp, fileRef, folderRef, cameraRef }: {
       <input ref={fileRef} type="file" multiple accept={IMPORT_ACCEPT} hidden onChange={take} />
       <input ref={folderRef} type="file" multiple hidden onChange={take} {...{ webkitdirectory: '', directory: '' }} />
       {cameraRef && <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={take} />}
+      {photoRef && <input ref={photoRef} type="file" multiple accept="image/*" hidden onChange={take} />}
     </>
   );
 }
@@ -167,6 +169,7 @@ export function ImportSongsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
   const adding = imp.checked.filter((c) => c.included).length;
 
   const save = async () => {
@@ -179,7 +182,7 @@ export function ImportSongsPage() {
     }
   };
 
-  const pickers = <Pickers imp={imp} fileRef={fileRef} folderRef={folderRef} cameraRef={cameraRef} />;
+  const pickers = <Pickers imp={imp} fileRef={fileRef} folderRef={folderRef} cameraRef={cameraRef} photoRef={photoRef} />;
 
   if (result) {
     return (
@@ -215,19 +218,27 @@ export function ImportSongsPage() {
           >
             <FileUp size={36} className="mx-auto text-accent" />
             <div className="font-semibold text-lg mt-3">Choose files</div>
-            <div className="text-muted text-sm mt-1">PDF, Word (.docx), photos or screenshots, text, or a .zip. You can pick many at once.</div>
+            <div className="text-muted text-sm mt-1">PDF, Word (.docx), PowerPoint (.pptx), pictures, text, or a .zip. You can pick many at once.</div>
             <div className="text-muted text-xs mt-3 hidden md:block">or drop them here</div>
           </button>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition md:order-2" onClick={() => cameraRef.current?.click()}>
+            <Link to="/library/import/ppt" className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition col-span-2 md:col-span-3 border-accent/40">
+              <Presentation className="text-accent shrink-0" />
+              <span><span className="font-semibold block">From the pastor's PowerPoint</span><span className="text-xs text-muted">Split the slides into songs, name the parts, and make a lineup</span></span>
+            </Link>
+            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => photoRef.current?.click()}>
+              <ImageUp className="text-accent shrink-0" />
+              <span><span className="font-semibold block">Upload picture</span><span className="text-xs text-muted">photos or screenshots you have</span></span>
+            </button>
+            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => cameraRef.current?.click()}>
               <Camera className="text-accent shrink-0" />
-              <span><span className="font-semibold block">Take a photo</span><span className="text-xs text-muted">of a printed sheet</span></span>
+              <span><span className="font-semibold block">Take a photo</span><span className="text-xs text-muted">of a printed sheet, now</span></span>
             </button>
-            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition md:order-3" onClick={() => setPaste('')}>
+            <button className="card p-4 flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => setPaste('')}>
               <ClipboardPaste className="text-accent shrink-0" />
-              <span><span className="font-semibold block">Paste text</span><span className="text-xs text-muted">copied from a doc</span></span>
+              <span><span className="font-semibold block">Paste text</span><span className="text-xs text-muted">copied from a doc or slides</span></span>
             </button>
-            <button className="card p-4 hidden md:flex items-center gap-3 text-left hover:shadow-lift transition md:order-1" onClick={() => folderRef.current?.click()}>
+            <button className="card p-4 hidden md:flex items-center gap-3 text-left hover:shadow-lift transition" onClick={() => folderRef.current?.click()}>
               <FolderOpen className="text-accent shrink-0" />
               <span><span className="font-semibold block">Choose a folder</span><span className="text-xs text-muted">e.g. “Fast Song”</span></span>
             </button>
