@@ -154,37 +154,45 @@ export function BiblePage() {
                 <ReadIn />
               </div>
             )}
-            <p className="text-sm text-muted px-1">All are free to project and print (public domain, or free with credit). Download needs internet once. Get as many as you like, then tap <b>Use this</b> on the one to read. Only the ones marked <b>In use</b> are shown.</p>
+            <p className="text-sm text-muted px-1"><b>Get</b> downloads a Bible once (needs internet); after that it works offline. Get as many as you like, then tap <b>Use this</b> on the one to read. All are free to show and print.</p>
             {error && <p className="text-sm text-danger px-1 flex gap-1.5"><WifiOff size={15} className="shrink-0 mt-0.5" /> {error}</p>}
-            {TRANSLATIONS.map((t) => {
-              const has = installed.includes(t.id);
-              const inUse = t.id === main || t.id === second;
-              const dl = downloading?.id === t.id;
-              return (
-                <div key={t.id} className="card p-3 flex items-center gap-3">
-                  <span className={`pill text-xs shrink-0 ${t.lang === 'tl' ? 'bg-praise/15 text-praise' : 'bg-raised'}`}>{t.lang === 'tl' ? 'Tagalog' : 'English'}</span>
-                  <span className="flex-1 min-w-0">
-                    <span className="font-medium block">{t.short} · {t.name}</span>
-                    <span className="text-xs text-muted">{has ? 'On this device' : `${t.mb} MB`}{t.credit ? ' · Free to use with credit' : ''}</span>
-                    {dl && <span className="block h-1.5 rounded-full bg-raised mt-1 overflow-hidden"><span className="block h-full bg-accent transition-all" style={{ width: `${Math.round(downloading!.progress * 100)}%` }} /></span>}
-                  </span>
-                  {has ? (
-                    <span className="flex flex-col sm:flex-row items-stretch gap-1 shrink-0">
-                      {inUse ? (
-                        <span className="h-9 px-2.5 text-sm font-medium text-ok flex items-center gap-1"><Check size={15} /> In use</span>
-                      ) : (
-                        <button className="btn-soft h-9 px-3 text-sm" onClick={() => readWith(t.id)}>Use this</button>
-                      )}
-                      <button className="btn-ghost h-9 px-2.5 text-sm hover:text-danger" onClick={() => { if (confirm(`Remove ${t.short} from this device?`)) void bible.remove(t.id); }}><Trash2 size={15} /> Remove</button>
-                    </span>
-                  ) : (
-                    <button className="btn-soft h-9 px-3 text-sm" disabled={!!downloading} onClick={() => void bible.download(t.id)}>
-                      {dl ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {dl ? `${Math.round(downloading!.progress * 100)}%` : 'Get'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+            {([['tl', 'Tagalog'], ['en', 'English']] as const).map(([lang, label]) => (
+              <section key={lang} className="space-y-2 pt-1">
+                <h3 className="section-title px-1 pt-2">{label}</h3>
+                {TRANSLATIONS.filter((t) => t.lang === lang).map((t) => {
+                  const has = installed.includes(t.id);
+                  const inUse = t.id === main || t.id === second;
+                  const dl = downloading?.id === t.id;
+                  return (
+                    <div key={t.id} className={`card p-3 flex items-start gap-3 ${inUse ? 'border-ok/50' : ''}`}>
+                      <span className="flex-1 min-w-0">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <b className="font-semibold">{t.short}</b>
+                          {t.suggested && <span className="pill text-[11px] bg-accent/15 text-accent">Suggested</span>}
+                          {inUse && <span className="pill text-[11px] bg-ok/15 text-ok"><Check size={12} /> In use</span>}
+                        </span>
+                        <span className="block text-sm font-medium mt-0.5">{t.name}</span>
+                        <span className="block text-sm text-muted mt-0.5">{t.about}</span>
+                        <span className="block text-xs text-muted mt-1">{has ? 'On this device' : `${t.mb} MB download`}{t.credit ? ' · Free to use with credit' : ' · Public domain'}</span>
+                        {dl && <span className="block h-1.5 rounded-full bg-raised mt-2 overflow-hidden"><span className="block h-full bg-accent transition-all" style={{ width: `${Math.round(downloading!.progress * 100)}%` }} /></span>}
+                      </span>
+                      <span className="flex flex-col items-stretch gap-1 shrink-0">
+                        {has ? (
+                          <>
+                            {!inUse && <button className="btn-soft h-9 px-3 text-sm" onClick={() => readWith(t.id)}>Use this</button>}
+                            <button className="btn-ghost h-9 px-2.5 text-sm hover:text-danger" onClick={() => { if (confirm(`Remove ${t.short} from this device?`)) void bible.remove(t.id); }}><Trash2 size={15} /> Remove</button>
+                          </>
+                        ) : (
+                          <button className="btn-soft h-9 px-3 text-sm" disabled={!!downloading} onClick={() => void bible.download(t.id)}>
+                            {dl ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {dl ? `${Math.round(downloading!.progress * 100)}%` : 'Get'}
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
             {installed.length > 0 && <button className="btn-primary w-full" onClick={() => setManage(false)}>Done</button>}
           </div>
         </Sheet>

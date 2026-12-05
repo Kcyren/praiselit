@@ -20,31 +20,37 @@ export interface Translation {
   url?: string;
   /** Required credit line (open-licence translations). */
   credit?: string;
+  /** One plain line: what it is like and who it suits. */
+  about: string;
+  /** Shown as "Suggested" (best first choice in its language). */
+  suggested?: boolean;
 }
 
 const RAW = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/';
 
 /** All public domain, except the Tagalog ULB (free to use with credit, CC BY-SA 4.0). */
 export const TRANSLATIONS: Translation[] = [
-  { id: 'kjv', short: 'KJV', name: 'King James Version', lang: 'en', file: 'en_kjv', mb: 4.2 },
-  { id: 'tl1905', short: 'ADB', name: 'Ang Biblia (1905), Tagalog', lang: 'tl', file: 'tl_abtag', mb: 5.0 },
   {
     id: 'tlulb',
     short: 'TLULB',
-    name: 'Tagalog Unlocked Literal Bible (2018), modern Tagalog',
+    name: 'Tagalog Unlocked Literal Bible (2018)',
     lang: 'tl',
     file: 'tl_ulb',
     mb: 5.0,
     url: '/bibles/tl_ulb.json',
     credit: 'Tagalog Unlocked Literal Bible © 2018 Door43 World Missions Community, CC BY-SA 4.0 (eBible.org)',
+    about: 'Modern, everyday Tagalog. The closest free Bible to Magandang Balita (MBBTAG).',
+    suggested: true,
   },
-  { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en', file: 'en_web', mb: 4.2 },
-  { id: 'webbe', short: 'WEBBE', name: 'World English Bible (British)', lang: 'en', file: 'en_webbe', mb: 4.2 },
-  { id: 'asv', short: 'ASV', name: 'American Standard Version (1901)', lang: 'en', file: 'en_asv', mb: 4.2 },
-  { id: 'bbe', short: 'BBE', name: 'Bible in Basic English', lang: 'en', file: 'en_bbe', mb: 4.1 },
-  { id: 'darby', short: 'DARBY', name: 'Darby Translation', lang: 'en', file: 'en_darby', mb: 4.2 },
-  { id: 'dra', short: 'DRA', name: 'Douay-Rheims (1899)', lang: 'en', file: 'en_dra', mb: 4.2 },
-  { id: 'ylt', short: 'YLT', name: "Young's Literal Translation", lang: 'en', file: 'en_ylt98', mb: 4.3 },
+  { id: 'tl1905', short: 'ADB', name: 'Ang Biblia (1905), Tagalog', lang: 'tl', file: 'tl_abtag', mb: 5.0, about: 'Classic Tagalog (1905), the old church Bible wording.' },
+  { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en', file: 'en_web', mb: 4.2, about: 'Modern, easy English. Good for slides.', suggested: true },
+  { id: 'kjv', short: 'KJV', name: 'King James Version', lang: 'en', file: 'en_kjv', mb: 4.2, about: 'Classic English with thee and thou (1611/1769).' },
+  { id: 'webbe', short: 'WEBBE', name: 'World English Bible (British)', lang: 'en', file: 'en_webbe', mb: 4.2, about: 'Same as WEB, with British spelling.' },
+  { id: 'asv', short: 'ASV', name: 'American Standard Version (1901)', lang: 'en', file: 'en_asv', mb: 4.2, about: 'Classic, word-for-word English (1901).' },
+  { id: 'bbe', short: 'BBE', name: 'Bible in Basic English', lang: 'en', file: 'en_bbe', mb: 4.1, about: 'Very simple English, using about 1,000 basic words.' },
+  { id: 'dra', short: 'DRA', name: 'Douay-Rheims (1899)', lang: 'en', file: 'en_dra', mb: 4.2, about: 'Catholic English Bible (1899).' },
+  { id: 'darby', short: 'DARBY', name: 'Darby Translation', lang: 'en', file: 'en_darby', mb: 4.2, about: 'Word-for-word English (1890).' },
+  { id: 'ylt', short: 'YLT', name: "Young's Literal Translation", lang: 'en', file: 'en_ylt98', mb: 4.3, about: 'Very literal, word-for-word English (1898).' },
 ];
 
 export const translationById = (id: string) => TRANSLATIONS.find((t) => t.id === id);
