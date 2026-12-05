@@ -3,6 +3,9 @@ packages:
   - packages/*
   - apps/*
 # "@psalter/core": "*" is our own package in packages/core: link it instead of downloading it.
+allowBuilds:
+  esbuild: true
+  tesseract.js: false
 linkWorkspacePackages: true
 # Same as package.json "overrides": the pure-JavaScript Rollup (Windows Smart App Control blocks the native one).
 overrides:
