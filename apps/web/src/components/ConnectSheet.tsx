@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import QRCode from 'qrcode';
+import {
+  Smartphone, Tv, Radio, KeyRound, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
+} from 'lucide-react';
+import { controlUrl, joinUrl, type LiveStatus, type Transport } from '../lib/live';
+import { deviceKind, openOnSecondScreen } from '../lib/screens';
+import { AddPersonSheet } from './PairSheet';
+import { Sheet } from '../pages/SongPage';
+
+type Topic = 'phones' | 'screen' | 'stream' | 'helper';
+
+function useQr(text: string) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    void QRCode.toDataURL(text, { margin: 1, width: 480, color: { dark: '#0E1726', light: '#FFFFFF' } }).then(setSrc);
+  }, [text]);
+  return src;
+}
+
+function CopyLink({ url, label }: { url: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button className="btn-soft w-full" onClick={async () => { await navigator.clipboard.writeText(url).catch(() => undefined); setDone(true); }}>
+      {done ? <Check size={16} /> : <Copy size={16} />} {done ? 'Copied' : label}
+    </button>
+  );
+}
+
+/**
+ * One place for every way to connect, asked as a simple question:
+ * "How do you want to connect?" → phones · projector/TV · livestream · a helper.
+ */
+export function ConnectSheet({
+  transport, status, code, ctlKey, onClose, onCleanMode, startTopic,
+}: {
+  transport: Transport | null;
+  status: LiveStatus | null;
+  code: string;
+  ctlKey: string;
+  onClose: () => void;
+  /** Lead's own screen becomes slides only (for mirroring this phone). */
+  onCleanMode?: () => void;
+  startTopic?: Topic;
+}) {
+  const [topic, setTopic] = useState<Topic | null>(startTopic ?? null);
+  const [pairing, setPairing] = useState(false);
+  const online = status?.online === 'on';
+  const titles: Record<Topic, string> = {
+    phones: 'Phones & tablets follow along',
+    screen: 'Projector or TV',
+    stream: 'Livestream (OBS)',
+    helper: 'Let a helper control the slides',
+  };
+
+  if (pairing && transport) return <AddPersonSheet transport={transport} onClose={() => setPairing(false)} />;
+
+  return (
+    <Sheet title={topic ? titles[topic] : 'How do you want to connect?'} onClose={onClose}>
+      <div className="px-3 pb-3 space-y-4">
+        {topic && (
+          <button className="text-sm text-accent font-semibold flex items-center gap-1" onClick={() => setTopic(null)}>
+            <ChevronLeft size={16} /> All ways to connect
+          </button>
+        )}
+        {!topic && (
+          <>
+            <div className="text-xs text-muted flex items-center gap-1.5">
+              {online ? <Wifi size={13} className="text-ok" /> : <WifiOff size={13} className="text-praise" />}
+              {online ? 'Online' : 'No internet'}
+              {status?.hub ? ' · church laptop hub connected' : ''}
+              {status?.peers.length ? ` · ${status.peers.length} phone${status.peers.length === 1 ? '' : 's'} linked directly` : ''}
+            </div>
+            <div className="grid gap-2">
+              <Choice icon={<Smartphone size={22} />} title="Phones & tablets" sub="Musicians, singers, congregation follow along" onClick={() => setTopic('phones')} />
+              <Choice icon={<Tv size={22} />} title="Projector or TV" sub="Cable, TranScreen, another phone or laptop as the screen" onClick={() => setTopic('screen')} />
+              <Choice icon={<Radio size={22} />} title="Livestream (OBS)" sub="Lyrics on your Facebook / YouTube Live" onClick={() => setTopic('stream')} />
+              <Choice icon={<KeyRound size={22} />} title="A helper controls the slides" sub="e.g. the media person moves the slides for you" onClick={() => setTopic('helper')} />
+            </div>
+            <Link to="/help/connect" className="text-sm text-accent font-semibold flex items-center gap-1.5 px-1"><BookOpen size={15} /> Not sure? Read “How to connect”</Link>
+          </>
+        )}
+        {topic === 'phones' && <Phones code={code} online={online} onPair={() => setPairing(true)} canPair={!!transport} />}
+        {topic === 'screen' && <Screens code={code} ctlKey={ctlKey} onCleanMode={onCleanMode} onPair={() => setPairing(true)} />}
+        {topic === 'stream' && <Stream code={code} />}
+        {topic === 'helper' && <Helper code={code} ctlKey={ctlKey} />}
+      </div>
+    </Sheet>
+  );
+}
+
+function Choice({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="card p-3.5 flex items-center gap-3 text-left hover:border-accent/50 active:scale-[0.99] transition">
+      <span className="h-11 w-11 icon-tile shrink-0">{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-xs text-muted">{sub}</span>
+      </span>
+    </button>
+  );
+}
+
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <span className="step-dot mt-0.5">{n}</span>
+      <span className="text-sm">{children}</span>
+    </li>
+  );
+}
+
+function Phones({ code, online, onPair, canPair }: { code: string; online: boolean; onPair: () => void; canPair: boolean }) {
+  const qr = useQr(joinUrl(code));
+  return (
+    <div className="space-y-5">
+      <section className={`space-y-3 ${online ? '' : 'opacity-60'}`}>
+        <h3 className="font-semibold flex items-center gap-2"><Wifi size={17} className="text-ok" /> With internet</h3>
+        <div className="text-center">
+          {qr && <img src={qr} alt="Join QR code" className="w-44 h-44 mx-auto rounded-2xl bg-white p-2" />}
+          <div className="font-mono text-4xl font-bold tracking-[0.3em] mt-2">{code}</div>
+          <p className="text-sm text-muted mt-1">Scan, or open Psalter → <b>Lead</b> → type the code.</p>
+        </div>
+        {!online && <p className="text-xs text-praise">You're offline right now, so this only works once there's internet.</p>}
+      </section>
+      <section className="card p-4 space-y-3">
+        <h3 className="font-semibold flex items-center gap-2"><WifiOff size={17} className="text-accent" /> No internet (hotspot / Wi-Fi only)</h3>
+        <ol className="space-y-2">
+          <Step n={1}>Everyone joins the same hotspot or Wi-Fi.</Step>
+          <Step n={2}>Tap <b>Add a phone</b> below. They open <b>Lead → Join without internet</b> and scan your code.</Step>
+          <Step n={3}>You scan the reply code on their screen. Done: songs and slides come from you.</Step>
+        </ol>
+        <button className="btn-primary w-full h-12" disabled={!canPair} onClick={onPair}><UserPlus size={18} /> Add a phone</button>
+        <p className="text-xs text-muted">Bad camera? Use <b>Send the code</b> (text message, Quick Share, Bluetooth). Anyone already connected can add the next person.</p>
+      </section>
+      <section className="card p-4 space-y-2">
+        <h3 className="font-semibold flex items-center gap-2"><Laptop size={17} className="text-accent" /> Many people, no internet: church laptop hub</h3>
+        <p className="text-sm text-muted">
+          Run <b>Psalter Hub</b> on the laptop. Then people just open the laptop's address shown on its screen (e.g. <span className="font-mono">192.168.43.5:8090</span>) and type the code: no scanning back.
+        </p>
+        <Link to="/help/connect#hub" className="text-sm text-accent font-semibold">How to set up the hub</Link>
+      </section>
+    </div>
+  );
+}
+
+function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: string; onCleanMode?: () => void; onPair: () => void }) {
+  const url = `${location.origin}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
+  const qr = useQr(url);
+  const [opened, setOpened] = useState<string | null>(null);
+  const kind = deviceKind();
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">
+        The projector should show <b>only the slides</b>, never your buttons. Pick how the projector is connected:
+      </p>
+      {kind === 'laptop' && (
+        <section className="card p-4 space-y-2">
+          <h3 className="font-semibold flex items-center gap-2"><Monitor size={17} className="text-accent" /> This laptop, by cable or 2nd monitor</h3>
+          <ol className="space-y-1.5">
+            <Step n={1}>Plug in the projector. Press <b>Windows + P</b> → <b>Extend</b>.</Step>
+            <Step n={2}>Tap the button: slides open full-screen on the other screen. Your controls stay here.</Step>
+          </ol>
+          <button className="btn-primary w-full" onClick={async () => {
+            const r = await openOnSecondScreen(url, 'psalter-display');
+            setOpened(r === 'second-screen' ? 'Opened on the other screen. Double-click it for full screen if needed.' : r === 'window' ? 'Opened a window: drag it to the projector, then press F11 (or double-click) for full screen.' : 'Your browser blocked the window: allow pop-ups for Psalter and try again.');
+          }}><Maximize size={16} /> Send slides to 2nd screen</button>
+          {opened && <p className="text-xs text-muted">{opened}</p>}
+        </section>
+      )}
+      <section className="card p-4 space-y-2">
+        <h3 className="font-semibold flex items-center gap-2"><Tv size={17} className="text-accent" /> TranScreen or screen mirroring</h3>
+        <p className="text-sm text-muted">TranScreen shows <b>everything</b> on the device it mirrors. So mirror a device that shows only the slides:</p>
+        <ol className="space-y-1.5">
+          <Step n={1}>On the laptop, spare phone or tablet: scan this QR (or open the link). It becomes a <b>Projector screen</b>: full screen, no buttons.</Step>
+          <Step n={2}>Connect that device to TranScreen (PIN or IP) as usual.</Step>
+          <Step n={3}>You lead from your own phone; the projector follows.</Step>
+        </ol>
+        {qr && <img src={qr} alt="Projector screen QR code" className="w-40 h-40 mx-auto rounded-2xl bg-white p-2" />}
+        <CopyLink url={url} label="Copy projector link" />
+        <button className="btn-ghost w-full text-sm" onClick={onPair}><WifiOff size={15} /> No internet? Pair that device first (Add a phone)</button>
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Laptop also runs OBS? / Only one phone?</summary>
+          <ul className="list-disc pl-5 mt-2 space-y-1.5 text-muted">
+            <li><b>Laptop with OBS:</b> Windows + P → <b>Extend</b> (a 2nd monitor or a cheap HDMI dummy plug), make that screen the <b>main display</b> in Display settings, put the Projector screen there. TranScreen shares only that screen.</li>
+            <li><b>Android 14+:</b> if TranScreen offers “Share one app”, open the projector link in Chrome in split screen and share only Chrome.</li>
+            <li><b>Only your phone:</b> use <b>Clean mode</b>: your screen shows only the slide, you swipe or tap the edges to move.</li>
+          </ul>
+        </details>
+      </section>
+      {onCleanMode && (
+        <button className="card p-4 w-full text-left flex items-center gap-3 hover:border-accent/50" onClick={onCleanMode}>
+          <span className="h-10 w-10 icon-tile shrink-0"><Smartphone size={18} /></span>
+          <span>
+            <span className="block font-semibold">Mirroring this phone? Use Clean mode</span>
+            <span className="block text-xs text-muted">Only the slide shows. Swipe or tap the sides to move. Press and hold for controls.</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Stream({ code }: { code: string }) {
+  const [look, setLook] = useState<'bar' | 'shadow' | 'green' | 'slides'>('bar');
+  const base = location.origin;
+  const url = look === 'slides' ? `${base}/live/${code}?role=display&stream=1` : `${base}/live/${code}?role=overlay&look=${look}`;
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2">
+        {([['bar', 'Lyrics bar', 'Soft bar at the bottom'], ['shadow', 'Text only', 'See-through, words only'], ['green', 'Green screen', 'For ATEM / switchers'], ['slides', 'Full slides', 'Your slide design']] as const).map(([v, label, sub]) => (
+          <button key={v} onClick={() => setLook(v)} className={`rounded-xl px-3 py-2 text-left border-2 ${look === v ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
+            <div className="text-sm font-semibold">{label}</div>
+            <div className="text-xs text-muted">{sub}</div>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl bg-raised p-3 font-mono text-xs break-all">{url}</div>
+      <CopyLink url={url} label="Copy link for OBS" />
+      <ol className="space-y-1.5">
+        <Step n={1}>In <b>OBS Studio</b>: Sources → <b>+</b> → <b>Browser</b>.</Step>
+        <Step n={2}>Paste the link. Width <b>1920</b>, height <b>1080</b>.</Step>
+        <Step n={3}>Put it above your camera in each scene. Switch scenes freely: it keeps following the slides.</Step>
+      </ol>
+      <p className="text-xs text-muted flex gap-1.5"><ShieldAlert size={14} className="shrink-0 mt-0.5" /> No internet at church? OBS needs the <b>Psalter Hub</b> running on the same laptop; then the link starts with <span className="font-mono">http://localhost:8090</span>.</p>
+    </div>
+  );
+}
+
+function Helper({ code, ctlKey }: { code: string; ctlKey: string }) {
+  const url = controlUrl(code, ctlKey);
+  const qr = useQr(url);
+  return (
+    <div className="space-y-3 text-center">
+      {qr && <img src={qr} alt="Control QR code" className="w-48 h-48 mx-auto rounded-2xl bg-white p-2" />}
+      <div className="rounded-xl bg-praise/10 text-sm p-3 text-left flex gap-2">
+        <ShieldAlert size={18} className="text-praise shrink-0 mt-0.5" />
+        <span>Anyone with this code can move the slides. Share it only with your helper (e.g. the media person).</span>
+      </div>
+      <CopyLink url={url} label="Copy control link" />
+    </div>
+  );
+}

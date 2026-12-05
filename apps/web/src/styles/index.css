@@ -5,58 +5,58 @@
 /* Theme tokens (RGB triplets so Tailwind can apply alpha) + depth tokens (shadows, gradients, glows). */
 :root,
 [data-theme='dark'] {
-  --bg: 11 18 31;          /* deep navy ink */
-  --surface: 21 32 51;
-  --raised: 31 45 70;
-  --line: 52 69 99;
-  --ink: 244 238 226;      /* soft ivory */
-  --muted: 152 164 186;
-  --accent: 224 177 90;    /* warm gold */
-  --accent-hi: 246 208 132;
+  --bg: 22 29 43;          /* deep navy ink */
+  --surface: 30 39 57;
+  --raised: 40 51 72;
+  --line: 60 74 100;
+  --ink: 235 231 222;      /* soft ivory */
+  --muted: 158 168 186;
+  --accent: 219 183 115;    /* warm gold */
+  --accent-hi: 240 208 148;
   --accent-ink: 28 20 6;
-  --chord: 236 190 100;
-  --praise: 245 158 91;
-  --worship: 139 160 255;
-  --danger: 239 98 98;
-  --ok: 94 200 140;
-  --card-top: 27 40 63;
-  --card-bottom: 19 29 47;
-  --hl: rgba(255, 255, 255, 0.06);
+  --chord: 230 192 120;
+  --praise: 236 160 108;
+  --worship: 150 168 240;
+  --danger: 228 112 112;
+  --ok: 110 196 148;
+  --card-top: 33 43 63;
+  --card-bottom: 28 37 55;
+  --hl: rgba(255, 255, 255, 0.05);
   --glow-1: 224 177 90;
   --glow-2: 90 120 220;
-  --glow-a: 0.1;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -10px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 22px 48px -16px rgba(0, 0, 0, 0.7);
-  --shadow-dock: 0 -10px 30px -10px rgba(0, 0, 0, 0.6);
+  --glow-a: 0.08;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.16), 0 10px 26px -12px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.16), 0 20px 44px -18px rgba(0, 0, 0, 0.45);
+  --shadow-dock: 0 -8px 26px -12px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 
 [data-theme='light'] {
-  --bg: 245 242 236;       /* warm white */
+  --bg: 247 245 241;       /* warm white */
   --surface: 255 255 255;
-  --raised: 239 235 227;
-  --line: 225 218 204;
-  --ink: 22 28 42;
-  --muted: 98 104 118;
-  --accent: 182 128 30;    /* rich gold */
-  --accent-hi: 226 174 72;
+  --raised: 242 239 233;
+  --line: 232 226 216;
+  --ink: 44 50 64;
+  --muted: 114 120 132;
+  --accent: 178 136 60;    /* rich gold */
+  --accent-hi: 222 182 106;
   --accent-ink: 255 255 255;
-  --chord: 178 94 8;
-  --praise: 205 102 28;
-  --worship: 72 92 210;
-  --danger: 205 52 52;
-  --ok: 28 140 82;
+  --chord: 176 104 34;
+  --praise: 200 116 56;
+  --worship: 92 110 200;
+  --danger: 196 74 74;
+  --ok: 48 140 92;
   --card-top: 255 255 255;
-  --card-bottom: 252 250 246;
+  --card-bottom: 253 252 249;
   --hl: rgba(255, 255, 255, 0.95);
   --glow-1: 236 196 112;
   --glow-2: 160 180 240;
-  --glow-a: 0.28;
-  --shadow-sm: 0 1px 2px rgba(70, 50, 15, 0.07), 0 2px 6px -1px rgba(70, 50, 15, 0.06);
-  --shadow-md: 0 1px 2px rgba(70, 50, 15, 0.06), 0 8px 22px -8px rgba(70, 50, 15, 0.16), 0 18px 40px -20px rgba(70, 50, 15, 0.12);
-  --shadow-lg: 0 2px 4px rgba(70, 50, 15, 0.06), 0 18px 44px -14px rgba(70, 50, 15, 0.24);
-  --shadow-dock: 0 -8px 28px -12px rgba(70, 50, 15, 0.2);
+  --glow-a: 0.22;
+  --shadow-sm: 0 1px 2px rgba(70, 55, 30, 0.05), 0 2px 6px -1px rgba(70, 55, 30, 0.04);
+  --shadow-md: 0 1px 2px rgba(70, 55, 30, 0.04), 0 8px 22px -10px rgba(70, 55, 30, 0.12);
+  --shadow-lg: 0 2px 4px rgba(70, 55, 30, 0.05), 0 18px 40px -16px rgba(70, 55, 30, 0.18);
+  --shadow-dock: 0 -6px 24px -12px rgba(70, 55, 30, 0.14);
   color-scheme: light;
 }
 
@@ -140,6 +140,10 @@ body {
 }
 
 @layer components {
+  /* Numbered step marker in forms ("1 Song details"). */
+  .step-dot {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent text-xs font-bold shrink-0;
+  }
   /* Raised surface: top-lit gradient, hairline highlight, layered shadow. */
   .card {
     @apply rounded-2xl border border-line/60;
@@ -299,4 +303,22 @@ body {
     background: white;
     color: black;
   }
+}
+
+/* ---------- Slide transitions (Present, Presenter outputs, projector screens) ---------- */
+@keyframes ps-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ps-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes ps-push-in-next { from { transform: translate3d(100%, 0, 0) } to { transform: none } }
+@keyframes ps-push-out-next { from { transform: none } to { transform: translate3d(-100%, 0, 0) } }
+@keyframes ps-push-in-prev { from { transform: translate3d(-100%, 0, 0) } to { transform: none } }
+@keyframes ps-push-out-prev { from { transform: none } to { transform: translate3d(100%, 0, 0) } }
+@keyframes ps-wipe-in-next { from { clip-path: inset(0 0 0 100%) } to { clip-path: inset(0 0 0 0) } }
+@keyframes ps-wipe-in-prev { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes ps-zoom-in { from { opacity: 0; transform: scale(0.92) } to { opacity: 1; transform: none } }
+@keyframes ps-zoom-out { from { opacity: 1; transform: none } to { opacity: 0; transform: scale(1.06) } }
+@keyframes ps-morph-in { from { opacity: 0; filter: blur(6px); transform: translate3d(0, 2%, 0) } to { opacity: 1; filter: none; transform: none } }
+@keyframes ps-morph-out { from { opacity: 1; filter: none; transform: none } to { opacity: 0; filter: blur(6px); transform: translate3d(0, -2%, 0) } }
+.ps-layer { position: absolute; inset: 0; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) {
+  .ps-layer { animation: none !important; }
 }

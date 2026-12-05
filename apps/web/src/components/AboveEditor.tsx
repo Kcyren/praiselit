@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Lightbulb, X, Type, Rows3, KeyRound, CornerDownLeft, Repeat } from 'lucide-react';
 import {
   SECTION_CHOICES, canonicalHeader, detectTitleLine, findRepeatedPart, guessKey, headerCompletions, isDoubleSpacedText,
-  nextVerseNumber, readChordLine, removeTitleLine, sheetToChordPro, tightenSpacing,
+  normalizeNewlines, readChordLine, removeTitleLine, renumberSections, sheetToChordPro, tightenSpacing,
 } from '@psalter/core';
 
 const HEADER_LINE = /^\s*\[([^\]]+)\]\s*$/;
@@ -64,7 +64,6 @@ export function AboveEditor({
   const [caretLine, setCaretLine] = useState(0);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const lines = value.split('\n');
-  const verseN = nextVerseNumber(value);
 
   const setText = (text: string, caret?: number) => {
     onChange(text);
@@ -79,12 +78,20 @@ export function AboveEditor({
     }
   };
 
+  /** After a label changes: tidy numbering (Verse → Verse 1, 2…) and keep the cursor on its line. */
+  const setLabelled = (text: string, caret: number, atLineStart = false) => {
+    const line = lineAt(text, caret);
+    const out = renumberSections(text);
+    const ls = out.split('\n');
+    setText(out, lineStart(ls, line) + (atLineStart ? 0 : (ls[line]?.length ?? 0)));
+  };
+
   const tapSection = (header: string) => {
     const el = ref.current;
     const s = el?.selectionStart ?? value.length;
     const e = el?.selectionEnd ?? s;
     const r = applySection(value, s, e, header);
-    setText(r.text, r.caret);
+    setLabelled(r.text, r.caret);
   };
 
   const trackCaret = () => {
@@ -98,7 +105,7 @@ export function AboveEditor({
   const replaceCurrentLine = (header: string) => {
     const next = [...lines];
     next[caretLine] = header;
-    setText(next.join('\n'), lineStart(next, caretLine) + header.length);
+    setLabelled(next.join('\n'), lineStart(next, caretLine) + header.length);
   };
 
   // Typing "verse 2" / "chorus:" then Enter turns it into a proper [Verse 2] label.
@@ -114,7 +121,7 @@ export function AboveEditor({
     e.preventDefault();
     ls[i] = canon;
     ls.splice(i + 1, 0, '');
-    setText(ls.join('\n'), lineStart(ls, i + 1));
+    setLabelled(ls.join('\n'), lineStart(ls, i + 1), true);
   };
 
   // Whole-song suggestions.
@@ -122,14 +129,17 @@ export function AboveEditor({
   const doubleSpaced = useMemo(() => isDoubleSpacedText(value), [value]);
   const keyGuess = useMemo(() => guessKey(sheetToChordPro(value)), [value]);
   const repeated = useMemo(() => findRepeatedPart(value), [value]);
-  const outline = useMemo(
-    () =>
-      value
-        .split('\n')
-        .map((l, i) => ({ i, label: HEADER_LINE.exec(l)?.[1] ?? canonicalHeader(l)?.slice(1, -1) }))
-        .filter((x): x is { i: number; label: string } => !!x.label),
-    [value],
-  );
+  // Every part of the song in order: labelled ones by name, unlabelled ones as "Name this part".
+  const outline = useMemo(() => {
+    const out: { i: number; label: string; unnamed?: boolean }[] = [];
+    const ls = value.split('\n');
+    ls.forEach((l, i) => {
+      const label = HEADER_LINE.exec(l)?.[1] ?? canonicalHeader(l)?.slice(1, -1);
+      if (label && !readChordLine(l)) out.push({ i, label });
+      else if (l.trim() && !ls[i - 1]?.trim()) out.push({ i, label: 'Name this part', unnamed: true });
+    });
+    return out;
+  }, [value]);
   const lyricLines = lines.filter((l) => l.trim() && !readChordLine(l) && !isHeader(l)).length;
 
   const suggestions: { id: string; icon: React.ReactNode; text: React.ReactNode; action: string; run: () => void }[] = [];
@@ -171,7 +181,7 @@ export function AboveEditor({
           text = r.text;
           caret = r.caret;
         }
-        setText(text, caret);
+        setLabelled(text, caret);
       },
     });
   }
@@ -203,19 +213,19 @@ export function AboveEditor({
       {/* Section bar: highlight lines (or put the cursor on a line), then tap what that part is. */}
       <div className="card p-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
-          <span className="text-xs text-muted px-1.5 shrink-0">Mark part:</span>
+          <span className="text-xs text-muted px-1.5 shrink-0">Name this part:</span>
           {SECTION_CHOICES.map((c) => {
-            const label = c.numbered ? `Verse ${verseN}` : c.label;
+            const label = c.label;
             return (
               <button
                 key={c.type}
-                className="chip h-8 px-3 shrink-0"
+                className="chip h-9 px-3.5 shrink-0 font-medium"
                 // Keep the textarea's selection when the button is pressed.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => tapSection(`[${label}]`)}
                 title={`Make the highlighted lines (or the line with the cursor) the ${label}`}
               >
-                {c.numbered ? `V${verseN}` : c.label}
+                {c.label}
               </button>
             );
           })}
@@ -237,9 +247,12 @@ export function AboveEditor({
         ref={ref}
         className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y whitespace-pre overflow-x-auto"
         value={value}
+        placeholder={'Type or paste the lyrics here.\n\nPut chords on the line above the words, like:\n\n  G             C\nAmazing grace how sweet the sound\n\nThen tap a line and choose Verse, Chorus… above.'}
         onChange={(e) => {
-          onChange(e.target.value);
-          setCaretLine(lineAt(e.target.value, e.target.selectionStart));
+          // Text copied from PowerPoint uses hidden line-break characters: make them real lines.
+          const v = /[\v\f\u2028\u2029]/.test(e.target.value) ? normalizeNewlines(e.target.value) : e.target.value;
+          onChange(v);
+          setCaretLine(lineAt(v, e.target.selectionStart));
         }}
         onKeyDown={onKeyDown}
         onKeyUp={trackCaret}
@@ -257,11 +270,12 @@ export function AboveEditor({
             {outline.map((o) => (
               <button
                 key={o.i}
-                className="pill bg-raised text-ink hover:bg-accent/15"
+                className={`pill ${o.unnamed ? 'border border-dashed border-accent/60 text-accent bg-transparent' : 'bg-raised text-ink'} hover:bg-accent/15`}
+                title={o.unnamed ? 'This part has no name yet: tap, then choose Verse, Chorus… above' : undefined}
                 onClick={() => {
                   const pos = lineStart(lines, o.i);
                   ref.current?.focus();
-                  ref.current?.setSelectionRange(pos, pos + (lines[o.i]?.length ?? 0));
+                  ref.current?.setSelectionRange(pos, o.unnamed ? pos : pos + (lines[o.i]?.length ?? 0));
                   setCaretLine(o.i);
                 }}
               >
@@ -273,7 +287,7 @@ export function AboveEditor({
           lyricLines >= 4 && <p className="flex gap-1.5"><Lightbulb size={15} className="text-accent shrink-0 mt-0.5" /> Label the parts: put the cursor on the first line of the chorus (or highlight its lines) and tap <b className="text-ink">Chorus</b> above.</p>
         )}
         <p>
-          Chords go on the line <b className="text-ink">above</b> the words. Labels: tap a part above, or type <code className="text-ink">verse 2</code> / <code className="text-ink">chorus</code> on its own line and press Enter.
+          Chords go on the line <b className="text-ink">above</b> the words. To name a part, tap its first line and choose <b className="text-ink">Verse</b>, <b className="text-ink">Chorus</b>… above, or type <code className="text-ink">verse</code> / <code className="text-ink">chorus</code> on its own line and press Enter. Verses are numbered for you.
         </p>
       </div>
     </div>

@@ -24,8 +24,14 @@ export interface FolderItem {
 
 export interface Folder {
   id: string;
+  /** Title or theme, e.g. "Great Is Thy Faithfulness" (the service name is separate). */
   name: string;
+  /** Service, e.g. "Sunday Service", "Youth Night". */
+  service?: string;
+  /** Local date-time "YYYY-MM-DDTHH:mm" when the service starts. */
   scheduledAt?: string;
+  /** At the start time, projector screens leave the welcome loop and show the first slide (default on). */
+  autoStart?: boolean;
   items: FolderItem[];
   /** Hand-edited slides (overrides the automatic deck until reset). */
   deck?: import('./sets').DeckSlide[];

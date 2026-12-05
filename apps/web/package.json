@@ -28,7 +28,8 @@
     "pdfjs-dist": "4.10.38",
     "mammoth": "1.8.0",
     "tesseract.js": "5.1.1",
-    "jszip": "3.10.2"
+    "jszip": "3.10.2",
+    "jsqr": "^1.4.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

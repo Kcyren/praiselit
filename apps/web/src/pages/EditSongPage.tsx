@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Wand2, Copy, Save, Eye, Pencil, Info, MousePointerClick, Code2, Check, X } from 'lucide-react';
+import { Wand2, Copy, Save, Eye, Pencil, Info, MousePointerClick, Code2, Check, X, ClipboardPaste, FileUp, Camera, ChevronDown, Loader2, AlertTriangle, Presentation } from 'lucide-react';
 import { TapChordEditor } from '../components/TapChordEditor';
 import { AboveEditor } from '../components/AboveEditor';
 import {
@@ -16,14 +16,7 @@ import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { ChordChart } from '../components/ChordChart';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
-
-const TEMPLATE = `{verse 1}
-[G]Type your lyrics here with [C]chords in [D]brackets
-Or paste chords-over-lyrics and tap Auto-format
-
-{chorus}
-[G]Chorus line one
-`;
+import { ACCEPT, readSongFile } from '../lib/docread';
 
 export function EditSongPage() {
   const { id = 'new' } = useParams();
@@ -43,7 +36,7 @@ export function EditSongPage() {
           artist: '',
           type: 'praise',
           key: 'G',
-          body: TEMPLATE,
+          body: '',
           source: 'mine',
           updatedAt: new Date().toISOString(),
         },
@@ -70,7 +63,7 @@ export function EditSongPage() {
 
   const save = async () => {
     if (!form.title.trim()) return setError('Please add a title.');
-    if (!parsed.sections.length) return setError('Please add some lyrics.');
+    if (!parsed.sections.length) return setError('Add some lyrics first (type, paste or upload them).');
     if (!useSettings.getState().rightsAcknowledged) return setRightsPrompt(true);
     let record: SongRecord;
     if (isNew) {
@@ -93,6 +86,49 @@ export function EditSongPage() {
   };
 
   const sectionCount = parsed.sections.length;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const empty = !form.body.trim() && !above.trim();
+
+  /** Use pasted / read text as this song's lyrics (title and key filled in when found). */
+  const useText = (text: string, from: string) => {
+    const r = formatPastedSong(text);
+    setBody(r.body);
+    const filled: string[] = [];
+    if (r.title && !form.title.trim()) {
+      up('title', r.title);
+      filled.push(`title “${r.title}”`);
+    }
+    if (r.key && r.key !== form.key) {
+      up('key', r.key);
+      filled.push(`key ${r.key}`);
+    }
+    const n = parseChordPro(r.body).sections.length;
+    setNotice(
+      <>
+        Added {n} part{n === 1 ? '' : 's'} from {from}{filled.length ? ` and filled in the ${filled.join(' and ')}` : ''}. Check the words below, then name each part (Verse, Chorus…) by tapping its first line.
+        {r.otherSongs > 0 && <> It had {r.otherSongs} more song{r.otherSongs === 1 ? '' : 's'}: use <Link to="/library/import" className="underline text-accent">Add songs from files</Link> to add them all at once.</>}
+      </>,
+    );
+    setTab('above');
+  };
+
+  const readFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setReading(`Reading ${file.name}…`);
+    try {
+      const r = await readSongFile(file, (label) => setReading(label));
+      if (!r.text.trim()) throw new Error('No words were found. If it’s a picture, try a clearer photo, or paste the text.');
+      useText(r.text, r.via === 'ocr' ? 'the picture (a best guess: please check it)' : file.name);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setReading(null);
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto pb-28">
@@ -111,11 +147,13 @@ export function EditSongPage() {
       <div className="px-4 md:px-8 grid lg:grid-cols-[minmax(0,420px)_1fr] gap-6">
         {/* Details */}
         <div className="space-y-4">
+          <div className="card p-4 space-y-4">
+          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">1</span> Song details</h2>
           <Field label="Title">
-            <input className="input" value={form.title} onChange={(e) => up('title', e.target.value)} placeholder="Song title" />
+            <input className="input" value={form.title} onChange={(e) => up('title', e.target.value)} placeholder="e.g. Great Things" />
           </Field>
-          <Field label="Artist / songwriter">
-            <input className="input" value={form.artist} onChange={(e) => up('artist', e.target.value)} placeholder="Who wrote it" />
+          <Field label="Artist or songwriter">
+            <input className="input" value={form.artist} onChange={(e) => up('artist', e.target.value)} placeholder="Optional, e.g. Phil Wickham" />
           </Field>
           {asVariant && (
             <Field label="Version name">
@@ -123,7 +161,7 @@ export function EditSongPage() {
             </Field>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Type">
+            <Field label="Praise or worship?">
               <Segmented value={form.type} onChange={(v) => up('type', v)} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
             </Field>
             <Field label="Key">
@@ -132,6 +170,24 @@ export function EditSongPage() {
                 <optgroup label="Minor">{ALL_MINOR_KEYS.map((k) => <option key={k}>{k}</option>)}</optgroup>
               </select>
             </Field>
+          </div>
+          </div>
+
+          <button
+            type="button"
+            className="card w-full p-4 flex items-center gap-3 text-left hover:border-accent/50"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+          >
+            <div className="flex-1">
+              <div className="font-semibold">More details <span className="text-muted font-normal">(optional)</span></div>
+              <div className="text-sm text-muted">Tempo, capo, song order, YouTube, copyright…</div>
+            </div>
+            <ChevronDown size={20} className={`transition ${moreOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {moreOpen && (
+          <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Tempo (BPM)">
               <input className="input" type="number" min={30} max={250} value={form.tempo ?? ''} onChange={(e) => up('tempo', e.target.value ? Number(e.target.value) : undefined)} placeholder="e.g. 72" />
             </Field>
@@ -159,7 +215,7 @@ export function EditSongPage() {
           <Field label="Themes">
             <input className="input" value={(form.themes ?? []).join(', ')} onChange={(e) => up('themes', list(e.target.value))} placeholder="Grace, Cross, Healing" />
           </Field>
-          <Field label="Arrangement / song order" hint={`Section codes: ${parsed.sections.map((s) => s.code).join(', ') || '…'}`}>
+          <Field label="Song order (optional)" hint={`Use the part codes: ${parsed.sections.map((s) => s.code).join(', ') || '…'}`}>
             <input className="input" value={form.arrangement ?? ''} onChange={(e) => up('arrangement', e.target.value)} placeholder="Intro, V1, C, V2, C, B x2, C" />
           </Field>
           <Field label="Strumming pattern">
@@ -174,30 +230,48 @@ export function EditSongPage() {
               <input className="input" value={form.ccli ?? ''} onChange={(e) => up('ccli', e.target.value || undefined)} placeholder="CCLI song #" />
             </div>
           </Field>
+          </div>
+          )}
         </div>
 
         {/* Lyrics & chords */}
         <div className="space-y-3 min-w-0">
-          <Tip id="editor-modes" title="Three ways to add chords">
-            <b>Chords above</b>: type chords on the line over the words, like a chord sheet. <b>Tap chords</b>: tap a word and pick a chord.
-            <b> Inline</b>: for experts, e.g. A[G]mazing. Copied lyrics from a website? Use <b>Paste & auto-format</b>.
+          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">2</span> Lyrics & chords</h2>
+          <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+          {reading ? (
+            <div className="card p-5 flex items-center gap-3"><Loader2 className="animate-spin text-accent" size={22} /> <span className="text-sm">{reading}</span></div>
+          ) : (
+            <div className={`grid gap-2 ${empty ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-3'}`}>
+              <StartButton icon={<ClipboardPaste size={20} />} label="Paste lyrics" sub="From a website, Docs or PowerPoint" big={empty} onClick={() => setPaste('')} />
+              <StartButton icon={<FileUp size={20} />} label="Upload a file" sub="Picture, PDF, Word or PowerPoint" big={empty} onClick={() => fileRef.current?.click()} />
+              <StartButton icon={<Camera size={20} />} label="Take a photo" sub="Of a printed song sheet" big={empty} onClick={() => photoRef.current?.click()} />
+            </div>
+          )}
+          {empty && (
+            <p className="text-sm text-muted flex items-center gap-2">
+              <Presentation size={16} className="shrink-0" /> Many songs in one PowerPoint or PDF?{' '}
+              <Link to="/library/import" className="underline text-accent">Add them all at once</Link>
+            </p>
+          )}
+          <Tip id="editor-modes" title="How to add chords">
+            <b>Type it</b>: chords on the line above the words, like a chord sheet. <b>Tap to add chords</b>: tap a word, pick a chord.
+            <b> Advanced</b>: for experts, e.g. A[G]mazing. Then name each part (Verse, Chorus…) with the buttons above the lyrics.
           </Tip>
           <div className="flex items-center gap-2 flex-wrap">
             <Segmented
               value={tab}
               onChange={switchTab}
               options={[
-                { value: 'above', label: <span className="flex items-center gap-1.5"><Pencil size={15} />Chords above</span> },
-                { value: 'tap', label: <span className="flex items-center gap-1.5"><MousePointerClick size={15} />Tap chords</span> },
-                { value: 'code', label: <span className="flex items-center gap-1.5"><Code2 size={15} />Inline</span> },
+                { value: 'above', label: <span className="flex items-center gap-1.5"><Pencil size={15} />Type it</span> },
+                { value: 'tap', label: <span className="flex items-center gap-1.5"><MousePointerClick size={15} />Tap to add chords</span> },
+                { value: 'code', label: <span className="flex items-center gap-1.5"><Code2 size={15} />Advanced</span> },
                 { value: 'preview', label: <span className="flex items-center gap-1.5"><Eye size={15} />Preview</span> },
               ]}
             />
-            <button className="btn-soft h-10 text-sm" onClick={() => setPaste('')}>
-              <Wand2 size={16} /> Paste & auto-format
-            </button>
             <button
               className="btn-soft h-10 text-sm"
+              hidden={empty}
               title="Fill chord-less verses/choruses using the first one"
               onClick={() => setBody(serializeChordPro(fillChordsFromFirst(parsed), { includeMeta: false }))}
             >
@@ -256,7 +330,7 @@ export function EditSongPage() {
 
       <div className="fixed bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60 safe-bottom">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-3 flex items-center gap-3">
-          {error && <p className="text-danger text-sm flex-1">{error}</p>}
+          {error && <p className="text-danger text-sm flex-1 flex items-center gap-1.5"><AlertTriangle size={16} className="shrink-0" /> {error}</p>}
           <div className="flex-1" />
           <button className="btn-ghost" onClick={() => nav(-1)}>Cancel</button>
           <button className="btn-primary" onClick={save}><Save size={18} /> Save</button>
@@ -292,45 +366,27 @@ export function EditSongPage() {
       )}
 
       {paste !== null && (
-        <Sheet title="Paste & auto-format" onClose={() => setPaste(null)}>
+        <Sheet title="Paste lyrics" onClose={() => setPaste(null)}>
           <div className="px-2 space-y-3">
             <p className="text-sm text-muted px-2">
-              Paste lyrics with chords on the line above (from a website or a document). Headers like “Verse 1:” or “Chorus” are detected automatically.
+Paste the words (with or without chords above them) from a website, Google Docs, Word or PowerPoint. The title, key and labels like “Chorus:” are picked up for you.
             </p>
             <textarea
               autoFocus
               className="w-full h-64 rounded-xl bg-raised p-3 font-mono text-sm outline-none"
               value={paste}
               onChange={(e) => setPaste(e.target.value)}
-              placeholder={'Verse 1:\nG          C        G\nAmazing grace how sweet the sound'}
+              placeholder={'Paste here…'}
             />
             <button
               className="btn-primary w-full"
               disabled={!paste.trim()}
               onClick={() => {
-                const r = formatPastedSong(paste);
-                setBody(r.body);
-                const filled: string[] = [];
-                if (r.title && !form.title.trim()) {
-                  up('title', r.title);
-                  filled.push(`title “${r.title}”`);
-                }
-                if (r.key && r.key !== form.key) {
-                  up('key', r.key);
-                  filled.push(`key ${r.key}`);
-                }
-                const n = parseChordPro(r.body).sections.length;
-                setNotice(
-                  <>
-                    Formatted into {n} part{n === 1 ? '' : 's'}{filled.length ? ` and filled in the ${filled.join(' and ')}` : ''}. You can keep editing below: tap a part name to relabel lines.
-                    {r.otherSongs > 0 && <> The paste had {r.otherSongs} more song{r.otherSongs === 1 ? '' : 's'}: use <Link to="/library/import" className="underline text-accent">Add songs from files</Link> to add them all at once.</>}
-                  </>,
-                );
+                useText(paste, 'your paste');
                 setPaste(null);
-                setTab('above');
               }}
             >
-              <Wand2 size={18} /> Convert
+              <Wand2 size={18} /> Use these lyrics
             </button>
           </div>
         </Sheet>
@@ -346,5 +402,21 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       {children}
       {hint && <span className="block text-xs text-muted mt-1">{hint}</span>}
     </label>
+  );
+}
+
+function StartButton({ icon, label, sub, big, onClick }: { icon: React.ReactNode; label: string; sub: string; big: boolean; onClick: () => void }) {
+  return big ? (
+    <button type="button" className="card p-4 flex items-center sm:flex-col sm:items-start gap-3 text-left hover:border-accent/50 active:scale-[0.98] transition" onClick={onClick}>
+      <span className="h-10 w-10 icon-tile shrink-0">{icon}</span>
+      <span>
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-xs text-muted">{sub}</span>
+      </span>
+    </button>
+  ) : (
+    <button type="button" className="btn-soft h-10 text-sm justify-center px-2" onClick={onClick} title={sub}>
+      {icon} <span className="truncate">{label}</span>
+    </button>
   );
 }

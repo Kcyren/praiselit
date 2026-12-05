@@ -3,13 +3,16 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode';
 import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
-  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn,
+  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle,
 } from 'lucide-react';
 import { transposeKey, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, canGoOnline, connect, joinUrl, liveSnapshot, newSessionCode, type LiveMsg, type LivePos, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, canGoOnline, connect, joinUrl, liveSnapshot, newSessionCode, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { inviteCode } from '../lib/peer';
+import { QrScanner } from '../components/QrScanner';
+import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
 import type { SharedSet } from '../lib/share';
 import { uid } from '../lib/db';
 import { PageHeader, EmptyState } from '../components/ui';
@@ -21,6 +24,10 @@ import { LiveLeader } from './LiveLeader';
 import { scrollToSection, usePedalKeys, useWakeLock } from '../lib/hooks';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
+import { SlideStage } from '../components/SlideStage';
+import { WelcomeLoop } from '../components/WelcomeLoop';
+import { EMPTY_PROFILE, parseLocalDateTime, type Announcement } from '../lib/church';
+import { useSwipe } from '../lib/swipe';
 
 // ============================== Entry ==============================
 
@@ -34,9 +41,17 @@ function LiveHome() {
   const { sets, loaded, load } = useSets();
   const nav = useNavigate();
   const [code, setCode] = useState('');
+  const [params] = useSearchParams();
+  const [scan, setScan] = useState(params.get('join') === 'offline');
+  const [scanError, setScanError] = useState<string | null>(null);
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+  const onInvite = (text: string) => {
+    const c = inviteCode(text);
+    if (!c) return setScanError('That isn’t a Psalter invite. Ask the leader to open Connect → “Add a phone (no internet)”.');
+    nav(`/live/${c}?invite=${encodeURIComponent(text)}`);
+  };
 
   return (
     <div className="max-w-3xl mx-auto pb-10">
@@ -54,6 +69,22 @@ function LiveHome() {
             <button className="btn-primary h-14 px-6" disabled={code.length !== 4}>Join</button>
           </div>
         </form>
+
+        <div className="card p-5 md:p-6">
+          <h2 className="font-semibold text-lg flex items-center gap-2"><WifiOff size={20} className="text-accent" /> Join without internet</h2>
+          <p className="text-sm text-muted mt-1">
+            On the leader's hotspot or the same Wi-Fi with no internet: the leader (or anyone already connected) taps <b>Connect → Add a phone</b>. Scan their code here, then show them your reply code.
+          </p>
+          {scan ? (
+            <div className="mt-4 space-y-2">
+              {scanError && <p className="text-sm text-danger">{scanError}</p>}
+              <QrScanner onResult={onInvite} hint="Point at the leader's “Add a phone” QR." />
+              <button className="btn-ghost w-full" onClick={() => setScan(false)}>Cancel</button>
+            </div>
+          ) : (
+            <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan(true); }}><ScanLine size={18} /> Scan the leader's code</button>
+          )}
+        </div>
 
         <section>
           <h2 className="section-title mb-2 px-1">Lead a session</h2>
@@ -79,10 +110,11 @@ function LiveHome() {
 
         <div className="card p-4 text-sm text-muted flex gap-3">
           <Wifi size={18} className="shrink-0 mt-0.5" />
-          <p>
+          <p className="flex-1">
             {canGoOnline()
-              ? 'Devices connect over the internet. Each person just needs the code.'
-              : 'You are offline. Leading works between windows on this device (e.g. a projector window). For Wi-Fi sync without internet, use the Psalter mobile app as leader.'}
+              ? 'With internet, people just type the code. No internet? Use “Join without internet” above, or the church laptop hub.'
+              : 'You are offline. Phones can still connect: use “Join without internet” above, or the church laptop hub.'}{' '}
+            <Link to="/help/connect" className="underline text-accent font-semibold">How to connect</Link>
           </p>
         </div>
       </div>
@@ -123,7 +155,8 @@ function Flash({ flash }: { flash: LivePos['flash'] }) {
   );
 }
 
-export function useCountdown(timer: LivePos['timer']): string | null {
+/** `skew`: how far this device's clock is ahead of the leader's (ms), so every phone counts down together. */
+export function useCountdown(timer: LivePos['timer'], skew = 0): string | null {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!timer) return;
@@ -131,7 +164,7 @@ export function useCountdown(timer: LivePos['timer']): string | null {
     return () => clearInterval(t);
   }, [timer]);
   if (!timer) return null;
-  const left = Math.max(0, Math.round((timer.endsAt - now) / 1000));
+  const left = Math.max(0, Math.round((timer.endsAt + skew - now) / 1000));
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 }
 
@@ -148,13 +181,33 @@ const ROLES: { value: Role; label: string; icon: React.ReactNode; desc: string }
 
 export function LiveFollowPage() {
   const { code = '' } = useParams();
+  // A shared invite link (/live/join#PSL1~…) sent by text message: open the right session.
+  if (code === 'join') return <JoinFromLink />;
+  return <LiveFollow code={code} />;
+}
+
+function JoinFromLink() {
+  const nav = useNavigate();
+  useEffect(() => {
+    const text = decodeURIComponent(location.hash.slice(1));
+    const c = inviteCode(text);
+    nav(c ? `/live/${c}?invite=${encodeURIComponent(text)}` : '/live?join=offline', { replace: true });
+  }, [nav]);
+  return null;
+}
+
+function LiveFollow({ code }: { code: string }) {
   const [params] = useSearchParams();
   const nav = useNavigate();
   const settings = useSettings();
   const [role, setRole] = useState<Role | null>((params.get('role') as Role) ?? null);
   const [set, setSet] = useState<SharedSet | null>(null);
   const [pos, setPos] = useState<LivePos>(INITIAL_POS);
-  const [kind, setKind] = useState<Transport['kind'] | null>(null);
+  const [status, setStatus] = useState<LiveStatus | null>(null);
+  const [skew, setSkew] = useState(0);
+  const [invite, setInvite] = useState<string | null>(params.get('invite'));
+  const [addPerson, setAddPerson] = useState(false);
+  const gotSet = useRef(false);
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   useWakeLock(!!role);
 
@@ -169,21 +222,35 @@ export function LiveFollowPage() {
     if (!role) return;
     let t: Transport | null = null;
     let cancelled = false;
+    let offStatus = () => {};
+    let offLink = () => {};
     void connect(code, role, (m) => {
-      if (m.t === 'set') setSet(m.set);
-      else if (m.t === 'pos') setPos(m.pos);
+      if (m.t === 'set') {
+        gotSet.current = true;
+        setSet(m.set);
+      } else if (m.t === 'pos') {
+        setPos(m.pos);
+        if (m.now) setSkew(Date.now() - m.now);
+      }
     }, () => {}).then((tr) => {
       if (cancelled) return tr.close();
       t = tr;
       transportRef.current = tr;
-      setKind(tr.kind);
+      setStatus(tr.status());
+      offStatus = tr.onStatus(setStatus);
+      // A new way in (internet came back, a phone paired): ask the leader for the lineup again.
+      offLink = tr.onLink(() => tr.send({ t: 'hello', role }));
       tr.send({ t: 'hello', role });
     });
-    // Ask again in case the leader joined after us.
-    const retry = setInterval(() => t?.send({ t: 'hello', role }), 4000);
+    // Ask again until the lineup arrives (the leader may start after us). Then stop.
+    const retry = setInterval(() => {
+      if (!gotSet.current) t?.send({ t: 'hello', role });
+    }, 4000);
     return () => {
       cancelled = true;
       clearInterval(retry);
+      offStatus();
+      offLink();
       t?.close();
     };
   }, [code, role]);
@@ -207,6 +274,21 @@ export function LiveFollowPage() {
       </div>
     );
 
+  if (invite && transportRef.current && !set)
+    return (
+      <ReplyPanel
+        invite={invite}
+        transport={transportRef.current}
+        onLinked={() => {
+          setInvite(null);
+          nav(`/live/${code}?role=${role}`, { replace: true });
+        }}
+        onCancel={() => setInvite(null)}
+      />
+    );
+  if (invite && !set)
+    return <div className="min-h-screen grid place-items-center"><div className="h-10 w-10 rounded-full border-2 border-accent border-t-transparent animate-spin" /></div>;
+
   const cur = resolved[pos.item];
   const next = cur?.parsed?.sections[pos.section + 1]
     ? { parsed: cur.parsed, section: pos.section + 1 }
@@ -229,14 +311,12 @@ export function LiveFollowPage() {
 
   if (!set)
     return (
-      <div className="min-h-screen grid place-items-center p-8 text-center">
-        <div>
-          <div className="h-10 w-10 mx-auto rounded-full border-2 border-accent border-t-transparent animate-spin" />
-          <p className="mt-4 font-semibold">Waiting for the leader…</p>
-          <p className="text-sm text-muted mt-1">Session {code}{kind === 'local' ? ' · this device only (offline)' : ''}</p>
-          <button className="btn-ghost mt-6" onClick={() => nav('/live')}><ArrowLeft size={18} /> Leave</button>
-        </div>
-      </div>
+      <WaitingScreen
+        code={code}
+        status={status}
+        onLeave={() => nav('/live')}
+        onScan={() => nav('/live?join=offline')}
+      />
     );
 
   if (role === 'controller')
@@ -250,7 +330,15 @@ export function LiveFollowPage() {
         send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: { ...pos, ...patch } })}
       />
     );
-  if (role === 'musician') return <MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} />;
+  const addBtn = transportRef.current && (status?.peers.length || status?.online !== 'on') ? (
+    <>
+      <button className="fixed bottom-4 right-4 z-[55] btn-soft h-11 px-3 text-sm shadow-lift" onClick={() => setAddPerson(true)} title="Let the next person join through your phone (no internet needed)">
+        <UserPlus size={16} /> Add a phone
+      </button>
+      {addPerson && <AddPersonSheet transport={transportRef.current} onClose={() => setAddPerson(false)} />}
+    </>
+  ) : null;
+  if (role === 'musician') return <>{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} /></>;
   if (role === 'audience' || role === 'display') {
     // A projector window opened by the leader carries the control key: it can move the slides too.
     const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: { ...pos, ...patch } });
@@ -267,20 +355,89 @@ export function LiveFollowPage() {
           },
         }
       : undefined;
-    return <BigLyrics pos={pos} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} />;
+    return <BigLyrics pos={pos} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} set={set} lock={params.get('lock') === '1'} />;
   }
-  return <StageView pos={pos} parsed={cur?.parsed} title={cur?.song?.title} next={next} />;
+  return <>{addBtn}<StageView pos={pos} parsed={cur?.parsed} title={cur?.song?.title} next={next} skew={skew} /></>;
+}
+
+/** "Waiting for the leader" that explains what to do when nothing happens (usually: no internet). */
+function WaitingScreen({ code, status, onLeave, onScan }: { code: string; status: LiveStatus | null; onLeave: () => void; onScan: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  const offline = status?.online === 'off';
+  return (
+    <div className="min-h-screen grid place-items-center p-6 text-center">
+      <div className="max-w-sm">
+        <div className="h-10 w-10 mx-auto rounded-full border-2 border-accent border-t-transparent animate-spin" />
+        <p className="mt-4 font-semibold">{status?.online === 'connecting' ? 'Connecting…' : 'Waiting for the leader…'}</p>
+        <p className="text-sm text-muted mt-1">
+          Session {code} · {status?.online === 'on' ? 'online' : status?.hub ? 'church laptop hub' : status?.peers.length ? 'direct link' : 'no internet'}
+        </p>
+        {(offline || slow) && (
+          <div className="card p-4 mt-6 text-left text-sm space-y-2">
+            <p className="font-semibold flex items-center gap-2"><HelpCircle size={16} className="text-accent" /> Nothing showing?</p>
+            {offline ? (
+              <p>This phone has <b>no internet</b>, so the code alone can't find the leader. Join without internet instead:</p>
+            ) : (
+              <p>Check the leader has started leading the lineup with code <b>{code}</b>. On a hotspot with no internet, join without internet instead:</p>
+            )}
+            <button className="btn-primary w-full" onClick={onScan}><ScanLine size={16} /> Join without internet</button>
+          </div>
+        )}
+        <button className="btn-ghost mt-6" onClick={onLeave}><ArrowLeft size={18} /> Leave</button>
+      </div>
+    </div>
+  );
 }
 
 function sectionLines(parsed: ParsedSong | undefined, i: number): string[] {
   return (parsed?.sections[i]?.lines.filter((l) => l.kind === 'lyric') as { text: string }[] | undefined)?.map((l) => l.text) ?? [];
 }
 
-function BigLyrics({ pos, parsed, title, artist, slides, style, control }: {
+function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lock }: {
   pos: LivePos; parsed?: ParsedSong; title?: string; artist?: string; slides: boolean; style: SlideStyle;
   /** Present when this screen was opened by the leader: tap / arrow keys move the slides. */
   control?: { next: () => void; prev: () => void };
+  set?: SharedSet;
+  /** Projector screen joined by QR: no hints, just slides. */
+  lock?: boolean;
 }) {
+  // Welcome loop before the service. This screen also starts by itself at the service time
+  // (in case the leader's phone is asleep), then stays on the first slide.
+  const startAt = useMemo(() => parseLocalDateTime(set?.scheduledAt), [set?.scheduledAt]);
+  const [selfStarted, setSelfStarted] = useState(false);
+  useEffect(() => {
+    if (!pos.loop) return setSelfStarted(false);
+    if (set?.autoStart === false || !startAt) return;
+    const t = setTimeout(() => setSelfStarted(true), Math.max(0, Math.min(startAt.getTime() - Date.now(), 2 ** 31 - 1)));
+    return () => clearTimeout(t);
+  }, [pos.loop, set?.autoStart, startAt]);
+  const showLoop = !!pos.loop && !selfStarted;
+  const loopSlides = useMemo<(Announcement | null)[]>(
+    () => [
+      ...(set?.loop?.welcome !== undefined ? [null] : []),
+      ...(set?.loop?.slides ?? []).map((a, i) => ({ id: `a${i}`, ...a })),
+    ],
+    [set?.loop],
+  );
+  const loopChurch = useMemo(() => ({ ...EMPTY_PROFILE, name: set?.church?.name ?? '', color: set?.church?.color ?? EMPTY_PROFILE.color, welcome: set?.loop?.welcome ?? '' }), [set?.church, set?.loop?.welcome]);
+  const order = pos.item * 1000 + pos.section;
+  const lastOrder = useRef(order);
+  const dir: 1 | -1 = order >= lastOrder.current ? 1 : -1;
+  useEffect(() => {
+    lastOrder.current = order;
+  }, [order]);
+  const swipeBox = useRef<HTMLDivElement>(null);
+  useSwipe(swipeBox, { onNext: () => control?.next(), onPrev: () => control?.prev(), follow: false });
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!lock) return;
+    const t = setTimeout(() => setHidden(true), 2500);
+    return () => clearTimeout(t);
+  }, [lock]);
   const lines = sectionLines(parsed, pos.section);
   // When a new song starts, show its title card first (like a PowerPoint cover), then the lyrics.
   const [titleUntil, setTitleUntil] = useState(0);
@@ -305,7 +462,7 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control }: {
   if (slides)
     return (
       <div
-        className={`fixed inset-0 bg-black grid place-items-center ${control ? 'cursor-pointer' : ''}`}
+        className={`fixed inset-0 bg-black grid place-items-center ${control && !lock ? 'cursor-pointer' : 'cursor-none'}`}
         onDoubleClick={() => void document.documentElement.requestFullscreen?.()}
         onMouseMove={() => {
           if (!control) return;
@@ -320,14 +477,26 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control }: {
           else control.next();
         }}
       >
-        <div className="w-full relative" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
-          {showTitle ? (
-            <SlideView slide={{ kind: 'title', title, subtitle: artist, lines: [], itemIndex: pos.item }} style={{ ...style, titleBox: style.titleBox ?? true }} black={pos.black} animate />
+        <div ref={swipeBox} className="w-full relative" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
+          {showLoop ? (
+            <WelcomeLoop slides={loopSlides.length ? loopSlides : [null]} church={loopChurch} seconds={set?.loop?.seconds ?? 8} countdownTo={startAt} />
           ) : (
-            <SlideView slide={{ kind: 'lyrics', lines, itemIndex: pos.item }} style={style} black={pos.black} animate />
+            <SlideStage
+              slide={showTitle ? { kind: 'title', title, subtitle: artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item }}
+              slideKey={`${pos.item}-${pos.section}-${showTitle ? 't' : 'l'}`}
+              style={showTitle ? { ...style, titleBox: style.titleBox ?? true } : style}
+              black={pos.black}
+              dir={dir}
+              animate
+            />
           )}
         </div>
-        {control && hintVisible && (
+        {lock && !hidden && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/90 text-sm px-4 py-2 pointer-events-none">
+            Projector screen · double-tap for full screen
+          </div>
+        )}
+        {control && hintVisible && !lock && (
           <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/90 text-sm px-4 py-2">
             Click or tap: right side = next, left side = back · ← → keys work too · double-click = full screen
           </div>
@@ -349,13 +518,13 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control }: {
   );
 }
 
-function StageView({ pos, parsed, title, next }: { pos: LivePos; parsed?: ParsedSong; title?: string; next: { parsed: ParsedSong; section: number } | null }) {
+function StageView({ pos, parsed, title, next, skew = 0 }: { pos: LivePos; parsed?: ParsedSong; title?: string; next: { parsed: ParsedSong; section: number } | null; skew?: number }) {
   const [clock, setClock] = useState(new Date());
   useEffect(() => {
     const t = setInterval(() => setClock(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
-  const countdown = useCountdown(pos.timer);
+  const countdown = useCountdown(pos.timer, skew);
   const lines = sectionLines(parsed, pos.section);
   return (
     <div className="fixed inset-0 bg-black text-white flex flex-col p-6">

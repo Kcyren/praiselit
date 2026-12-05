@@ -26,7 +26,7 @@ export default {
         serif: ['Lora', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { xl: '14px', '2xl': '18px' },
+      borderRadius: { xl: '16px', '2xl': '22px' },
       boxShadow: {
         card: 'var(--shadow-md)',
         lift: 'var(--shadow-lg)',

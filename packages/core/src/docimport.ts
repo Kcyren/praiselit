@@ -11,7 +11,7 @@
  * The input must already have chords column-aligned over the lyric below (see docread in the web app).
  */
 import type { SectionType, SongRecord } from './types';
-import { parseChordPro, resolveSectionType } from './chordpro';
+import { normalizeNewlines, parseChordPro, resolveSectionType } from './chordpro';
 import { noteIndex, parseChord, transposeKey } from './music';
 
 // ---------------------------------------------------------------- chord tokens
@@ -414,8 +414,7 @@ export function guessKey(body: string): string {
 }
 
 function prepLines(text: string): string[] {
-  const lines = text
-    .replace(/\r\n?/g, '\n')
+  const lines = normalizeNewlines(text)
     .replace(/\t/g, '    ')
     .replace(/[   ]/g, ' ')
     .split('\n');
@@ -454,11 +453,11 @@ function tighten(lines: string[]): string[] {
 }
 
 export function isDoubleSpacedText(text: string): boolean {
-  return isDoubleSpaced(text.replace(/\r\n?/g, '\n').split('\n'));
+  return isDoubleSpaced(normalizeNewlines(text).split('\n'));
 }
 
 export function tightenSpacing(text: string): string {
-  return tighten(text.replace(/\r\n?/g, '\n').split('\n')).join('\n');
+  return tighten(normalizeNewlines(text).split('\n')).join('\n');
 }
 
 /**
@@ -512,6 +511,39 @@ export function canonicalHeader(line: string): string | null {
   const choice = SECTION_CHOICES.find((c) => c.type === sec.type);
   const name = choice?.label ?? smartTitle(m[1]!);
   return `[${name}${sec.number ? ` ${sec.number}` : ''}]`;
+}
+
+const RENUMBERED: SectionType[] = ['verse', 'pre-chorus', 'bridge'];
+
+/**
+ * Tidies the part labels in the editor text ("[Verse 2]" lines): one Verse is just "Verse",
+ * two or more become "Verse 1, Verse 2…" in order (same for Pre-Chorus and Bridge). Chorus is
+ * never numbered. Typed labels like "verse" or "(chorus)" are written properly too.
+ */
+export function renumberSections(text: string): string {
+  const lines = text.split('\n');
+  const found: { i: number; type: SectionType; name: string }[] = [];
+  lines.forEach((l, i) => {
+    const t = l.trim();
+    const inner = /^\[([^\]]+)\]$/.exec(t)?.[1];
+    if (!inner) return;
+    const canon = canonicalHeader(inner);
+    if (!canon) return;
+    const name = canon.slice(1, -1).replace(/\s*\d+$/, '');
+    const sec = sectionOf(name, undefined);
+    if (sec) found.push({ i, type: sec.type, name });
+  });
+  if (!found.length) return text;
+  const total = new Map<SectionType, number>();
+  for (const f of found) total.set(f.type, (total.get(f.type) ?? 0) + 1);
+  const seen = new Map<SectionType, number>();
+  for (const f of found) {
+    const n = (seen.get(f.type) ?? 0) + 1;
+    seen.set(f.type, n);
+    const numbered = RENUMBERED.includes(f.type) && total.get(f.type)! > 1;
+    lines[f.i] = `[${f.name}${numbered ? ` ${n}` : ''}]`;
+  }
+  return lines.join('\n');
 }
 
 /** Next free verse number in the text (for the "Verse" button and suggestions). */

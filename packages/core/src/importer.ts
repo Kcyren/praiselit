@@ -3,7 +3,7 @@
  * lyrics, "Verse 1:" headers, "x2" repeats) into Psalter's inline ChordPro format.
  */
 import { isChordToken } from './music';
-import { resolveSectionType } from './chordpro';
+import { normalizeNewlines, resolveSectionType } from './chordpro';
 
 const FILLER_TOKENS = /^(\||\/|-|x\d+|\(x?\d+\)|n\.?c\.?|\.\.\.?)$/i;
 
@@ -69,7 +69,7 @@ export interface ImportResult {
 }
 
 export function importChordsOverLyrics(text: string): ImportResult {
-  const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+  const lines = normalizeNewlines(text).replace(/\t/g, '    ').split('\n');
   const out: string[] = [];
   const sections: string[] = [];
 

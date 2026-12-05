@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
+import { Check, Loader2, ScanLine, UserPlus, AlertTriangle, ArrowRight, Send, Maximize2, X } from 'lucide-react';
+import type { Role, Transport } from '../lib/live';
+import { createInvite, joinInvite, type Invite, type Joining } from '../lib/peer';
+import { QrScanner } from './QrScanner';
+import { Sheet } from '../pages/SongPage';
+
+function useQr(text: string | null, width = 420) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    if (!text) return setSrc('');
+    void QRCode.toDataURL(text, { margin: 1, width, errorCorrectionLevel: 'L', color: { dark: '#0E1726', light: '#FFFFFF' } }).then(setSrc);
+  }, [text, width]);
+  return src;
+}
+
+/** Send a pairing code without a camera: SMS, Quick Share / Nearby Share, Bluetooth, chat… */
+async function sendCode(text: string, what: string): Promise<'shared' | 'copied' | 'failed'> {
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  try {
+    if (nav.share) {
+      await nav.share({ title: `Psalter ${what}`, text });
+      return 'shared';
+    }
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') return 'failed';
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}
+
+function SendCodeButton({ text, what }: { text: string; what: string }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="space-y-1">
+      <button className="btn-soft w-full" onClick={async () => {
+        const r = await sendCode(text, what);
+        setMsg(r === 'copied' ? 'Copied. Paste it in a text message, Messenger or Quick Share.' : r === 'failed' ? 'Couldn’t share. Long-press to copy instead.' : null);
+      }}>
+        <Send size={16} /> No camera? Send the code instead
+      </button>
+      {msg && <p className="text-xs text-muted">{msg}</p>}
+    </div>
+  );
+}
+
+/** Full-screen QR: much easier for a blurry or weak camera. */
+function BigQr({ src, onClose }: { src: string; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[100] bg-white grid place-items-center p-3" onClick={onClose}>
+      <img src={src} alt="Pairing QR code, large" className="max-w-full max-h-full aspect-square object-contain" />
+      <button className="absolute top-3 right-3 h-11 px-4 rounded-full bg-black text-white flex items-center gap-1.5 text-sm font-semibold"><X size={16} /> Close</button>
+    </div>
+  );
+}
+
+/**
+ * "Add a person without internet": shows this phone's QR, then scans the other phone's reply.
+ * Works for the leader and for anyone already connected (chain joining).
+ */
+export function AddPersonSheet({ transport, onClose }: { transport: Transport; onClose: () => void }) {
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [step, setStep] = useState<'show' | 'scan' | 'linking' | 'done'>('show');
+  const [error, setError] = useState<string | null>(null);
+  const [added, setAdded] = useState(0);
+  const qr = useQr(invite?.qr ?? null, 900);
+  const [big, setBig] = useState(false);
+  const live = useRef<Invite | null>(null);
+
+  const fresh = async () => {
+    setError(null);
+    setStep('show');
+    live.current?.cancel();
+    const inv = await createInvite(transport.code, transport.role, transport.deliver);
+    live.current = inv;
+    setInvite(inv);
+  };
+
+  useEffect(() => {
+    void fresh().catch((e) => setError(String(e?.message ?? e)));
+    return () => {
+      // Only cancel a pairing that never finished.
+      if (live.current && step !== 'done') live.current.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onReply = async (text: string) => {
+    if (!invite) return;
+    setStep('linking');
+    try {
+      const link = await invite.accept(text);
+      live.current = null;
+      transport.attach(link);
+      setAdded((n) => n + 1);
+      setStep('done');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setStep('scan');
+    }
+  };
+
+  return (
+    <Sheet title="Add a phone (no internet)" onClose={onClose}>
+      <div className="px-3 pb-3 space-y-4">
+        <Steps step={step === 'show' ? 1 : step === 'done' ? 3 : 2} />
+        {error && (
+          <div className="card p-3 text-sm flex gap-2 border-l-4 border-danger">
+            <AlertTriangle size={16} className="text-danger shrink-0 mt-0.5" /> {error}
+          </div>
+        )}
+        {step === 'show' && (
+          <div className="text-center space-y-3">
+            {qr ? <img src={qr} alt="Pairing QR code" className="w-64 h-64 mx-auto rounded-2xl bg-white p-2" /> : <Loader2 className="animate-spin mx-auto my-24" />}
+            <p className="text-sm">
+              On the other phone: open Psalter → <b>Lead</b> → <b>Join without internet</b>, and scan this.
+            </p>
+            {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger (blurry camera)</button>}
+            {invite && <SendCodeButton text={`Join our worship team on Psalter (no internet needed): ${location.origin}/live/join#${invite.qr}`} what="invite code" />}
+            <button className="btn-primary w-full h-12" disabled={!invite} onClick={() => setStep('scan')}>
+              <ScanLine size={18} /> Next: scan their reply <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+        {step === 'scan' && (
+          <QrScanner onResult={(t) => void onReply(t)} hint="Point at the reply QR on the other phone's screen, or paste the reply code they sent you." />
+        )}
+        {big && qr && <BigQr src={qr} onClose={() => setBig(false)} />}
+        {step === 'linking' && (
+          <div className="text-center py-10 space-y-3">
+            <Loader2 className="animate-spin mx-auto text-accent" size={32} />
+            <p className="text-sm text-muted">Linking the phones…</p>
+          </div>
+        )}
+        {step === 'done' && (
+          <div className="text-center py-6 space-y-3">
+            <div className="h-14 w-14 rounded-full bg-ok/15 text-ok grid place-items-center mx-auto"><Check size={28} /></div>
+            <p className="font-semibold">Connected! {added > 1 ? `${added} phones added.` : 'They now follow along.'}</p>
+            <p className="text-sm text-muted">Tip: they can add the next person themselves, so you don't have to do everyone.</p>
+            <div className="flex gap-2">
+              <button className="btn-soft flex-1" onClick={() => void fresh()}><UserPlus size={16} /> Add another</button>
+              <button className="btn-primary flex-1" onClick={onClose}>Done</button>
+            </div>
+          </div>
+        )}
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer font-semibold text-ink">Why two scans?</summary>
+          <p className="mt-2">
+            Without internet, phones can only talk if both know each other's address. Your QR gives them yours; their reply QR gives you theirs.
+            Both phones must be on the <b>same Wi-Fi or hotspot</b>. Anyone already connected can add the next person.
+            With a church laptop you can use the <b>Psalter Hub</b> instead: everyone scans just once.
+          </p>
+        </details>
+      </div>
+    </Sheet>
+  );
+}
+
+function Steps({ step }: { step: 1 | 2 | 3 }) {
+  const items = ['They scan your code', 'You scan their reply', 'Connected'];
+  return (
+    <ol className="flex items-center gap-2 text-xs">
+      {items.map((t, i) => (
+        <li key={t} className={`flex-1 flex items-center gap-1.5 ${i + 1 <= step ? 'text-ink font-semibold' : 'text-muted'}`}>
+          <span className={`h-5 w-5 rounded-full grid place-items-center shrink-0 ${i + 1 < step ? 'bg-ok text-white' : i + 1 === step ? 'bg-accent text-accent-ink' : 'bg-raised'}`}>
+            {i + 1 < step ? <Check size={12} /> : i + 1}
+          </span>
+          <span className="leading-tight">{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The joining phone: after scanning the invite, show the reply QR until the inviter scans it.
+ * `transport` must already be connected to the invite's session code.
+ */
+export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
+  invite: string;
+  transport: Transport;
+  onLinked: () => void;
+  onCancel: () => void;
+}) {
+  const [joining, setJoining] = useState<Joining | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const qr = useQr(joining?.reply ?? null, 900);
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    let j: Joining | null = null;
+    let cancelled = false;
+    void joinInvite(invite, transport.role as Role, transport.deliver)
+      .then((x) => {
+        if (cancelled) return x.cancel();
+        j = x;
+        setJoining(x);
+        return x.link.then((link) => {
+          if (cancelled) return link.close();
+          transport.attach(link);
+          onLinked();
+        });
+      })
+      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      cancelled = true;
+      j?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invite]);
+  return (
+    <div className="max-w-md mx-auto px-4 py-8 text-center space-y-4">
+      <Steps step={2} />
+      <h1 className="font-serif text-2xl font-semibold">Show this to the person who invited you</h1>
+      {error ? (
+        <div className="card p-3 text-sm flex gap-2 text-left"><AlertTriangle size={16} className="text-danger shrink-0 mt-0.5" /> {error}</div>
+      ) : qr ? (
+        <img src={qr} alt="Reply QR code" className="w-72 h-72 mx-auto rounded-2xl bg-white p-2" />
+      ) : (
+        <Loader2 className="animate-spin mx-auto my-24" />
+      )}
+      <p className="text-sm text-muted">They tap <b>Next: scan their reply</b> and point their camera here. This screen changes by itself when you're connected.</p>
+      {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger</button>}
+      {joining && <SendCodeButton text={joining.reply} what="reply code" />}
+      <button className="btn-ghost" onClick={onCancel}>Cancel</button>
+      {big && qr && <BigQr src={qr} onClose={() => setBig(false)} />}
+    </div>
+  );
+}

@@ -33,6 +33,8 @@ export interface Section {
   label: string;
   /** Short code for the quick-jump bar, e.g. "V1", "C", "B". */
   code: string;
+  /** Lyrics with no label written above them ("Part" until the user names it). */
+  unnamed?: boolean;
   lines: Line[];
 }
 

@@ -423,8 +423,8 @@ function Meta({ label, children }: { label: string; children: React.ReactNode })
 export function Sheet({ title, onClose, children }: { title?: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-end sm:place-items-center no-print" onClick={onClose}>
-      <div className="card w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-2 safe-bottom" onClick={(e) => e.stopPropagation()} role="dialog">
-        {title && <div className="px-4 pt-3 pb-2 font-semibold truncate">{title}</div>}
+      <div className="card w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-2 safe-bottom max-h-[92vh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+        {title && <div className="px-4 pt-3 pb-2 font-semibold text-lg truncate">{title}</div>}
         {children}
         <button className="btn-ghost w-full mt-1 text-muted" onClick={onClose}>Close</button>
       </div>

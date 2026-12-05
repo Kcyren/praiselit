@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canonicalHeader, detectTitleLine, findRepeatedPart, fingerprint, formatPastedSong, guessSongType, trainTypeModel, typeFromPath, headerCompletions, isDoubleSpacedText,
+  canonicalHeader, normalizeNewlines, renumberSections, detectTitleLine, findRepeatedPart, fingerprint, formatPastedSong, guessSongType, trainTypeModel, typeFromPath, headerCompletions, isDoubleSpacedText,
   matchAgainstLibrary, parseChordPro, readChordLine, removeTitleLine, sheetToChordPro, splitSongSheet, toChordsAboveText,
   layoutLines, type PosLine, type SongRecord,
 } from '../src';
@@ -46,7 +46,7 @@ describe('song sheets', () => {
     expect(song!.title).toBe('Great Things');
     expect(song!.key).toBe('F');
     const p = parseChordPro(song!.body);
-    expect(p.sections.map((s) => s.type)).toEqual(['intro', 'verse', 'chorus', 'bridge', 'outro']);
+    expect(p.sections.map((s) => s.type)).toEqual(['intro', 'other', 'chorus', 'bridge', 'outro']);
     const chorus = p.sections[2]!.lines[0]!;
     expect(chorus.kind === 'lyric' && chorus.text).toBe('Oh, Hero of Heaven You conquered the grave');
     expect(song!.body).toContain('{c: Repeat Chorus}');
@@ -205,5 +205,30 @@ describe('duplicates', () => {
   });
   it('different words is new', () => {
     expect(matchAgainstLibrary('[G]Holy holy holy Lord God almighty early in the morning', 'x', lib).status).toBe('new');
+  });
+});
+
+describe('labels the user way', () => {
+  it('splits text pasted from PowerPoint (vertical tabs) into lines', () => {
+    const pasted = 'Amazing grace how sweet the sound\u000bThat saved a wretch like me\u2028I once was lost';
+    expect(normalizeNewlines(pasted).split('\n')).toHaveLength(3);
+    expect(parseChordPro(pasted).sections[0]!.lines).toHaveLength(3);
+    expect(sheetToChordPro(pasted).trim().split('\n')).toHaveLength(3);
+  });
+  it('does not invent Verse labels on import', () => {
+    const body = formatPastedSong('Line one of part\nline two\n\nLine three here\nline four').body;
+    expect(body).not.toMatch(/\{verse/);
+    expect(parseChordPro(body).sections.map((s) => s.label)).toEqual(['Part', 'Part']);
+  });
+  it('one verse is just Verse; two become Verse 1 and Verse 2; chorus never numbered', () => {
+    expect(parseChordPro('{verse}\na\n\n{chorus}\nb').sections.map((s) => s.label)).toEqual(['Verse', 'Chorus']);
+    expect(renumberSections('[Verse 1]\na\n\n[Chorus]\nb')).toBe('[Verse]\na\n\n[Chorus]\nb');
+    expect(renumberSections('[Verse]\na\n\n[chorus]\nb\n\n[verse]\nc')).toBe('[Verse 1]\na\n\n[Chorus]\nb\n\n[Verse 2]\nc');
+    expect(renumberSections('[Verse 3]\na\n\n[Verse 3]\nc\n\n[Chorus 2]\nd')).toBe('[Verse 1]\na\n\n[Verse 2]\nc\n\n[Chorus]\nd');
+  });
+  it('round-trips unnamed parts through the chords-above editor without adding labels', () => {
+    const above = toChordsAboveText(parseChordPro('[G]one\ntwo\n\nthree'));
+    expect(above).not.toMatch(/\[Part\]/);
+    expect(parseChordPro(sheetToChordPro(above)).sections).toHaveLength(2);
   });
 });

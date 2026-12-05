@@ -107,9 +107,9 @@ Second verse
     expect(s.sections).toHaveLength(1);
     expect(s.sections[0]!.lines).toHaveLength(2);
   });
-  it('auto-creates verses for plain lyrics split by blank lines', () => {
+  it('keeps plain lyrics split by blank lines as unnamed parts (no invented Verse numbers)', () => {
     const s = parseChordPro('one\ntwo\n\nthree');
-    expect(s.sections.map((x) => x.label)).toEqual(['Verse 1', 'Verse 2']);
+    expect(s.sections.map((x) => x.label)).toEqual(['Part', 'Part']);
   });
   it('resolves arrangement with repeats', () => {
     const steps = resolveArrangement(parseChordPro(src));

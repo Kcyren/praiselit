@@ -130,7 +130,20 @@ export interface SlideStyle {
   blankBetween: boolean;
   includeChords: boolean;
   credits: boolean;
+  /** How one slide changes to the next (like PowerPoint transitions). */
+  transition?: SlideTransition;
 }
+
+export type SlideTransition = 'none' | 'fade' | 'push' | 'wipe' | 'zoom' | 'morph';
+
+export const TRANSITIONS: { value: SlideTransition; label: string; hint: string }[] = [
+  { value: 'none', label: 'None', hint: 'Changes instantly' },
+  { value: 'fade', label: 'Fade', hint: 'Gently fades to the next slide' },
+  { value: 'push', label: 'Push', hint: 'Slides in from the side' },
+  { value: 'wipe', label: 'Wipe', hint: 'Wipes across like a curtain' },
+  { value: 'zoom', label: 'Zoom', hint: 'Grows in softly' },
+  { value: 'morph', label: 'Morph', hint: 'Words blend smoothly into the next slide' },
+];
 
 export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
   { name: 'Midnight', bg: { kind: 'gradient', from: '#0E1726', to: '#24324D', angle: 135 } },
@@ -164,6 +177,7 @@ export const DEFAULT_STYLE: SlideStyle = {
   blankBetween: false,
   includeChords: false,
   credits: true,
+  transition: 'fade',
 };
 
 export async function loadSlideStyle(): Promise<SlideStyle> {
@@ -265,8 +279,18 @@ export async function compressImage(file: File, max = 1920): Promise<string> {
   }
 }
 
-/** CSS background for on-screen slides. */
+const bgCache = new WeakMap<SlideBackground, string>();
+
+/** CSS background for on-screen slides (cached: picture backgrounds are long strings). */
 export function cssBackground(bg: SlideBackground): string {
+  const hit = bgCache.get(bg);
+  if (hit) return hit;
+  const css = cssBackgroundUncached(bg);
+  bgCache.set(bg, css);
+  return css;
+}
+
+function cssBackgroundUncached(bg: SlideBackground): string {
   if (bg.kind === 'color') return bg.color;
   if (bg.kind === 'gradient') return `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
   if (bg.kind === 'design') return `center / cover no-repeat url(${renderDesign(bg.id, 1280)})`;

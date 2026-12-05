@@ -104,3 +104,16 @@ export function usePedalKeys(handlers: { next: () => void; prev: () => void; tog
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 }
+
+/** True while a CSS media query matches (e.g. landscape / wide screens). */
+export function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(query).matches);
+  useEffect(() => {
+    const m = matchMedia(query);
+    const f = () => setOn(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, [query]);
+  return on;
+}

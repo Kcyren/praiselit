@@ -1,163 +1,527 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { X, ChevronLeft, ChevronRight, Monitor, Square, Maximize } from 'lucide-react';
+import {
+  X, ChevronLeft, ChevronRight, Monitor, Square, Maximize, MoreHorizontal, Smartphone, Play, Clock, Presentation, Radio, Eye,
+  Copy, Check, Image as ImageIcon, Type, Timer as TimerIcon, Sparkles,
+} from 'lucide-react';
 import { useLibrary } from '../lib/library';
-import { useSets, buildDeck, effectiveDeck, resolveItems, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
+import {
+  useSets, buildDeck, effectiveDeck, resolveItems, loadSlideStyle, saveSlideStyle, DEFAULT_STYLE, TRANSITIONS,
+  type DeckSlide, type SlideStyle, type SlideTransition,
+} from '../lib/sets';
 import { slideCredit } from '../lib/credits';
-import { useChurch } from '../lib/church';
+import { parseLocalDateTime, useChurch, type Announcement } from '../lib/church';
+import { usePages } from '../lib/pages';
 import { SlideView } from '../components/SlideView';
-import { useWakeLock } from '../lib/hooks';
+import { SlideStage } from '../components/SlideStage';
+import { SlideRail, type RailItem } from '../components/SlideRail';
+import { WelcomeLoop, fmtCountdown, useAutoStart } from '../components/WelcomeLoop';
+import { useMedia, useWakeLock } from '../lib/hooks';
+import { useLongPress, useSwipe } from '../lib/swipe';
+import { openOnSecondScreen } from '../lib/screens';
+import { Sheet } from './SongPage';
 
-type Msg = { index: number; black: boolean };
+/** What one output screen shows. */
+type Show = 'slide' | 'black' | 'logo' | 'clear';
 
-/** Operator view (default) or a clean projector window (?view=projector) synced over BroadcastChannel. */
+interface PresentState {
+  index: number;
+  dir: 1 | -1;
+  black: boolean;
+  loop: boolean;
+  audience: Show;
+  stream: Show;
+}
+
+const INITIAL: PresentState = { index: 0, dir: 1, black: false, loop: false, audience: 'slide', stream: 'slide' };
+
+/** Present a lineup. ?view=projector|stream = an output window; ?mode=presenter = PowerPoint-style operator view. */
 export function PresentPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
-  const projector = params.get('view') === 'projector';
-  const nav = useNavigate();
+  const view = params.get('view');
   const { sets, loaded, load } = useSets();
   const byId = useLibrary((s) => s.byId);
+  const pagesVersion = usePages((s) => s.byId);
   const folder = sets.find((s) => s.id === id);
-  const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
-  const [index, setIndex] = useState(0);
-  const [black, setBlack] = useState(false);
-  const channel = useRef<BroadcastChannel | null>(null);
-  const touchX = useRef<number | null>(null);
+  const [style, setStyle] = useState<SlideStyle | null>(null);
+  const church = useChurch();
 
-  useWakeLock(true);
   useEffect(() => {
     if (!loaded) void load();
     void loadSlideStyle().then(setStyle);
+    if (!church.loaded) void church.load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, load]);
 
-  const ccli = useChurch((s) => s.profile.ccli);
-  const deck = useMemo(() => (folder ? effectiveDeck(folder, buildDeck(resolveItems(folder.items, byId), style, (song) => slideCredit(song, ccli))) : []), [folder, byId, style, ccli]);
+  const ccli = church.profile.ccli;
+  const deck = useMemo(
+    () => (folder && style ? effectiveDeck(folder, buildDeck(resolveItems(folder.items, byId), style, (song) => slideCredit(song, ccli))) : []),
+    // pagesVersion: linked slide pages changed → rebuild.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [folder, byId, style, ccli, pagesVersion],
+  );
+  const loopSlides = useMemo(
+    () => [...(church.loop.showWelcome ? [null] : []), ...church.announcements.filter((a) => !a.hidden)] as (Announcement | null)[],
+    [church.announcements, church.loop.showWelcome],
+  );
 
+  if (!folder || !style) return <div className="fixed inset-0 bg-black" />;
+  if (view === 'projector' || view === 'stream')
+    return <OutputWindow id={id} deck={deck} style={style} kind={view === 'stream' ? 'stream' : 'audience'} look={params.get('look') ?? 'bar'} loopSlides={loopSlides} />;
+  return <Operator id={id} deck={deck} style={style} setStyle={setStyle} loopSlides={loopSlides} presenter={params.get('mode') === 'presenter'} />;
+}
+
+// ------------------------------------------------------------------ shared state across windows
+
+function useSharedState(id: string, isOperator: boolean) {
+  const [state, setState] = useState<PresentState>(INITIAL);
+  const ref = useRef(state);
+  ref.current = state;
+  const ch = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
-    const ch = new BroadcastChannel(`psalter-present-${id}`);
-    channel.current = ch;
-    ch.onmessage = (e: MessageEvent<Msg | 'hello'>) => {
+    const c = new BroadcastChannel(`psalter-present-${id}`);
+    ch.current = c;
+    c.onmessage = (e: MessageEvent<PresentState | 'hello'>) => {
       if (e.data === 'hello') {
-        if (!projector) ch.postMessage({ index: indexRef.current, black: blackRef.current });
-      } else if (projector) {
-        setIndex(e.data.index);
-        setBlack(e.data.black);
-      }
+        if (isOperator) c.postMessage(ref.current);
+      } else if (!isOperator) setState(e.data);
     };
-    if (projector) ch.postMessage('hello');
-    return () => ch.close();
-  }, [id, projector]);
-
-  const indexRef = useRef(index);
-  const blackRef = useRef(black);
-  indexRef.current = index;
-  blackRef.current = black;
+    if (!isOperator) c.postMessage('hello');
+    return () => c.close();
+  }, [id, isOperator]);
   useEffect(() => {
-    if (!projector) channel.current?.postMessage({ index, black } satisfies Msg);
-  }, [index, black, projector]);
+    if (isOperator) ch.current?.postMessage(state);
+  }, [state, isOperator]);
+  return [state, setState] as const;
+}
 
-  const go = useCallback((d: number) => setIndex((i) => Math.max(0, Math.min(deck.length - 1, i + d))), [deck.length]);
+function railItems(deck: DeckSlide[], titles: (i: number) => string): RailItem[] {
+  return deck.map((d, i) => ({
+    key: `${i}`,
+    badge: d.kind === 'title' ? 'Title' : d.kind === 'note' ? '' : d.kind === 'blank' ? '' : d.sectionCode?.startsWith('P') ? '' : d.sectionCode,
+    text: d.kind === 'title' ? d.title ?? '' : d.kind === 'blank' ? '(blank)' : d.kind === 'note' ? `${d.title ?? ''} ${d.lines[0] ?? ''}` : d.lines.join(' / '),
+    group: titles(d.itemIndex),
+    dim: d.kind === 'blank',
+  }));
+}
+
+// ------------------------------------------------------------------ operator (phone, laptop, presenter)
+
+function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
+  id: string; deck: DeckSlide[]; style: SlideStyle; setStyle: (s: SlideStyle) => void; loopSlides: (Announcement | null)[]; presenter: boolean;
+}) {
+  const nav = useNavigate();
+  const [, setParams] = useSearchParams();
+  const folder = useSets((s) => s.sets.find((x) => x.id === id))!;
+  const update = useSets((s) => s.update);
+  const byId = useLibrary((s) => s.byId);
+  const church = useChurch();
+  const [state, setState] = useSharedState(id, true);
+  const [sheet, setSheet] = useState<null | 'more' | 'transition'>(null);
+  const [clean, setClean] = useState(false);
+  const [instant, setInstant] = useState(false);
+  const wide = useMedia('(min-width: 1024px), (orientation: landscape) and (min-width: 640px)');
+  useWakeLock(true);
+
+  // Auto-start: the welcome loop shows until the lineup's start time, then slide 1 (and it stays there).
+  const startAt = useMemo(() => parseLocalDateTime(folder.scheduledAt), [folder.scheduledAt]);
+  const autoStart = folder.autoStart !== false && !!startAt;
+  const soon = !!startAt && startAt.getTime() > Date.now() && startAt.getTime() - Date.now() < 12 * 3600_000;
+  const auto = useAutoStart(startAt, autoStart, autoStart && soon);
+  useEffect(() => {
+    setState((s) => (s.loop === auto.looping ? s : { ...s, loop: auto.looping, ...(auto.looping ? {} : { index: 0, black: false }) }));
+  }, [auto.looping, setState]);
+  const stopLoop = () => {
+    auto.setLooping(false);
+    setState((s) => ({ ...s, loop: false }));
+  };
+
+  // Keep the slide number valid if the deck gets shorter.
+  useEffect(() => {
+    if (deck.length && state.index > deck.length - 1) setState((s) => ({ ...s, index: deck.length - 1 }));
+  }, [deck.length, state.index, setState]);
+
+  const go = useCallback((d: number, fromSwipe = false) => {
+    setInstant(fromSwipe);
+    setState((s) => {
+      if (s.loop) return { ...s, loop: false }; // first tap ends the welcome loop
+      const index = Math.max(0, Math.min(deck.length - 1, s.index + d));
+      return { ...s, index, dir: d >= 0 ? 1 : -1 };
+    });
+    if (state.loop) auto.setLooping(false);
+  }, [deck.length, setState, state.loop, auto]);
+  const jump = useCallback((i: number) => {
+    setInstant(false);
+    auto.setLooping(false);
+    setState((s) => ({ ...s, loop: false, index: i, dir: i >= s.index ? 1 : -1 }));
+  }, [setState, auto]);
+  const toggleBlack = () => setState((s) => ({ ...s, black: !s.black, audience: 'slide', stream: 'slide' }));
 
   useEffect(() => {
-    if (projector) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
-      else if (e.key.toLowerCase() === 'b' || e.key === '.') setBlack((b) => !b);
+      else if (e.key.toLowerCase() === 'b' || e.key === '.') toggleBlack();
       else if (e.key.toLowerCase() === 'f') void document.documentElement.requestFullscreen?.().catch(() => {});
-      else if (e.key === 'Home') setIndex(0);
-      else if (e.key === 'End') setIndex(deck.length - 1);
-      else if (e.key === 'Escape' && !document.fullscreenElement) nav(-1);
+      else if (e.key === 'Home') jump(0);
+      else if (e.key === 'End') jump(deck.length - 1);
+      else if (e.key === 'Escape' && !document.fullscreenElement) clean ? setClean(false) : nav(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, deck.length, nav, projector]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go, jump, deck.length, nav, clean]);
 
-  if (!folder) return null;
-  const slide = deck[index];
+  const titles = useCallback((i: number) => {
+    const it = folder.items[i];
+    return (it?.kind === 'note' ? it.title : byId.get(it?.songId ?? '')?.title) ?? '';
+  }, [folder.items, byId]);
+  const rail = useMemo(() => railItems(deck, titles), [deck, titles]);
 
-  if (projector)
+  const stage = useRef<HTMLDivElement>(null);
+  useSwipe(stage, { onNext: () => go(1, true), onPrev: () => go(-1, true) });
+  const slide = deck[state.index];
+  const loopCountdown = autoStart ? startAt : null;
+
+  const openOutput = (kind: 'projector' | 'stream', look?: string) =>
+    openOnSecondScreen(`/present/${id}?view=${kind}${look ? `&look=${look}` : ''}`, `psalter-${kind}-${id}`);
+
+  const main = (
+    <div ref={stage} className="relative w-full mx-auto touch-pan-y select-none" style={{ maxWidth: presenter ? 'min(100%, calc((100vh - 18rem) * 16 / 9))' : 'min(100%, calc((100vh - 13rem) * 16 / 9))' }}>
+      <div>
+        {state.loop ? (
+          <div className="relative rounded-lg overflow-hidden ring-1 ring-white/10" onClick={stopLoop}>
+            <WelcomeLoop slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} />
+            <div className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop · tap to start</div>
+          </div>
+        ) : (
+          <SlideStage slide={slide} slideKey={`${state.index}`} style={style} black={state.black} dir={state.dir} instant={instant} className="rounded-lg ring-1 ring-white/10" />
+        )}
+      </div>
+      {!state.loop && (
+        <>
+          <button className="absolute inset-y-0 left-0 w-1/3" aria-label="Previous slide" onClick={() => go(-1)} />
+          <button className="absolute inset-y-0 right-0 w-2/3" aria-label="Next slide" onClick={() => go(1)} />
+        </>
+      )}
+    </div>
+  );
+
+  if (clean)
     return (
-      <div className="fixed inset-0 bg-black grid place-items-center cursor-none" onDoubleClick={() => void document.documentElement.requestFullscreen?.()}>
-        <div className="w-full max-h-screen" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
-          <SlideView slide={slide} style={style} black={black} />
+      <CleanPresent onExit={() => setClean(false)} onNext={() => go(1, true)} onPrev={() => go(-1, true)} onBlack={toggleBlack} black={state.black}>
+        {state.loop ? (
+          <div onClick={stopLoop}><WelcomeLoop slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} /></div>
+        ) : (
+          <SlideStage slide={slide} slideKey={`${state.index}`} style={style} black={state.black} dir={state.dir} instant={instant} />
+        )}
+      </CleanPresent>
+    );
+
+  const moreSheet = sheet === 'more' && (
+    <Sheet title="More" onClose={() => setSheet(null)}>
+      <div className="px-2 pb-2 grid gap-1.5">
+        <MoreItem icon={<Square size={18} />} title={state.black ? 'Show the slides again' : 'Black screen'} sub="Hide the words (prayer, preaching)" onClick={() => { toggleBlack(); setSheet(null); }} />
+        <MoreItem icon={<Smartphone size={18} />} title="Clean mode" sub="Only the slide shows: for mirroring this phone (TranScreen). Swipe to move." onClick={() => { setSheet(null); setClean(true); }} />
+        <MoreItem icon={<Play size={18} />} title={state.loop ? 'Stop the welcome loop' : 'Play the welcome loop'} sub="Welcome + announcement slides, before the service" onClick={() => { if (state.loop) stopLoop(); else { auto.setLooping(true); setState((s) => ({ ...s, loop: true })); } setSheet(null); }} />
+        <label className="flex items-center gap-3 rounded-xl p-3 hover:bg-raised">
+          <span className="h-10 w-10 icon-tile shrink-0"><Clock size={18} /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold text-sm">Auto-start at service time</span>
+            <span className="block text-xs text-muted">{startAt ? `At ${startAt.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })} the loop stops and slide 1 shows.` : 'Set a date & time on the lineup first.'}</span>
+          </span>
+          <input type="checkbox" className="h-5 w-5" disabled={!startAt} checked={autoStart} onChange={(e) => void update(folder.id, { autoStart: e.target.checked })} />
+        </label>
+        <MoreItem icon={<Sparkles size={18} />} title="Transition" sub={`Now: ${TRANSITIONS.find((t) => t.value === (style.transition ?? 'fade'))?.label}`} onClick={() => setSheet('transition')} />
+        <MoreItem icon={<Presentation size={18} />} title="Presenter view (like PowerPoint)" sub="Your screen: controls. Projector & livestream: only slides." onClick={() => { setSheet(null); setParams({ mode: 'presenter' }); }} />
+        <MoreItem icon={<Monitor size={18} />} title="Send slides to 2nd screen" sub="Laptop + projector cable or 2nd monitor (Windows + P → Extend)" onClick={() => { void openOutput('projector'); setSheet(null); }} />
+        <MoreItem icon={<Maximize size={18} />} title="Full screen" sub="Hide the browser bars" onClick={() => { void document.documentElement.requestFullscreen?.().catch(() => {}); setSheet(null); }} />
+      </div>
+    </Sheet>
+  );
+  const transitionSheet = sheet === 'transition' && (
+    <Sheet title="Slide transition" onClose={() => setSheet(null)}>
+      <div className="px-2 pb-2 grid grid-cols-2 gap-2">
+        {TRANSITIONS.map((t) => (
+          <button key={t.value} onClick={() => { const next = { ...style, transition: t.value as SlideTransition }; setStyle(next); void saveSlideStyle(next); }}
+            className={`rounded-xl p-3 text-left border-2 ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
+            <div className="font-semibold text-sm">{t.label}</div>
+            <div className="text-xs text-muted">{t.hint}</div>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+
+  // ---------------- Presenter view (PowerPoint-style)
+  if (presenter)
+    return (
+      <div className="fixed inset-0 bg-[#05070c] text-white flex flex-col">
+        <header className="h-14 px-3 flex items-center gap-2 border-b border-white/10 shrink-0">
+          <button className="btn h-10 px-3 bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => setParams({})}><X size={18} /> Close presenter</button>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold truncate">{folder.service ? `${folder.service} · ` : ''}{folder.name}</div>
+            <div className="text-xs text-white/50">Slide {state.index + 1} / {deck.length} · ← → or clicker · B black</div>
+          </div>
+          <Clocks />
+        </header>
+        <div className="flex-1 min-h-0 grid grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_340px] gap-0">
+          <SlideRail items={rail} active={state.index} onPick={jump} vertical dark className="p-2 border-r border-white/10" />
+          <div className="min-w-0 p-4 flex flex-col gap-3 overflow-y-auto">
+            <div className="text-xs uppercase tracking-wider text-white/50">Now showing</div>
+            {main}
+            <div className="flex items-center gap-3">
+              <button className="btn h-12 px-5 bg-white/10 hover:bg-white/20 text-white" onClick={() => go(-1)}><ChevronLeft size={20} /> Back</button>
+              <button className="btn h-12 px-8 bg-accent text-accent-ink flex-1 max-w-xs" onClick={() => go(1)}>Next <ChevronRight size={20} /></button>
+              <button className={`btn h-12 px-4 ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={16} /> Black</button>
+              <button className="btn h-12 px-4 bg-white/10 text-white hover:bg-white/20" onClick={() => setSheet('more')}><MoreHorizontal size={18} /> More</button>
+            </div>
+            {deck[state.index + 1] && (
+              <div className="flex items-center gap-3">
+                <span className="text-xs uppercase tracking-wider text-white/50">Next</span>
+                <div className="w-56"><SlideView slide={deck[state.index + 1]} style={style} className="rounded" /></div>
+              </div>
+            )}
+            <div className="xl:hidden"><Outputs id={id} state={state} setState={setState} openOutput={openOutput} /></div>
+          </div>
+          <div className="hidden xl:block p-3 border-l border-white/10 overflow-y-auto">
+            <Outputs id={id} state={state} setState={setState} openOutput={openOutput} />
+          </div>
         </div>
+        {moreSheet}
+        {transitionSheet}
       </div>
     );
 
-  // Song boundaries for the jump list.
-  const songStarts = deck.map((d, i) => ({ d, i })).filter(({ d, i }) => i === 0 || deck[i - 1]!.itemIndex !== d.itemIndex);
-
+  // ---------------- Present (phone first)
   return (
     <div className="fixed inset-0 bg-[#05070c] text-white flex flex-col">
-      <header className="h-14 px-3 flex items-center gap-2 border-b border-white/10 shrink-0">
-        <button className="icon-btn text-white hover:bg-white/10" onClick={() => nav(-1)} aria-label="Exit"><X size={22} /></button>
+      <header className="h-14 px-2 flex items-center gap-1.5 border-b border-white/10 shrink-0">
+        <button className="btn h-10 px-2.5 bg-transparent hover:bg-white/10 text-white text-sm" onClick={() => nav(-1)}><X size={20} /> Exit</button>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold truncate">{folder.name}</div>
-          <div className="text-xs text-white/50">Slide {index + 1} / {deck.length} · ← → or clicker · B black · F fullscreen</div>
+          <div className="font-semibold truncate text-sm sm:text-base">{folder.name}</div>
+          <div className="text-xs text-white/50">{state.loop ? 'Welcome loop' : `Slide ${state.index + 1} of ${deck.length}`}{wide ? ' · swipe, tap or ← →' : ' · swipe to move'}</div>
         </div>
-        <button className={`btn h-10 ${black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={() => setBlack((b) => !b)}>
-          <Square size={16} /> Black
-        </button>
-        <button className="btn h-10 bg-white/10 hover:bg-white/20 text-white hidden sm:inline-flex" onClick={() => window.open(`/present/${id}?view=projector`, 'psalter-projector', 'popup,width=1280,height=720')}>
-          <Monitor size={16} /> Projector window
-        </button>
-        <button className="icon-btn text-white hover:bg-white/10" aria-label="Fullscreen" onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}><Maximize size={20} /></button>
+        <button className={`btn h-10 px-3 text-sm ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={15} /> Black</button>
+        {wide && <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setParams({ mode: 'presenter' })}><Presentation size={16} /> Presenter</button>}
+        <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setSheet('more')}><MoreHorizontal size={18} /> More</button>
       </header>
 
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-        <div
-          className="flex-1 min-h-0 p-3 lg:p-6 flex flex-col gap-4"
-          onTouchStart={(e) => (touchX.current = e.touches[0]!.clientX)}
-          onTouchEnd={(e) => {
-            if (touchX.current === null) return;
-            const dx = e.changedTouches[0]!.clientX - touchX.current;
-            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-            touchX.current = null;
-          }}
-        >
-          <div className="relative w-full mx-auto" style={{ maxWidth: 'min(100%, calc((100vh - 15rem) * 16 / 9))' }}>
-            <SlideView slide={slide} style={style} black={black} className="rounded-lg ring-1 ring-white/10" />
-            <button className="absolute inset-y-0 left-0 w-1/3" aria-label="Previous" onClick={() => go(-1)} />
-            <button className="absolute inset-y-0 right-0 w-2/3" aria-label="Next" onClick={() => go(1)} />
-          </div>
-          <div className="flex items-center gap-3 justify-center">
-            <button className="btn h-12 px-6 bg-white/10 hover:bg-white/20 text-white" onClick={() => go(-1)}><ChevronLeft size={20} /> Prev</button>
-            <button className="btn h-12 px-8 bg-accent text-accent-ink" onClick={() => go(1)}>Next <ChevronRight size={20} /></button>
-          </div>
-          {deck[index + 1] && (
-            <div className="hidden md:flex items-center gap-3 mx-auto text-sm text-white/60">
+      {state.loop && (
+        <div className="bg-accent/20 text-sm py-1.5 px-3 flex items-center justify-center gap-2 flex-wrap">
+          Welcome loop{autoStart && startAt ? ` until ${startAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}.
+          <button className="underline font-semibold" onClick={stopLoop}>Start now</button>
+        </div>
+      )}
+
+      <div className={`flex-1 min-h-0 flex ${wide ? 'flex-row' : 'flex-col'}`}>
+        {wide && <SlideRail items={rail} active={state.index} onPick={jump} vertical dark className="w-48 p-2 border-r border-white/10" />}
+        <div className="flex-1 min-h-0 p-3 lg:p-6 flex flex-col justify-center gap-3">
+          {main}
+          {wide && deck[state.index + 1] && (
+            <div className="flex items-center gap-3 mx-auto text-sm text-white/60">
               <span>Next:</span>
-              <div className="w-44"><SlideView slide={deck[index + 1]} style={style} className="rounded" /></div>
+              <div className="w-44"><SlideView slide={deck[state.index + 1]} style={style} className="rounded" /></div>
             </div>
           )}
         </div>
-
-        <aside className="lg:w-80 border-t lg:border-t-0 lg:border-l border-white/10 overflow-y-auto max-h-[35vh] lg:max-h-none">
-          {songStarts.map(({ d, i: start }) => {
-            const end = deck.findIndex((x, k) => k > start && x.itemIndex !== d.itemIndex);
-            const slides = deck.slice(start, end === -1 ? undefined : end);
-            const r = folder.items[d.itemIndex];
-            const title = r?.kind === 'note' ? r.title : byId.get(r?.songId ?? '')?.title;
-            return (
-              <div key={start} className="p-3 border-b border-white/5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-white/50 mb-2">{title}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {slides.map((s, k) => {
-                    const idx = start + k;
-                    return (
-                      <button key={idx} onClick={() => setIndex(idx)} className={`h-8 px-2.5 rounded-md text-xs font-semibold ${idx === index ? 'bg-accent text-accent-ink' : 'bg-white/10 hover:bg-white/20'}`}>
-                        {s.kind === 'title' ? 'Title' : s.kind === 'blank' ? '—' : s.kind === 'note' ? 'Slide' : s.sectionCode}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </aside>
       </div>
+
+      {!wide && (
+        <div className="border-t border-white/10 bg-black/40 safe-bottom">
+          <SlideRail items={rail} active={state.index} onPick={jump} vertical={false} dark className="px-2 pt-2 pb-1" />
+          <div className="flex gap-2 p-2">
+            <button className="btn h-14 w-20 bg-white/10 text-white" onClick={() => go(-1)}><ChevronLeft size={22} /> Back</button>
+            <button className="btn h-14 flex-1 bg-accent text-accent-ink text-base" onClick={() => go(1)}>Next <ChevronRight size={22} /></button>
+          </div>
+        </div>
+      )}
+      {moreSheet}
+      {transitionSheet}
+    </div>
+  );
+}
+
+function MoreItem({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-3 rounded-xl p-3 text-left hover:bg-raised">
+      <span className="h-10 w-10 icon-tile shrink-0">{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-semibold text-sm">{title}</span>
+        <span className="block text-xs text-muted">{sub}</span>
+      </span>
+    </button>
+  );
+}
+
+function Clocks() {
+  const [now, setNow] = useState(() => new Date());
+  const [start] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="hidden sm:flex items-center gap-3 text-sm tabular-nums">
+      <span className="flex items-center gap-1 text-white/70"><TimerIcon size={14} /> {fmtCountdown(now.getTime() - start)}</span>
+      <span className="font-semibold">{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+    </div>
+  );
+}
+
+/** The two outputs of Presenter view: the room (projector) and the livestream (OBS). */
+function Outputs({ id, state, setState, openOutput }: {
+  id: string; state: PresentState; setState: React.Dispatch<React.SetStateAction<PresentState>>;
+  openOutput: (kind: 'projector' | 'stream', look?: string) => Promise<unknown>;
+}) {
+  const [look, setLook] = useState('bar');
+  const [copied, setCopied] = useState(false);
+  const shows: { v: Show; label: string; icon: React.ReactNode }[] = [
+    { v: 'slide', label: 'Slides', icon: <Eye size={14} /> },
+    { v: 'black', label: 'Black', icon: <Square size={14} /> },
+    { v: 'logo', label: 'Logo', icon: <ImageIcon size={14} /> },
+    { v: 'clear', label: 'No words', icon: <Type size={14} /> },
+  ];
+  const picker = (which: 'audience' | 'stream') => (
+    <div className="grid grid-cols-4 gap-1">
+      {shows.map((s) => (
+        <button key={s.v} onClick={() => setState((x) => ({ ...x, [which]: s.v }))}
+          className={`rounded-lg py-1.5 text-[11px] font-semibold flex flex-col items-center gap-0.5 ${state[which] === s.v ? 'bg-accent text-accent-ink' : 'bg-white/10 hover:bg-white/20'}`}>
+          {s.icon}{s.label}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <section className="rounded-xl bg-white/5 p-3 space-y-2">
+        <div className="font-semibold flex items-center gap-2"><Monitor size={16} /> Room (projector)</div>
+        <p className="text-xs text-white/60">Cable or 2nd monitor: Windows + P → Extend, then open it. With TranScreen: share that screen.</p>
+        <button className="btn h-10 w-full bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => void openOutput('projector')}><Monitor size={15} /> Open on 2nd screen</button>
+        {picker('audience')}
+      </section>
+      <section className="rounded-xl bg-white/5 p-3 space-y-2">
+        <div className="font-semibold flex items-center gap-2"><Radio size={16} /> Livestream (OBS)</div>
+        <div className="grid grid-cols-2 gap-1">
+          {([['bar', 'Lyrics bar'], ['green', 'Green screen'], ['transparent', 'Words only'], ['slides', 'Full slides']] as const).map(([v, l]) => (
+            <button key={v} onClick={() => setLook(v)} className={`rounded-lg py-1.5 text-xs font-semibold ${look === v ? 'bg-white text-black' : 'bg-white/10 hover:bg-white/20'}`}>{l}</button>
+          ))}
+        </div>
+        <button className="btn h-10 w-full bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => void openOutput('stream', look)}><Radio size={15} /> Open livestream window</button>
+        <p className="text-xs text-white/60">In OBS: Sources → <b>+</b> → <b>Window Capture</b> → pick the “Psalter livestream” window. Works with no internet.</p>
+        <button className="btn h-9 w-full bg-transparent hover:bg-white/10 text-white/80 text-xs" onClick={async () => {
+          await navigator.clipboard.writeText(`${location.origin}/present/${id}?view=stream&look=${look}`).catch(() => undefined);
+          setCopied(true);
+        }}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy window link'}</button>
+        {picker('stream')}
+      </section>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ output windows
+
+function OutputWindow({ id, deck, style, kind, look, loopSlides }: {
+  id: string; deck: DeckSlide[]; style: SlideStyle; kind: 'audience' | 'stream'; look: string; loopSlides: (Announcement | null)[];
+}) {
+  const [state] = useSharedState(id, false);
+  const church = useChurch();
+  const folder = useSets((s) => s.sets.find((x) => x.id === id));
+  const show = kind === 'audience' ? state.audience : state.stream;
+  const slide = deck[Math.min(state.index, deck.length - 1)];
+  const startAt = useMemo(() => parseLocalDateTime(folder?.scheduledAt), [folder?.scheduledAt]);
+  useWakeLock(true);
+  useEffect(() => {
+    document.title = kind === 'stream' ? 'Psalter livestream' : 'Psalter projector';
+    if (kind === 'stream' && look !== 'slides') {
+      // OBS: a see-through page (or green) behind the words.
+      document.documentElement.style.background = look === 'green' ? '#00b140' : 'transparent';
+      document.body.style.background = look === 'green' ? '#00b140' : 'transparent';
+    }
+  }, [kind, look]);
+
+  const blank = show === 'black' || state.black;
+  const clear = show === 'clear';
+  const logo = show === 'logo' || state.loop;
+
+  // Livestream lyrics bar / words only / green screen.
+  if (kind === 'stream' && look !== 'slides') {
+    const lines = !blank && !clear && !logo && slide?.kind === 'lyrics' ? slide.lines : [];
+    return (
+      <div className="fixed inset-0 flex items-end justify-center pb-[6vh] cursor-none" style={{ background: look === 'green' ? '#00b140' : 'transparent' }}>
+        {lines.length > 0 && (
+          <div key={state.index} className="max-w-[86vw] text-center px-[3vw] py-[1.6vh] rounded-2xl" style={{
+            animation: 'ps-fade-in 300ms ease both',
+            background: look === 'bar' ? 'rgba(10,14,24,0.72)' : 'transparent',
+            color: '#fff',
+            textShadow: look === 'bar' ? 'none' : '0 2px 8px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9)',
+            fontFamily: 'Inter, system-ui, sans-serif',
+            fontWeight: 700,
+            fontSize: '4.2vh',
+            lineHeight: 1.3,
+          }}>
+            {lines.slice(0, 2).map((l, i) => <div key={i}>{l}</div>)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black grid place-items-center cursor-none" onDoubleClick={() => void document.documentElement.requestFullscreen?.()}>
+      <div className="w-full max-h-screen" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
+        {logo ? (
+          <WelcomeLoop slides={state.loop ? loopSlides : [null]} church={church.profile} seconds={church.loop.seconds} countdownTo={state.loop ? startAt : null} />
+        ) : clear ? (
+          <SlideView slide={{ kind: 'blank', lines: [], itemIndex: 0 }} style={style} />
+        ) : (
+          <SlideStage slide={slide} slideKey={`${state.index}`} style={style} black={blank} dir={state.dir} animate />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Present in Clean mode: only the slide (for mirroring this phone). */
+function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
+  children: React.ReactNode; onExit: () => void; onNext: () => void; onPrev: () => void; onBlack: () => void; black: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [chrome, setChrome] = useState(true);
+  useSwipe(box, { onNext, onPrev });
+  useLongPress(box, () => setChrome(true));
+  useEffect(() => {
+    if (!chrome) return;
+    const t = setTimeout(() => setChrome(false), 3500);
+    return () => clearTimeout(t);
+  }, [chrome]);
+  useEffect(() => {
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    return () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[70] bg-black select-none touch-pan-y">
+      <div ref={box} className="w-full h-full grid place-items-center" onClick={(e) => {
+        if (chrome) return;
+        const x = e.clientX / window.innerWidth;
+        if (x > 0.6) onNext();
+        else if (x < 0.4) onPrev();
+      }}>
+        <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>{children}</div>
+      </div>
+      <div className={`absolute inset-x-0 bottom-0 p-3 flex justify-center transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <div className="flex gap-1.5 rounded-2xl bg-black/80 text-white p-1.5">
+          <button className="h-12 px-3 rounded-xl hover:bg-white/10 flex items-center gap-1 text-sm" onClick={onPrev}><ChevronLeft size={18} /> Back</button>
+          <button className="h-12 px-3 rounded-xl hover:bg-white/10 flex items-center gap-1 text-sm" onClick={onBlack}><Square size={16} /> {black ? 'Show' : 'Black'}</button>
+          <button className="h-12 px-3 rounded-xl hover:bg-white/10 flex items-center gap-1 text-sm" onClick={onNext}>Next <ChevronRight size={18} /></button>
+          <button className="h-12 px-3 rounded-xl bg-white/15 hover:bg-white/25 flex items-center gap-1 text-sm font-semibold" onClick={onExit}><X size={16} /> Exit</button>
+        </div>
+      </div>
+      {chrome && <div className="absolute top-3 inset-x-0 text-center text-white/70 text-xs pointer-events-none">Swipe or tap the sides · press and hold for buttons</div>}
     </div>
   );
 }

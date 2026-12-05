@@ -7,7 +7,11 @@ import { liveNote } from './sets';
 export interface SharedSet {
   v: 1;
   name: string;
+  service?: string;
   scheduledAt?: string;
+  autoStart?: boolean;
+  /** Welcome loop for projector screens before the service (announcements travel with the lineup). */
+  loop?: { seconds: number; slides: { title: string; body: string; image?: string; layout: 'cover' | 'side' }[]; welcome?: string };
   items: Omit<FolderItem, 'uid'>[];
   /** Personal songs embedded so teammates get them too. */
   songs: SongRecord[];
@@ -38,7 +42,9 @@ export function packSet(folder: Folder, byId: Map<string, SongRecord>): SharedSe
   return {
     v: 1,
     name: folder.name,
+    service: folder.service,
     scheduledAt: folder.scheduledAt,
+    autoStart: folder.autoStart,
     // Linked slide pages travel with their current text (the receiver doesn't have the page).
     items: folder.items.map((i) => {
       const { uid: _uid, ...rest } = i.kind === 'note' ? liveNote(i) : i;

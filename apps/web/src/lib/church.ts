@@ -98,13 +98,32 @@ export const useChurch = create<ChurchState>()((set, get) => ({
   },
 }));
 
-/** Next service start today (or null if not set / already passed). */
-export function nextServiceStart(serviceTime: string, now = new Date()): Date | null {
+/**
+ * Next service start: a lineup's own date and time when given (and still ahead), otherwise the
+ * church's usual service time today, or tomorrow once today's has passed. Null if not set.
+ */
+export function nextServiceStart(serviceTime: string, now = new Date(), scheduledAt?: string): Date | null {
+  if (scheduledAt) {
+    const d = parseLocalDateTime(scheduledAt);
+    if (d && d > now) return d;
+  }
   const m = /^(\d{1,2}):(\d{2})$/.exec(serviceTime);
   if (!m) return null;
   const d = new Date(now);
   d.setHours(Number(m[1]), Number(m[2]), 0, 0);
-  return d > now ? d : null;
+  if (d <= now) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+/** "2026-12-06T09:00" (from a date-time picker) as a local Date. */
+export function parseLocalDateTime(v: string | undefined): Date | null {
+  if (!v) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(v);
+  if (!m) {
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0));
 }
 
 /** Shrink an uploaded picture. Logos stay PNG (transparency), photos become JPEG. */

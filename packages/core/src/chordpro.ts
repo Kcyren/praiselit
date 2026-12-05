@@ -29,12 +29,21 @@ const META_ALIASES: Record<string, string> = {
   copyright: 'copyright', arrangement: 'arrangement', flow: 'arrangement',
 };
 
+/**
+ * Every kind of line break becomes "\n". PowerPoint copies line breaks inside a text box as a
+ * vertical tab (U+000B), Word/Docs sometimes as U+2028, and Windows as "\r\n" — without this a
+ * paste from PowerPoint turns into one long line.
+ */
+export function normalizeNewlines(text: string): string {
+  return text.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n');
+}
+
 export function sectionLabel(type: SectionType, number?: number): string {
   return SECTION_LABEL[type] + (number ? ` ${number}` : '');
 }
 
 export function sectionCode(type: SectionType, number?: number): string {
-  if (type === 'verse') return `V${number ?? 1}`;
+  if (type === 'verse') return `V${number ?? ''}`;
   return SECTION_CODE[type] + (number && number > 1 ? number : '');
 }
 
@@ -114,18 +123,12 @@ export function parseChordPro(source: string): ParsedSong {
   const sections: Section[] = [];
   let current: Section | null = null;
   let inEnv = false;
-  const counts: Partial<Record<SectionType, number>> = {};
+  /** Sections whose label came from the text (`{verse: Verso 1}`) keep it as typed. */
+  const customLabel = new Set<Section>();
 
-  const open = (type: SectionType, number?: number, label?: string) => {
-    counts[type] = (counts[type] ?? 0) + 1;
-    const num = number ?? (type === 'verse' ? counts[type] : undefined);
-    current = {
-      type,
-      number: num,
-      label: label ?? sectionLabel(type, num),
-      code: sectionCode(type, num),
-      lines: [],
-    };
+  const open = (type: SectionType, number?: number, label?: string, unnamed = false) => {
+    current = { type, number, label: label ?? '', code: '', lines: [], ...(unnamed ? { unnamed: true } : {}) };
+    if (label) customLabel.add(current);
     sections.push(current);
   };
   const close = () => {
@@ -133,7 +136,7 @@ export function parseChordPro(source: string): ParsedSong {
     inEnv = false;
   };
 
-  for (const rawLine of source.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const rawLine of normalizeNewlines(source).split('\n')) {
     const line = rawLine.replace(/\t/g, '    ');
     const trimmed = line.trim();
 
@@ -154,7 +157,7 @@ export function parseChordPro(source: string): ParsedSong {
       }
       const lower = name.toLowerCase();
       if (lower === 'c' || lower === 'comment' || lower === 'ci' || lower === 'comment_italic') {
-        if (!current) open('other');
+        if (!current) open('other', undefined, undefined, true);
         current!.lines.push({ kind: 'comment', text: value ?? '' });
         continue;
       }
@@ -175,11 +178,40 @@ export function parseChordPro(source: string): ParsedSong {
       continue;
     }
 
-    if (!current) open('verse');
+    // Lyrics with no label above them: an unnamed part (the user names it, we don't guess "Verse 1").
+    if (!current) open('other', undefined, undefined, true);
     (current as unknown as Section).lines.push(parseLyricLine(line));
   }
 
-  return { meta, sections: sections.filter((s) => s.lines.length > 0) };
+  const kept = sections.filter((s) => s.lines.length > 0);
+  numberSections(kept, customLabel);
+  return { meta, sections: kept };
+}
+
+/** Section types that get numbers when there's more than one (Chorus never does). */
+const NUMBERED_TYPES: SectionType[] = ['verse', 'pre-chorus', 'bridge'];
+
+/**
+ * Labels and codes. One verse is just "Verse"; two or more are "Verse 1, Verse 2…" in order
+ * (numbers written in the song are kept). Unnamed parts are "Part" with codes P1, P2…
+ */
+function numberSections(sections: Section[], customLabel: Set<Section>): void {
+  const total: Partial<Record<SectionType, number>> = {};
+  for (const s of sections) if (!s.unnamed) total[s.type] = (total[s.type] ?? 0) + 1;
+  const seen: Partial<Record<SectionType, number>> = {};
+  let parts = 0;
+  for (const s of sections) {
+    if (s.unnamed) {
+      parts++;
+      s.label = 'Part';
+      s.code = `P${parts}`;
+      continue;
+    }
+    seen[s.type] = (seen[s.type] ?? 0) + 1;
+    if (s.number === undefined && NUMBERED_TYPES.includes(s.type) && (total[s.type] ?? 0) > 1) s.number = seen[s.type];
+    if (!customLabel.has(s)) s.label = sectionLabel(s.type, s.number);
+    s.code = sectionCode(s.type, s.number);
+  }
 }
 
 export interface SerializeOptions {
@@ -195,7 +227,8 @@ export function serializeChordPro(song: ParsedSong, opts: SerializeOptions = {})
     if (out.length) out.push('');
   }
   for (const s of song.sections) {
-    out.push(`{${s.type}${s.number && (s.type === 'verse' || s.number > 1) ? ' ' + s.number : ''}}`);
+    // Unnamed parts are only separated by a blank line (no label is invented for them).
+    if (!s.unnamed) out.push(`{${s.type}${s.number && (NUMBERED_TYPES.includes(s.type) || s.number > 1) ? ' ' + s.number : ''}}`);
     for (const l of s.lines) {
       if (l.kind === 'lyric') out.push(serializeLyricLine(l));
       else if (l.kind === 'comment') out.push(`{c: ${l.text}}`);
@@ -275,7 +308,7 @@ export function songToPlainText(song: ParsedSong, withChords: boolean): string {
   const out: string[] = [];
   if (song.meta.title) out.push(song.meta.title.toUpperCase(), '');
   for (const s of song.sections) {
-    out.push(`[${s.label}]`);
+    if (!s.unnamed) out.push(`[${s.label}]`);
     for (const l of s.lines) {
       if (l.kind === 'lyric') {
         if (withChords && l.chords.length) out.push(toChordOverLyric(l).chords);
@@ -295,7 +328,7 @@ export function songToPlainText(song: ParsedSong, withChords: boolean): string {
 export function toChordsAboveText(song: ParsedSong): string {
   const out: string[] = [];
   for (const s of song.sections) {
-    out.push(`[${s.label}]`);
+    if (!s.unnamed) out.push(`[${s.label}]`);
     for (const l of s.lines) {
       if (l.kind === 'lyric') {
         if (l.chords.length && !l.text.trim()) {

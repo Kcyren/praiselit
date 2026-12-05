@@ -10,7 +10,7 @@ export type Progress = (label: string, fraction?: number) => void;
 export interface ReadResult {
   text: string;
   /** How the text was read: shown so people know photos are a best guess. */
-  via: 'pdf' | 'ocr' | 'word' | 'text';
+  via: 'pdf' | 'ocr' | 'word' | 'text' | 'ppt';
 }
 
 // ---------------------------------------------------------------- measuring glyphs
@@ -235,14 +235,31 @@ async function readWord(file: File): Promise<ReadResult> {
 
 // ---------------------------------------------------------------- entry
 
-export const ACCEPT = '.pdf,.docx,.txt,.text,.cho,.chopro,.chordpro,image/*';
+export const ACCEPT = '.pdf,.docx,.pptx,.txt,.text,.cho,.chopro,.chordpro,image/*';
 
 export async function readSongFile(file: File, onProgress?: Progress): Promise<ReadResult> {
   const name = file.name.toLowerCase();
   if (name.endsWith('.pdf') || file.type === 'application/pdf') return readPdf(file, onProgress);
   if (name.endsWith('.docx')) return readWord(file);
+  if (name.endsWith('.pptx')) return readPowerPoint(file);
+  if (name.endsWith('.ppt')) throw new Error('Old .ppt files can’t be read. In PowerPoint, use File › Save As › PowerPoint Presentation (.pptx).');
   if (name.endsWith('.doc')) throw new Error('Old .doc files can’t be read. In Word, use File › Save As › Word Document (.docx), or save as PDF.');
   if (name.endsWith('.gdoc')) throw new Error('A .gdoc file is only a shortcut. Open it in Google Docs and use File › Download › PDF Document, then add that PDF.');
   if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|heic|bmp|gif)$/.test(name)) return readImage(file, onProgress);
   return { text: await file.text(), via: 'text' };
+}
+
+/**
+ * PowerPoint for the bulk importer: title slides become CAPS title lines, so the sheet splitter
+ * starts a new song there. (Library › Add songs › PowerPoint gives full slide-by-slide control.)
+ */
+async function readPowerPoint(file: File): Promise<ReadResult> {
+  const { readPptx, looksLikeTitleSlide } = await import('./pptread');
+  const slides = (await readPptx(file)).filter((sl) => !sl.hidden);
+  const parts: string[] = [];
+  for (const sl of slides) {
+    if (looksLikeTitleSlide(sl)) parts.push('\n' + (sl.title ?? sl.lines.filter((l) => l.trim()).join(' ')).toUpperCase());
+    else parts.push([...(sl.title ? [sl.title] : []), ...sl.lines].join('\n'));
+  }
+  return { text: parts.join('\n\n'), via: 'ppt' };
 }
