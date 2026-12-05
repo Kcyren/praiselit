@@ -35,60 +35,64 @@ export function useOnline(): boolean {
 function SidebarContent({ onClose }: { onClose?: () => void }) {
   const online = useOnline();
   const installed = useInstall((s) => s.installed);
-  const small = 'flex items-center gap-3 h-11 px-3 rounded-xl hover:bg-raised';
+  const row = (active: boolean) =>
+    `flex items-center gap-3 h-11 px-3 rounded-xl font-medium transition ${
+      active ? 'bg-accent/15 text-accent' : 'text-muted hover:text-ink hover:bg-raised'
+    }`;
+  const heading = 'px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted/70';
   return (
     <>
-      <div className="px-6 pt-6 pb-8 flex items-center">
-        <div className="flex-1">
+      <div className={`px-5 flex items-center border-b border-line/40 ${onClose ? 'py-4' : 'pt-6 pb-5'}`}>
+        <div className="flex-1 min-w-0">
           <Logo />
         </div>
         {onClose && (
-          <button className="icon-btn h-10 w-10 -mr-2" onClick={onClose} aria-label="Close menu">
+          <button className="icon-btn h-10 w-10 -mr-2 shrink-0" onClick={onClose} aria-label="Close menu">
             <X size={20} />
           </button>
         )}
       </div>
-      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-        {[...NAV, ...NAV_MORE].map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `flex items-center gap-3 h-12 md:h-11 px-3 rounded-xl font-medium transition ${
-                isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:text-ink hover:bg-raised'
-              }`
-            }
-          >
-            <Icon size={20} strokeWidth={2} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="px-3 pb-6 space-y-1 safe-bottom">
-        {!online && (
-          <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted">
-            <WifiOff size={14} /> Offline: everything still works
+      {/* One scroll area for everything, so nothing is squeezed into a tiny box on short screens. */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-6 safe-bottom flex flex-col">
+        <nav className="space-y-0.5 pt-2" aria-label="Main">
+          {[...NAV, ...NAV_MORE].map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => row(isActive)}>
+              <Icon size={20} strokeWidth={2} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="md:mt-auto">
+          <div className={heading}>Church</div>
+          <div className="space-y-0.5">
+            <NavLink to='/church' className={({ isActive }) => row(isActive)}>
+              <Church size={20} /> Welcome loop
+            </NavLink>
+            <NavLink to='/help' className={({ isActive }) => row(isActive)}>
+              <LifeBuoy size={20} /> Help & Guide
+            </NavLink>
           </div>
-        )}
-        <NavLink to="/help" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
-          <LifeBuoy size={18} /> Help & Guide
-        </NavLink>
-        <NavLink to="/church" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
-          <Church size={18} /> Church & welcome loop
-        </NavLink>
-        {!installed && (
-          <NavLink to="/install" className={`${small} text-accent font-medium`}>
-            <Download size={18} /> Install app
-          </NavLink>
-        )}
-        <ThemeToggle withLabel />
-        <NavLink to="/settings" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
-          <Settings size={18} /> Settings
-        </NavLink>
-        <NavLink to="/about" className={({ isActive }) => `${small} ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`}>
-          <Info size={18} /> About & Credits
-        </NavLink>
+          <div className={heading}>App</div>
+          <div className="space-y-0.5">
+            <NavLink to='/settings' className={({ isActive }) => row(isActive)}>
+              <Settings size={20} /> Settings
+            </NavLink>
+            <ThemeToggle withLabel />
+            <NavLink to='/about' className={({ isActive }) => row(isActive)}>
+              <Info size={20} /> About & Credits
+            </NavLink>
+            {!installed && (
+              <NavLink to='/install' className="flex items-center gap-3 h-11 px-3 rounded-xl font-medium text-accent hover:bg-raised">
+                <Download size={20} /> Install app
+              </NavLink>
+            )}
+          </div>
+          {!online && (
+            <div className="flex items-center gap-2 px-3 pt-3 text-xs text-muted">
+              <WifiOff size={14} /> Offline: everything still works
+            </div>
+          )}
+        </div>
       </div>
     </>
   );
