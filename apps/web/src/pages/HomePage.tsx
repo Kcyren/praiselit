@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download, FileUp } from 'lucide-react';
+import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download, FileUp, BookOpen } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useInstall } from '../lib/install';
 import { Tip } from '../components/Tip';
@@ -77,7 +77,8 @@ export function HomePage() {
         <QuickAction to="/live" icon={<Radio size={22} />} label="Lead" sub="Everyone follows you" />
         <QuickAction to="/studio" icon={<AudioWaveform size={22} />} label="Studio" sub="Tuner, metronome, pads" />
         <QuickAction to="/library?f=favorites" icon={<Heart size={22} />} label="Favorites" sub={`${favorites.size} saved`} />
-        <QuickAction to="/library/import" icon={<FileUp size={22} />} label="Add songs" sub="PDF, Word, PowerPoint, photo" className="col-span-2 sm:col-span-1" />
+        <QuickAction to="/library/import" icon={<FileUp size={22} />} label="Add songs" sub="PDF, Word, PowerPoint, photo" />
+        <QuickAction to="/bible" icon={<BookOpen size={22} />} label="Bible" sub="English & Tagalog, offline" />
       </div>
 
       <div className={`grid gap-8 items-start ${sideLists ? 'xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''}`}>

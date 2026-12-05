@@ -23,6 +23,7 @@ import { SlideDesigner } from '../components/SlideDesigner';
 import { ShareSetSheet } from '../components/ShareSet';
 import { MenuItem, Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
+import { VerseSuggest, withVerses } from '../components/VerseSuggest';
 
 export function SetPage() {
   const { id = '' } = useParams();
@@ -429,6 +430,7 @@ function NoteItem({ item, onChange }: { item: FolderItem; onChange: (p: Partial<
             onChange={(e) => onChange({ text: e.target.value })}
             aria-label="Slide text"
           />
+          <VerseSuggest text={`${item.title ?? ''} ${item.text ?? ''}`} onInsert={(lines, typed) => onChange({ text: withVerses(item.text ?? '', lines, typed), perSlide: item.perSlide ?? 2 })} />
           <button
             className="btn-soft h-9 px-3 text-sm"
             disabled={!(item.title ?? '').trim()}

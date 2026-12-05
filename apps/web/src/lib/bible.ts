@@ -1,0 +1,183 @@
+/**
+ * Offline Bible: public-domain translations downloaded once (about 4–5 MB each) and kept on this
+ * device. Source: github.com/thiagobodruk/bible (JSON: [{abbrev, name, chapters: [[verse…]]}]).
+ */
+import { create } from 'zustand';
+import { BIBLE_BOOKS, cleanVerse, formatBibleRef, type BibleRef } from '@psalter/core';
+import { db } from './db';
+
+export interface Translation {
+  id: string;
+  short: string;
+  name: string;
+  lang: 'en' | 'tl';
+  file: string;
+  /** Download size in MB (approx.). */
+  mb: number;
+}
+
+const RAW = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/';
+
+/** All public domain. */
+export const TRANSLATIONS: Translation[] = [
+  { id: 'kjv', short: 'KJV', name: 'King James Version', lang: 'en', file: 'en_kjv', mb: 4.2 },
+  { id: 'tl1905', short: 'ADB', name: 'Ang Biblia (1905), Tagalog', lang: 'tl', file: 'tl_abtag', mb: 5.0 },
+  { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en', file: 'en_web', mb: 4.2 },
+  { id: 'webbe', short: 'WEBBE', name: 'World English Bible (British)', lang: 'en', file: 'en_webbe', mb: 4.2 },
+  { id: 'asv', short: 'ASV', name: 'American Standard Version (1901)', lang: 'en', file: 'en_asv', mb: 4.2 },
+  { id: 'bbe', short: 'BBE', name: 'Bible in Basic English', lang: 'en', file: 'en_bbe', mb: 4.1 },
+  { id: 'darby', short: 'DARBY', name: 'Darby Translation', lang: 'en', file: 'en_darby', mb: 4.2 },
+  { id: 'dra', short: 'DRA', name: 'Douay-Rheims (1899)', lang: 'en', file: 'en_dra', mb: 4.2 },
+  { id: 'ylt', short: 'YLT', name: "Young's Literal Translation", lang: 'en', file: 'en_ylt98', mb: 4.3 },
+];
+
+export const translationById = (id: string) => TRANSLATIONS.find((t) => t.id === id);
+
+interface StoredBible {
+  id: string;
+  /** Book names as written in this translation. */
+  names: string[];
+  chapters: string[][][];
+  savedAt: string;
+}
+
+const loaded = new Map<string, StoredBible>();
+
+async function getBible(id: string): Promise<StoredBible | undefined> {
+  const hit = loaded.get(id);
+  if (hit) return hit;
+  const b = (await db.bibles.get(id)) as StoredBible | undefined;
+  if (b) loaded.set(id, b);
+  return b;
+}
+
+export interface Verse {
+  n: number;
+  text: string;
+}
+
+export interface Passage {
+  ref: string;
+  translation: Translation;
+  chapter: number;
+  verses: Verse[];
+}
+
+/** The verses of a reference in one translation (the whole chapter when no verse is given). */
+export async function getPassage(id: string, r: Pick<BibleRef, 'book' | 'chapter' | 'from' | 'to'>): Promise<Passage | null> {
+  const t = translationById(id);
+  const b = await getBible(id);
+  if (!t || !b) return null;
+  const ch = b.chapters[r.book]?.[r.chapter - 1];
+  if (!ch) return null;
+  const from = r.from ?? 1;
+  const to = Math.min(r.to ?? (r.from ?? ch.length), ch.length);
+  const verses: Verse[] = [];
+  for (let n = from; n <= to; n++) if (ch[n - 1] !== undefined) verses.push({ n, text: ch[n - 1]! });
+  if (!verses.length) return null;
+  return { ref: formatBibleRef(r, t.lang), translation: t, chapter: r.chapter, verses };
+}
+
+export async function chapterCount(id: string, book: number): Promise<number> {
+  return (await getBible(id))?.chapters[book]?.length ?? 0;
+}
+
+/** Slide lines for a passage: "16 For God so loved…" (one verse per line). */
+export function passageLines(p: Passage, numbers = true): string[] {
+  return p.verses.map((v) => (numbers ? `${v.n} ${v.text}` : v.text));
+}
+
+interface BibleState {
+  installed: string[];
+  ready: boolean;
+  /** Translation being downloaded and how far (0–1). */
+  downloading: { id: string; progress: number } | null;
+  error: string | null;
+  /** Main translation and the one shown next to it (optional). */
+  main: string;
+  second: string | null;
+  load: () => Promise<void>;
+  download: (id: string) => Promise<boolean>;
+  remove: (id: string) => Promise<void>;
+  choose: (patch: { main?: string; second?: string | null }) => void;
+}
+
+const PREF = 'psalter-bible';
+
+export const useBible = create<BibleState>()((set, get) => ({
+  installed: [],
+  ready: false,
+  downloading: null,
+  error: null,
+  main: 'kjv',
+  second: null,
+  load: async () => {
+    if (get().ready) return;
+    const keys = (await db.bibles.toCollection().primaryKeys()) as string[];
+    let pref: { main?: string; second?: string | null } = {};
+    try {
+      pref = JSON.parse(localStorage.getItem(PREF) ?? '{}');
+    } catch {
+      /* ignore */
+    }
+    const main = pref.main && keys.includes(pref.main) ? pref.main : keys[0] ?? 'kjv';
+    const second = pref.second && keys.includes(pref.second) && pref.second !== main ? pref.second : null;
+    set({ installed: keys, ready: true, main, second });
+  },
+  download: async (id) => {
+    const t = translationById(id);
+    if (!t || get().downloading) return false;
+    set({ downloading: { id, progress: 0 }, error: null });
+    try {
+      const res = await fetch(`${RAW}${t.file}.json`);
+      if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
+      const total = Number(res.headers.get('content-length')) || t.mb * 1024 * 1024;
+      const reader = res.body.getReader();
+      const parts: BlobPart[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value as Uint8Array<ArrayBuffer>);
+        got += value.length;
+        set({ downloading: { id, progress: Math.min(0.99, got / total) } });
+      }
+      const text = new TextDecoder('utf-8').decode(await new Blob(parts).arrayBuffer()).replace(/^\uFEFF/, '');
+      const data = JSON.parse(text) as { name: string; chapters: string[][] }[];
+      if (!Array.isArray(data) || data.length < 66) throw new Error('This file does not look like a whole Bible.');
+      const rec: StoredBible = {
+        id,
+        names: data.map((b) => b.name),
+        chapters: data.map((b) => b.chapters.map((c) => c.map(cleanVerse))),
+        savedAt: new Date().toISOString(),
+      };
+      await db.bibles.put(rec);
+      loaded.set(id, rec);
+      const installed = [...new Set([...get().installed, id])];
+      const patch: Partial<BibleState> = { installed, downloading: null };
+      if (!get().installed.includes(get().main)) patch.main = id;
+      else if (!get().second && t.lang !== translationById(get().main)?.lang) patch.second = id;
+      set(patch);
+      localStorage.setItem(PREF, JSON.stringify({ main: get().main, second: get().second }));
+      return true;
+    } catch (e) {
+      set({ downloading: null, error: navigator.onLine ? (e instanceof Error ? e.message : String(e)) : 'No internet. Connect once to download; after that it works offline.' });
+      return false;
+    }
+  },
+  remove: async (id) => {
+    await db.bibles.delete(id);
+    loaded.delete(id);
+    const installed = get().installed.filter((x) => x !== id);
+    const main = installed.includes(get().main) ? get().main : installed[0] ?? 'kjv';
+    const second = get().second && installed.includes(get().second!) && get().second !== main ? get().second : null;
+    set({ installed, main, second });
+    localStorage.setItem(PREF, JSON.stringify({ main, second }));
+  },
+  choose: (patch) => {
+    set(patch);
+    localStorage.setItem(PREF, JSON.stringify({ main: get().main, second: get().second }));
+  },
+}));
+
+export const bookName = (book: number, lang: 'en' | 'tl' = 'en') => BIBLE_BOOKS[book]?.[lang === 'tl' ? 1 : 0] ?? '';

@@ -4,7 +4,7 @@ import { Wand2, Copy, Save, Eye, Pencil, Info, MousePointerClick, Code2, Check, 
 import { TapChordEditor } from '../components/TapChordEditor';
 import { AboveEditor } from '../components/AboveEditor';
 import {
-  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, fillChordsFromFirst, formatPastedSong, parseChordPro, serializeChordPro, sheetToChordPro, toChordsAboveText,
+  ALL_MAJOR_KEYS, ALL_MINOR_KEYS, guessLanguage, fillChordsFromFirst, formatPastedSong, parseChordPro, serializeChordPro, sheetToChordPro, toChordsAboveText,
   type SongRecord,
 } from '@psalter/core';
 import { useLibrary } from '../lib/library';
@@ -66,10 +66,11 @@ export function EditSongPage() {
     if (!parsed.sections.length) return setError('Add some lyrics first (type, paste or upload them).');
     if (!useSettings.getState().rightsAcknowledged) return setRightsPrompt(true);
     let record: SongRecord;
+    const language = form.language || guessLanguage(`${form.title} ${form.body}`);
     if (isNew) {
-      record = { ...form, id: `mine-${uid()}`, source: 'mine' };
+      record = { ...form, language, id: `mine-${uid()}`, source: 'mine' };
     } else if (original!.source === 'mine' && !asVariant) {
-      record = { ...form };
+      record = { ...form, language };
     } else {
       // Official songs are never modified: save a personal copy or a chord variant.
       const baseId = original!.forkedFrom ?? original!.id;
@@ -160,9 +161,12 @@ export function EditSongPage() {
               <input className="input" value={form.variantName ?? ''} onChange={(e) => up('variantName', e.target.value)} placeholder="e.g. Acoustic in D" />
             </Field>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <Field label="Praise or worship?">
               <Segmented value={form.type} onChange={(v) => up('type', v)} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
+            </Field>
+            <Field label="Language">
+              <Segmented value={(form.language ?? guessLanguage(`${form.title} ${form.body}`) ?? 'en') as string} onChange={(v) => up('language', v)} options={[{ value: 'en', label: 'English' }, { value: 'tl', label: 'Tagalog' }]} />
             </Field>
             <Field label="Key">
               <select className="input" value={form.key} onChange={(e) => up('key', e.target.value)}>

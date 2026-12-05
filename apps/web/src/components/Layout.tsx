@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Library, ListMusic, Radio, AudioWaveform, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
+import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -13,6 +13,8 @@ const NAV = [
   { to: '/live', label: 'Lead', icon: Radio },
   { to: '/studio', label: 'Studio', icon: AudioWaveform },
 ];
+/** In the sidebar / menu only (the phone tab bar keeps 5). */
+const NAV_MORE = [{ to: '/bible', label: 'Bible', icon: BookOpen, end: false }];
 
 export function useOnline(): boolean {
   const [online, setOnline] = useState(navigator.onLine);
@@ -47,7 +49,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         )}
       </div>
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-        {NAV.map(({ to, label, icon: Icon, end }) => (
+        {[...NAV, ...NAV_MORE].map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

@@ -6,6 +6,7 @@ import { SlideView } from '../components/SlideView';
 import { Tip } from '../components/Tip';
 import { chunkLines, newPageId, PAGE_TEMPLATES, usePages, type SlidePage } from '../lib/pages';
 import { DEFAULT_STYLE, loadSlideStyle, useSets, type SlideStyle } from '../lib/sets';
+import { VerseSuggest, withVerses } from '../components/VerseSuggest';
 
 /** "My slide pages": reusable lists (prayer list, offering, vision…) to add to any lineup. */
 export function SlidePagesPage() {
@@ -152,6 +153,7 @@ export function PageEditor({ initial, usedIn = 0, onClose, onSave }: {
             value={p.text}
             onChange={(e) => setP({ ...p, text: e.target.value })}
           />
+          <VerseSuggest text={`${p.title} ${p.text}`} onInsert={(lines, typed) => setP({ ...p, text: withVerses(p.text, lines, typed) })} />
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>{lines} line{lines === 1 ? '' : 's'} → {parts.length} slide{parts.length === 1 ? '' : 's'}</span>
             <span className="flex-1" />

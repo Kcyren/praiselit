@@ -69,6 +69,8 @@ export interface SongRecord {
   title: string;
   artist: string;
   type: SongType;
+  /** "en", "tl" or another language code; missing = guessed from the words. */
+  language?: string;
   key: string;
   tempo?: number;
   timeSig?: string;

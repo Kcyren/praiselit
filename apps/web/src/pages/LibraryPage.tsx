@@ -3,12 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X, Plus, Users, Music, Download, Share2, FileUp } from 'lucide-react';
 import { ShareSetSheet } from '../components/ShareSet';
 import { packLibrary } from '../lib/share';
-import type { SongRecord } from '@psalter/core';
+import { guessLanguage, type SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { daysSince, useUserData } from '../lib/userdata';
 import { PageHeader, Segmented, SongRow, EmptyState, IconLabel } from '../components/ui';
 import { EmptyLibraryStart, HymnPackOffer } from '../components/HymnPack';
 import { Tip } from '../components/Tip';
+
+const langCache = new WeakMap<SongRecord, string | undefined>();
+/** The song's language: chosen by the person, or guessed from its words. */
+function songLanguage(song: SongRecord): string | undefined {
+  if (song.language) return song.language;
+  if (!langCache.has(song)) langCache.set(song, guessLanguage(`${song.title} ${song.body}`));
+  return langCache.get(song);
+}
 
 type TypeFilter = 'all' | 'praise' | 'worship' | 'mine' | 'favorites' | 'fresh';
 type Sort = 'title' | 'artist' | 'recent';
@@ -21,6 +29,7 @@ export function LibraryPage() {
   const [filter, setFilter] = useState<TypeFilter>((params.get('f') as TypeFilter) ?? 'all');
   const [theme, setTheme] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('title');
+  const [lang, setLang] = useState<'' | 'en' | 'tl'>('');
   const artist = params.get('artist');
   const { songs, byId, index } = useLibrary();
   const { favorites, lastPlayed } = useUserData();
@@ -45,6 +54,7 @@ export function LibraryPage() {
     list = list.filter(({ song }) => {
       if (artist && song.artist !== artist) return false;
       if (theme && !song.themes?.includes(theme)) return false;
+      if (lang && songLanguage(song) !== lang) return false;
       switch (filter) {
         case 'praise':
         case 'worship':
@@ -66,7 +76,7 @@ export function LibraryPage() {
       if (sort === 'recent') list.sort((a, b) => (lastPlayed.get(b.song.id) ?? '').localeCompare(lastPlayed.get(a.song.id) ?? ''));
     }
     return list;
-  }, [deferredQ, songs, byId, index, filter, theme, artist, favorites, lastPlayed, sort]);
+  }, [deferredQ, songs, byId, index, filter, theme, artist, favorites, lastPlayed, sort, lang]);
 
   const artists = useMemo(() => {
     const m = new Map<string, number>();
@@ -136,9 +146,21 @@ export function LibraryPage() {
               { value: 'artists', label: <span className="flex items-center gap-1.5"><Users size={15} />Artists</span> },
             ]}
           />
-          {view === 'songs' && !q && (
+          {view === 'songs' && (
             <select
               className="ml-auto h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as '' | 'en' | 'tl')}
+              aria-label="Language"
+            >
+              <option value="">All languages</option>
+              <option value="en">English</option>
+              <option value="tl">Tagalog</option>
+            </select>
+          )}
+          {view === 'songs' && !q && (
+            <select
+              className="h-9 rounded-lg bg-raised px-2 text-sm text-ink outline-none"
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort"

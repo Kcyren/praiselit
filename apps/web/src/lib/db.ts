@@ -59,6 +59,8 @@ class PsalterDB extends Dexie {
   folders!: Table<Folder, string>;
   playLog!: Table<PlayLog, number>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  /** Downloaded Bible translations (see lib/bible.ts). */
+  bibles!: Table<{ id: string; names: string[]; chapters: string[][][]; savedAt: string }, string>;
 
   constructor() {
     super('psalter');
@@ -70,6 +72,7 @@ class PsalterDB extends Dexie {
       playLog: '++id, songId, date',
       meta: 'key',
     });
+    this.version(2).stores({ bibles: 'id' });
   }
 }
 

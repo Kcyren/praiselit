@@ -13,3 +13,5 @@ export * from './flow';
 export * from './pitch';
 export { SEED_SONGS } from './seed/hymns';
 export * from './pptsong';
+export * from './bible';
+export * from './language';

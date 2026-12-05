@@ -4,7 +4,7 @@
  * Used by My Songs (this device) and by the admin (official library, public domain only).
  */
 import {
-  fingerprint, guessKey, guessSongType, matchAgainstLibrary, splitSongSheet, trainTypeModel, typeFromPath,
+  fingerprint, guessKey, guessLanguage, guessSongType, matchAgainstLibrary, splitSongSheet, trainTypeModel, typeFromPath,
   type MatchStatus, type SongFingerprint, type SongRecord, type SongType, type TypeModel,
 } from '@psalter/core';
 import { db, uid } from './db';
@@ -190,6 +190,7 @@ export function toRecords(list: Checked[], newId: (c: Checked) => string, source
       title: c.title.trim() || 'Untitled song',
       artist: c.artist.trim(),
       type: c.type,
+      language: guessLanguage(`${c.title} ${c.body}`),
       key: c.songKey || guessKey(c.body) || 'C',
       body: c.body,
       source,
