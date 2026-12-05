@@ -9,7 +9,7 @@ import { useLibrary } from '../lib/library';
 import { slideCredit } from '../lib/credits';
 import { useChurch } from '../lib/church';
 import {
-  BG_PRESETS, DEFAULT_STYLE, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
+  BG_PRESETS, DEFAULT_STYLE, TRANSITIONS, buildDeck, compressImage, cssBackground, effectiveDeck, itemsSignature, loadSlideStyle,
   resolveItems, saveSlideStyle, slideTooFull, useSets, type DeckSlide, type SlideStyle,
   loadMyThemes, saveMyThemes, themeFile, readThemeFile, styleFor, type MyTheme,
 } from '../lib/sets';
@@ -208,6 +208,11 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
                   <span className="absolute bottom-0.5 left-1 text-[10px] font-semibold text-white/80 drop-shadow">{k + 1}</span>
                 </button>
               ))}
+              {deck.length > 0 && (
+                <button onClick={() => { ops.add(deck.length - 1); setTab('edit'); }} className="shrink-0 w-24 sm:w-28 aspect-video rounded-md border-2 border-dashed border-line text-muted hover:text-ink hover:border-accent/60 flex flex-col items-center justify-center text-xs font-medium">
+                  <Plus size={16} /> New slide
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -376,34 +381,35 @@ function SlideEditorCard({ index, slide, style, selected, tooFull, isLast, onSel
         <div className="flex items-center gap-0.5 mt-2 -mx-1 overflow-x-auto no-scrollbar" onClick={(e) => e.stopPropagation()}>
           {slide.kind === 'lyrics' && !hasChords && (
             <>
-              <Tool label="Split at cursor (cut to a new slide)" onClick={() => {
+              <Tool label="Split at cursor (cut to a new slide)" short="Split" onClick={() => {
                 const lines = text.replace(/\n+$/, '').split('\n');
                 ops.split(index, caretLine.current || Math.ceil(lines.length / 2), lines);
               }} disabled={text.split('\n').length < 2}><Scissors size={16} /></Tool>
-              <Tool label="Merge with next slide" onClick={() => ops.merge(index)} disabled={isLast}><Merge size={16} /></Tool>
+              <Tool label="Merge with next slide" short="Merge" onClick={() => ops.merge(index)} disabled={isLast}><Merge size={16} /></Tool>
             </>
           )}
-          <Tool label="Add a new slide after" onClick={() => ops.add(index)}><Plus size={16} /></Tool>
-          <Tool label="Duplicate" onClick={() => ops.duplicate(index)}><Copy size={16} /></Tool>
-          <Tool label="Move up" onClick={() => ops.move(index, -1)} disabled={index === 0}><ArrowUp size={16} /></Tool>
-          <Tool label="Move down" onClick={() => ops.move(index, 1)} disabled={isLast}><ArrowDown size={16} /></Tool>
+          <Tool label="Add a new slide after" short="New" onClick={() => ops.add(index)}><Plus size={16} /></Tool>
+          <Tool label="Duplicate" short="Copy" onClick={() => ops.duplicate(index)}><Copy size={16} /></Tool>
+          <Tool label="Move up" short="Up" onClick={() => ops.move(index, -1)} disabled={index === 0}><ArrowUp size={16} /></Tool>
+          <Tool label="Move down" short="Down" onClick={() => ops.move(index, 1)} disabled={isLast}><ArrowDown size={16} /></Tool>
           <span className="w-px h-6 bg-line mx-1 shrink-0" />
-          <Tool label="Smaller text on this slide" onClick={() => ops.scale(index, -0.1)}><Minus size={14} /></Tool>
+          <Tool label="Smaller text on this slide" short="Smaller" onClick={() => ops.scale(index, -0.1)}><Minus size={14} /></Tool>
           <span className="text-xs font-mono text-muted w-10 text-center shrink-0">{Math.round(scale * style.fontSize)}pt</span>
-          <Tool label="Bigger text on this slide" onClick={() => ops.scale(index, 0.1)}><Plus size={14} /></Tool>
+          <Tool label="Bigger text on this slide" short="Bigger" onClick={() => ops.scale(index, 0.1)}><Plus size={14} /></Tool>
           <span className="flex-1" />
-          <Tool label="Delete slide" onClick={() => ops.remove(index)} danger><Trash2 size={16} /></Tool>
+          <Tool label="Delete slide" short="Delete" onClick={() => ops.remove(index)} danger><Trash2 size={16} /></Tool>
         </div>
       </div>
     </div>
   );
 }
 
-function Tool({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+function Tool({ label, short, onClick, disabled, danger, children }: { label: string; short: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
   return (
     <button type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
-      className={`h-9 w-9 shrink-0 rounded-lg grid place-items-center transition disabled:opacity-30 ${danger ? 'text-muted hover:text-danger hover:bg-danger/10' : 'text-muted hover:text-ink hover:bg-raised'}`}>
+      className={`h-11 min-w-[2.6rem] px-1 shrink-0 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-30 ${danger ? 'text-muted hover:text-danger hover:bg-danger/10' : 'text-muted hover:text-ink hover:bg-raised'}`}>
       {children}
+      <span className="text-[10px] leading-none font-medium">{short}</span>
     </button>
   );
 }
@@ -546,6 +552,19 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
   const designCls = (on: boolean) => `relative aspect-video rounded-lg overflow-hidden ring-2 transition hover:scale-[1.03] ${on ? 'ring-accent shadow-lift' : 'ring-line/40'}`;
   return (
     <>
+      <section>
+        <h3 className="section-title mb-1">Transition</h3>
+        <p className="text-xs text-muted mb-2">How one slide changes to the next, like PowerPoint. Used by Present, Lead and every screen.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {TRANSITIONS.map((t) => (
+            <button key={t.value} title={t.hint} onClick={() => up('transition', t.value)} className={`rounded-xl px-2 py-2 text-left border-2 transition ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60 hover:border-line'}`}>
+              <div className="text-sm font-semibold">{t.label}</div>
+              <div className="text-[11px] text-muted leading-tight">{t.hint}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <MyThemes style={style} setStyle={setStyle} />
 
       <section>

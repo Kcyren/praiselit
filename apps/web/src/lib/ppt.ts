@@ -49,7 +49,14 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     const ink = hex(textOn(church.color || '#14233D'));
     let y = 1.2;
     if (church.logo) {
-      const img = await new Promise<HTMLImageElement>((res) => { const i = new Image(); i.onload = () => res(i); i.src = church.logo!; });
+      // A logo that can't be read must not stop the export.
+      const img = await new Promise<HTMLImageElement>((res) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = () => res(i);
+        setTimeout(() => res(i), 4000);
+        i.src = church.logo!;
+      });
       const h = 2, w = Math.min(5, (img.width / Math.max(1, img.height)) * h);
       slide.addImage({ data: church.logo, x: (W - w) / 2, y: 0.9, w, h });
       y = 3.1;

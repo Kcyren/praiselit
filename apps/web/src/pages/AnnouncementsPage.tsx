@@ -6,6 +6,7 @@ import {
 import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
+import { WelcomeLoop } from '../components/WelcomeLoop';
 import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -36,8 +37,8 @@ export function AnnouncementsPage() {
     <div className="max-w-3xl mx-auto pb-16">
       <PageHeader
         back
-        title="Announcements"
-        subtitle="Slides that change by themselves before the service"
+        title="Welcome loop"
+        subtitle="Welcome & announcement slides that play by themselves before the service"
         actions={
           <button className="btn-primary h-10 px-3" disabled={!visible} onClick={() => window.open('/announcements/play', 'psalter-announcements', 'popup') || nav('/announcements/play')}>
             <Play size={17} /> Play
@@ -45,9 +46,9 @@ export function AnnouncementsPage() {
         }
       />
       <div className="px-4 md:px-8 space-y-6">
-        <Tip id="announcements" title="How the loop works">
-          Make your slides here, then tap <b>Play</b>. Drag the window to the projector and press <b>F</b> for full screen. Slides change every
-          few seconds. If you set your service time in <Link to="/church" className="underline font-semibold">Church profile</Link>, a countdown shows at the bottom.
+        <Tip id="announcements" title="How the welcome loop works">
+          Make your slides here. Before the service, <b>Present</b>, <b>Lead</b> and every projector screen play them by themselves, with a countdown
+          near the start time. At the lineup's start time they switch to the first slide (<b>Auto-start</b>, in the lineup). You can also tap <b>Play</b> here. Service time without a lineup date comes from your <Link to="/church" className="underline font-semibold">Church profile</Link>.
         </Tip>
 
         {!profile.name && (
@@ -189,13 +190,6 @@ function SlideEditor({ initial, isNew, onClose, onSave, onDelete }: {
   );
 }
 
-const fmt = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-};
 
 /** Full-screen loop for the projector: changes slide every N seconds, with an optional countdown. */
 export function AnnouncementLoop() {
@@ -208,11 +202,12 @@ export function AnnouncementLoop() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [chrome, setChrome] = useState(true);
-  const [now, setNow] = useState(() => new Date());
+  // The service start is worked out once a minute; only the small countdown ticks every second.
+  const [minute, setMinute] = useState(() => Date.now());
   const n = slides.length;
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
+    const t = setInterval(() => setMinute(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
@@ -238,9 +233,7 @@ export function AnnouncementLoop() {
     return () => window.removeEventListener('keydown', onKey);
   }, [n, nav]);
 
-  const start = loop.showCountdown ? nextServiceStart(profile.serviceTime, now) : null;
-  const countdown = start ? fmt(start.getTime() - now.getTime()) : null;
-  const cur = slides[Math.min(i, n - 1)];
+  const start = useMemo(() => (loop.showCountdown ? nextServiceStart(profile.serviceTime, new Date(minute)) : null), [loop.showCountdown, profile.serviceTime, minute]);
 
   if (loaded && !n) {
     return (
@@ -257,12 +250,7 @@ export function AnnouncementLoop() {
     <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden cursor-none" style={chrome ? { cursor: 'default' } : undefined} onMouseMove={() => setChrome(true)} onClick={() => setChrome(true)}>
       {/* Fit a 16:9 slide inside any screen. */}
       <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>
-        {n > 0 && (
-          <div key={`${i}-${cur?.id ?? 'welcome'}`} style={{ animation: 'psalter-fade-in 700ms ease-out' }}>
-            <AnnouncementSlide item={cur ?? null} church={profile} countdown={countdown} />
-          </div>
-        )}
-        <style>{'@keyframes psalter-fade-in{from{opacity:0}to{opacity:1}}'}</style>
+        {n > 0 && <WelcomeLoop slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} countdownTo={start} />}
       </div>
 
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl bg-black/70 text-white px-2 py-1.5 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
