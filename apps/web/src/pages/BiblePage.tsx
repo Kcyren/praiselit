@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Check, Copy, Download, Loader2, Plus, Trash2, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
 import { BIBLE_BOOKS, findBibleRefs, formatBibleRef, type BibleRef } from '@psalter/core';
-import { TRANSLATIONS, chapterCount, getPassage, passageLines, translationById, useBible, type Passage } from '../lib/bible';
+import { TRANSLATIONS, bookName, chapterCount, getPassage, passageLines, searchBible, searchWords, translationById, useBible, wordRegex, type Passage, type SearchHit } from '../lib/bible';
 import { useSets, noteItem } from '../lib/sets';
 import { PageHeader, Segmented } from '../components/ui';
 import { Sheet } from './SongPage';
@@ -47,7 +47,16 @@ export function BiblePage() {
     };
   }, [ref, main, second, installed]);
 
+  // Not a reference but real words: search the Bible for them.
+  const searching = !typed && searchWords(q).length > 0 && q.trim().length >= 2;
   const whole = ref.from === undefined;
+  /** Read this translation: it takes the place of the one in the same language (or becomes the only one). */
+  const readWith = (id: string) => {
+    const lang = translationById(id)?.lang;
+    if (second && translationById(second)?.lang === lang) choose({ second: id });
+    else if (second && translationById(main)?.lang === lang) choose({ main: id });
+    else choose({ main: id, second: null });
+  };
   const go = (chapter: number) => setRef({ book: ref.book, chapter });
 
   const copy = async () => {
@@ -66,14 +75,14 @@ export function BiblePage() {
       />
       <div className="px-4 md:px-8 space-y-4">
         <Tip id="bible-how" title="Verses on your slides">
-          Type a verse like <b>John 3:16-18</b> or <b>Juan 3:16</b>. Tap <b>Add to lineup</b> to make slides. In lineup notes and slide pages,
+          Type a verse like <b>John 3:16-18</b> or <b>Juan 3:16</b>, or a word like <b>love</b> or <b>pag-ibig</b> to find every verse with it. Tap <b>Add to lineup</b> to make slides. In lineup notes and slide pages,
           Psalter also spots verses you type and offers <b>Insert</b>. Pick a second translation to show English and Tagalog side by side.
         </Tip>
 
         {installed.length > 0 && (
           <>
             <div className="card p-3 space-y-3">
-              <input className="input text-base" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a verse, e.g. John 3:16-18 or Mga Awit 23" />
+              <input className="input text-base" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Verse (John 3:16, Awit 23) or a word (love, pag-ibig)" aria-label="Find a verse or search words" />
               <div className="flex flex-wrap gap-2">
                 <select className="input h-10 w-auto flex-1 min-w-[9rem]" value={ref.book} onChange={(e) => setRef({ book: Number(e.target.value), chapter: 1 })} aria-label="Book">
                   {BIBLE_BOOKS.map(([en, tl], i) => <option key={i} value={i}>{en}{tl !== en ? ` · ${tl}` : ''}</option>)}
@@ -85,6 +94,10 @@ export function BiblePage() {
               <ReadIn />
             </div>
 
+            {searching ? (
+              <SearchResults q={q} all={installed} ids={[main, ...(second ? [second] : [])].filter((id) => installed.includes(id))} onOpen={(h) => { setQ(''); setRef({ book: h.book, chapter: h.chapter, from: h.verse }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            ) : (
+            <>
             <div className="flex items-center gap-2">
               <button className="btn-ghost h-10 px-2" disabled={ref.chapter <= 1} onClick={() => go(ref.chapter - 1)}><ChevronLeft size={18} /> Prev</button>
               <h2 className="flex-1 text-center font-serif text-xl font-semibold truncate">
@@ -118,6 +131,8 @@ export function BiblePage() {
                 <button className="btn-soft" onClick={() => void copy()}>{copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Copied' : 'Copy'}</button>
               </div>
             )}
+            </>
+            )}
           </>
         )}
 
@@ -139,10 +154,11 @@ export function BiblePage() {
                 <ReadIn />
               </div>
             )}
-            <p className="text-sm text-muted px-1">All are free to project and print (public domain, or free with credit). Download needs internet once; get as many as you like.</p>
+            <p className="text-sm text-muted px-1">All are free to project and print (public domain, or free with credit). Download needs internet once. Get as many as you like, then tap <b>Use this</b> on the one to read. Only the ones marked <b>In use</b> are shown.</p>
             {error && <p className="text-sm text-danger px-1 flex gap-1.5"><WifiOff size={15} className="shrink-0 mt-0.5" /> {error}</p>}
             {TRANSLATIONS.map((t) => {
               const has = installed.includes(t.id);
+              const inUse = t.id === main || t.id === second;
               const dl = downloading?.id === t.id;
               return (
                 <div key={t.id} className="card p-3 flex items-center gap-3">
@@ -153,7 +169,14 @@ export function BiblePage() {
                     {dl && <span className="block h-1.5 rounded-full bg-raised mt-1 overflow-hidden"><span className="block h-full bg-accent transition-all" style={{ width: `${Math.round(downloading!.progress * 100)}%` }} /></span>}
                   </span>
                   {has ? (
-                    <button className="btn-ghost h-9 px-2.5 text-sm hover:text-danger" onClick={() => { if (confirm(`Remove ${t.short} from this device?`)) void bible.remove(t.id); }}><Trash2 size={15} /> Remove</button>
+                    <span className="flex flex-col sm:flex-row items-stretch gap-1 shrink-0">
+                      {inUse ? (
+                        <span className="h-9 px-2.5 text-sm font-medium text-ok flex items-center gap-1"><Check size={15} /> In use</span>
+                      ) : (
+                        <button className="btn-soft h-9 px-3 text-sm" onClick={() => readWith(t.id)}>Use this</button>
+                      )}
+                      <button className="btn-ghost h-9 px-2.5 text-sm hover:text-danger" onClick={() => { if (confirm(`Remove ${t.short} from this device?`)) void bible.remove(t.id); }}><Trash2 size={15} /> Remove</button>
+                    </span>
                   ) : (
                     <button className="btn-soft h-9 px-3 text-sm" disabled={!!downloading} onClick={() => void bible.download(t.id)}>
                       {dl ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {dl ? `${Math.round(downloading!.progress * 100)}%` : 'Get'}
@@ -266,6 +289,85 @@ function ReadIn() {
       </div>
       {(mode !== 'tl' ? versionSelect('en', en, curEn) : null)}
       {(mode !== 'en' ? versionSelect('tl', tl, curTl) : null)}
+    </div>
+  );
+}
+
+/** Word search results: book, chapter and verse, with the searched words in bold. */
+function SearchResults({ q, ids, all, onOpen }: { q: string; ids: string[]; all: string[]; onOpen: (h: SearchHit) => void }) {
+  const [res, setRes] = useState<{ q: string; hits: SearchHit[]; total: number; elsewhere: boolean } | null>(null);
+  const [limit, setLimit] = useState(50);
+  useEffect(() => setLimit(50), [q]);
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      const run = (list: string[]) => Promise.all(list.map((id) => searchBible(id, q, 500)));
+      void (async () => {
+        let rs = await run(ids);
+        let elsewhere = false;
+        // Nothing in the Bible(s) being read (e.g. English words while reading Tagalog): try the others.
+        if (!rs.some((r) => r.total) && all.some((id) => !ids.includes(id))) {
+          rs = await run(all.filter((id) => !ids.includes(id)));
+          elsewhere = rs.some((r) => r.total > 0);
+        }
+        if (!live) return;
+        const hits = rs.flatMap((r) => r.hits).sort((a, b) => a.book - b.book || a.chapter - b.chapter || a.verse - b.verse);
+        setRes({ q, hits, total: rs.reduce((n, r) => n + r.total, 0), elsewhere });
+      })();
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, ids.join(','), all.join(',')]);
+
+  const re = useMemo(() => wordRegex(searchWords(q)), [q]);
+  const bold = (full: string) => {
+    // Long verse with the word far in: start the preview a little before it ("… word …").
+    re.lastIndex = 0;
+    const first = re.exec(full);
+    re.lastIndex = 0;
+    let text = full;
+    if (first && first.index > 70) {
+      const cut = full.lastIndexOf(' ', first.index - 40);
+      if (cut > 0) text = '… ' + full.slice(cut + 1);
+    }
+    const out: ReactNode[] = [];
+    let last = 0;
+    for (const m of text.matchAll(re)) {
+      const start = m.index! + m[1]!.length;
+      // Bold the whole word, not only the part typed ("love" in "loved").
+      let end = start + m[2]!.length;
+      while (end < text.length && /[\p{L}\p{N}]/u.test(text[end]!)) end++;
+      out.push(text.slice(last, start), <b key={start} className="text-accent font-semibold">{text.slice(start, end)}</b>);
+      last = end;
+    }
+    out.push(text.slice(last));
+    return out;
+  };
+
+  if (!res) return <p className="text-sm text-muted flex items-center gap-2 px-1"><Loader2 size={15} className="animate-spin" /> Searching…</p>;
+  if (!res.hits.length) return <p className="text-sm text-muted px-1">No verses with “{res.q}”. Try fewer words, or download a Bible in the other language.</p>;
+  const shown = res.hits.slice(0, limit);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted px-1">
+        <b className="text-ink">{res.total}</b> verse{res.total === 1 ? '' : 's'} with “{res.q}”{res.elsewhere ? ' in your other Bibles' : ''}{res.total > res.hits.length ? ` (first ${res.hits.length} shown)` : ''}. Tap one to read it.
+      </p>
+      <ul className="space-y-2">
+        {shown.map((h) => (
+          <li key={`${h.translation.id}-${h.book}-${h.chapter}-${h.verse}`}>
+            <button className="card w-full text-left p-3 hover:border-accent/50 transition" onClick={() => onOpen(h)}>
+              <span className="flex items-center gap-2 text-xs font-semibold text-accent">
+                {bookName(h.book, h.translation.lang)} {h.chapter}:{h.verse}
+                {(ids.length > 1 || res.elsewhere) && <span className="pill bg-raised text-muted font-medium">{h.translation.short}</span>}
+              </span>
+              <span className="block font-serif text-[16px] leading-relaxed mt-1 line-clamp-3">{bold(h.text)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {res.hits.length > limit && <button className="btn-soft w-full" onClick={() => setLimit((n) => n + 50)}>Show more</button>}
     </div>
   );
 }

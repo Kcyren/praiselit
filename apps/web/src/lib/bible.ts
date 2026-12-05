@@ -172,7 +172,6 @@ export const useBible = create<BibleState>()((set, get) => ({
       const installed = [...new Set([...get().installed, id])];
       const patch: Partial<BibleState> = { installed, downloading: null };
       if (!get().installed.includes(get().main)) patch.main = id;
-      else if (!get().second && t.lang !== translationById(get().main)?.lang) patch.second = id;
       set(patch);
       localStorage.setItem(PREF, JSON.stringify({ main: get().main, second: get().second }));
       return true;
@@ -197,3 +196,50 @@ export const useBible = create<BibleState>()((set, get) => ({
 }));
 
 export const bookName = (book: number, lang: 'en' | 'tl' = 'en') => BIBLE_BOOKS[book]?.[lang === 'tl' ? 1 : 0] ?? '';
+
+export interface SearchHit {
+  translation: Translation;
+  book: number;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The words of a search ("love one another" → love, one, another), at least 2 letters each. */
+export function searchWords(q: string): string[] {
+  return [...new Set(fold(q).split(/[^\p{L}\p{N}'-]+/u).filter((w) => w.length >= 2))];
+}
+
+/** Finds a word anywhere it starts a word ("love" also finds "loved", "loveth"). */
+export function wordRegex(words: string[]): RegExp {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])(${words.map(escapeRe).join('|')})`, 'giu');
+}
+
+/**
+ * Word search through one translation: verses that contain every word (in any order).
+ * Returns the first `limit` hits in Bible order and the total count.
+ */
+export async function searchBible(id: string, q: string, limit = 200): Promise<{ hits: SearchHit[]; total: number }> {
+  const t = translationById(id);
+  const b = await getBible(id);
+  const words = searchWords(q);
+  if (!t || !b || !words.length) return { hits: [], total: 0 };
+  const res = words.map((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}`, 'u'));
+  const hits: SearchHit[] = [];
+  let total = 0;
+  b.chapters.forEach((chs, book) =>
+    chs.forEach((vs, c) =>
+      vs.forEach((text, v) => {
+        if (!text) return;
+        const f = fold(text);
+        if (!res.every((re) => re.test(f))) return;
+        total++;
+        if (hits.length < limit) hits.push({ translation: t, book, chapter: c + 1, verse: v + 1, text });
+      }),
+    ),
+  );
+  return { hits, total };
+}
