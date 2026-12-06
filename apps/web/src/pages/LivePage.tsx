@@ -688,6 +688,9 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
   const cur = resolved[pos.item];
   const sections = cur?.parsed?.sections ?? [];
   const step = (d: 1 | -1) => {
+    // Same as the leader: Next from a song's title shows its first part; Back from part 1 shows the title.
+    if (d === 1 && pos.title && cur?.song) return send({ section: pos.section });
+    if (d === -1 && !pos.title && pos.section === 0 && cur?.song) return send({ section: 0, title: true });
     const n = pos.section + d;
     if (n >= 0 && n < sections.length) send({ section: n });
     else if (d === 1 && pos.item < resolved.length - 1) send({ item: pos.item + 1, section: 0 });
@@ -717,6 +720,7 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
         <div className="card p-4">
           <div className="text-xs font-semibold text-accent uppercase tracking-wider">Now playing</div>
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-1">{cur?.song?.title ?? cur?.item.title}</h1>
+          {pos.title && cur?.song && <p className="text-sm text-accent font-semibold mt-1">The title slide is showing. Tap Next part (or a part) for the lyrics.</p>}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {sections.map((s, i) => (

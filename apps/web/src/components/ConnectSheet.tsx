@@ -160,6 +160,16 @@ function useHub(enabled: boolean) {
   return info;
 }
 
+/**
+ * Where other devices should open links: the laptop hub's address when this laptop runs one
+ * (same Wi-Fi/hotspot, no internet needed), otherwise the public website.
+ */
+function useLinkBase(): { base: string; viaHub: boolean } {
+  const info = useHub(IS_DESKTOP_APP || hubEnabled() || location.port === '8090');
+  const ip = info?.ips[0];
+  return ip ? { base: `http://${ip}:${info!.port}`, viaHub: true } : { base: webOrigin(), viaHub: false };
+}
+
 function HubPanel({ code }: { code: string }) {
   const fromHub = location.port === '8090';
   const laptop = deviceKind() === 'laptop' && !IS_DESKTOP_APP;
@@ -214,7 +224,11 @@ function HubPanel({ code }: { code: string }) {
 }
 
 function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: string; onCleanMode?: () => void; onPair: () => void }) {
-  const url = `${webOrigin()}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
+  const path = `/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
+  const { base } = useLinkBase();
+  const url = base + path;
+  // The 2nd-screen window is on THIS device: open it from here (the Windows app has no internet then).
+  const here = location.origin + path;
   const qr = useQr(url);
   const [opened, setOpened] = useState<string | null>(null);
   const kind = deviceKind();
@@ -231,7 +245,7 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
             <Step n={2}>Tap the button: slides open full-screen on the other screen. Your controls stay here.</Step>
           </ol>
           <button className="btn-primary w-full" onClick={async () => {
-            const r = await openOnSecondScreen(url, 'psalter-display');
+            const r = await openOnSecondScreen(here, 'psalter-display');
             setOpened(r === 'second-screen' ? 'Opened on the other screen. Double-click it for full screen if needed.' : r === 'window' ? 'Opened a window: drag it to the projector, then press F11 (or double-click) for full screen.' : 'Your browser blocked the window: allow pop-ups for Psalter and try again.');
           }}><Maximize size={16} /> Send slides to 2nd screen</button>
           {opened && <p className="text-xs text-muted">{opened}</p>}
@@ -304,11 +318,17 @@ function Stream({ code }: { code: string }) {
 }
 
 function Helper({ code, ctlKey }: { code: string; ctlKey: string }) {
-  const url = controlUrl(code, ctlKey);
+  const { base, viaHub } = useLinkBase();
+  const url = viaHub ? `${base}/live/${code}?role=controller&key=${encodeURIComponent(ctlKey)}` : controlUrl(code, ctlKey);
   const qr = useQr(url);
   return (
     <div className="space-y-3 text-center">
       {qr && <img src={qr} alt="Control QR code" className="w-48 h-48 mx-auto rounded-2xl bg-white p-2" />}
+      <p className="text-sm">
+        {viaHub
+          ? <>Your helper (e.g. the worship leader) joins the <b>same Wi-Fi or hotspot</b> as this laptop, then scans this with the phone camera. <b>No internet needed.</b> Their phone gets Next / Back and every part, and moves the slides for everyone.</>
+          : <>Your helper scans this with the phone camera. Their phone gets Next / Back and every part, and moves the slides for everyone.</>}
+      </p>
       <div className="rounded-xl bg-praise/10 text-sm p-3 text-left flex gap-2">
         <ShieldAlert size={18} className="text-praise shrink-0 mt-0.5" />
         <span>Anyone with this code can move the slides. Share it only with your helper (e.g. the media person).</span>
