@@ -81,7 +81,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             </NavLink>
             <ThemeToggle withLabel />
             <div className="flex items-center gap-3 px-3 py-1.5">
-              <span className="text-muted font-medium flex-1">Text size</span>
+              <span className="text-muted font-medium flex-1 whitespace-nowrap">Text size</span>
               <TextSizePicker />
             </div>
             <NavLink to='/about' className={({ isActive }) => row(isActive)}>
