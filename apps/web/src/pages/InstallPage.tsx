@@ -69,7 +69,7 @@ export function InstallPage() {
             <summary className="cursor-pointer font-medium text-ink">How to install the downloaded file</summary>
             <ul className="list-disc pl-5 mt-2 space-y-1">
               <li><b>Android:</b> on the download page tap <b>Psalter-android.apk</b>, open it, and allow <i>Install unknown apps</i> for your browser when asked.</li>
-              <li><b>Windows:</b> download <b>Psalter-Setup.exe</b> (installs with a Start menu icon) or <b>Psalter-portable.exe</b> (runs from a USB stick). It includes the <b>church laptop hub</b>: open Psalter and phones on the same Wi-Fi or hotspot can join, with no internet and nothing else to install. If SmartScreen warns, choose <i>More info → Run anyway</i>.</li>
+              <li><b>Windows:</b> download <b>Psalter-Windows.zip</b>, right-click it and choose <i>Extract All</i>, then open the <b>Psalter</b> folder and double-click <b>Psalter.exe</b> (newer versions may come as <b>Psalter-Setup.exe</b>, which installs a Start menu icon). It includes the <b>church laptop hub</b>: open Psalter and phones on the same Wi-Fi or hotspot can join, with no internet and nothing else to install. If SmartScreen warns, choose <i>More info → Run anyway</i>.</li>
               <li>Your songs live on each device. Use <b>Settings → Backup</b> to move them between the website and the app.</li>
             </ul>
           </details>
