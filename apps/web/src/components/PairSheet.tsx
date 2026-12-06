@@ -1,7 +1,7 @@
 import { webOrigin } from '../lib/platform';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Loader2, ScanLine, UserPlus, AlertTriangle, ArrowRight, Send, Maximize2, X } from 'lucide-react';
+import { Check, Loader2, ScanLine, UserPlus, AlertTriangle, ArrowRight, Send, Maximize2, X, Copy } from 'lucide-react';
 import type { Role, Transport } from '../lib/live';
 import { createInvite, joinInvite, type Invite, type Joining } from '../lib/peer';
 import { QrScanner } from './QrScanner';
@@ -35,23 +35,41 @@ async function sendCode(text: string, what: string): Promise<'shared' | 'copied'
   }
 }
 
-function SendCodeButton({ text, what }: { text: string; what: string }) {
+/**
+ * No camera? The same code as the QR, as text: visible on screen, copy it, or send it
+ * (Quick Share, Bluetooth, text message). The other phone pastes it.
+ */
+function CodeBox({ code, message, what, pasteWhere }: { code: string; message: string; what: string; pasteWhere: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  return (
-    <div className="space-y-1">
-      <button className="btn-soft w-full" onClick={async () => {
-        const r = await sendCode(text, what);
-        setMsg(r === 'copied' ? 'Copied. Paste it in a text message, Messenger or Quick Share.' : r === 'failed' ? 'Couldn’t share. Long-press to copy instead.' : null);
-      }}>
-        <Send size={16} /> No camera? Send the code instead
+  if (!open)
+    return (
+      <button className="btn-soft w-full" onClick={() => setOpen(true)}>
+        <Send size={16} /> No camera? Use the code instead
       </button>
+    );
+  return (
+    <div className="rounded-2xl bg-raised p-3 space-y-2 text-left">
+      <div className="text-sm font-semibold">Your {what}</div>
+      <div className="rounded-xl bg-surface border border-line/60 p-2 font-mono text-[0.6875rem] leading-snug break-all select-all max-h-28 overflow-y-auto">{code}</div>
+      <p className="text-xs text-muted">It's too long to read out, so copy or send it. The other phone pastes it in {pasteWhere}.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn-soft text-sm" onClick={async () => {
+          const ok = await navigator.clipboard.writeText(code).then(() => true, () => false);
+          setMsg(ok ? 'Copied.' : 'Couldn’t copy: press and hold the code above, then Copy.');
+        }}><Copy size={15} /> Copy code</button>
+        <button className="btn-soft text-sm" onClick={async () => {
+          const r = await sendCode(message, what);
+          setMsg(r === 'copied' ? 'Copied: paste it in Quick Share, Bluetooth or a text message.' : r === 'failed' ? 'Couldn’t share: use Copy code instead.' : null);
+        }}><Send size={15} /> Send it</button>
+      </div>
       {msg && <p className="text-xs text-muted">{msg}</p>}
     </div>
   );
 }
 
 /**
- * Full-screen QR that pops up by itself: much easier for the other phone's camera.
+ * Full-screen QR (when the user asks for it): easier for a weak camera.
  * Only the Close button closes it, so a stray tap while they scan doesn't hide it.
  */
 function BigQr({ src, title, sub, onClose, action }: {
@@ -75,8 +93,10 @@ function BigQr({ src, title, sub, onClose, action }: {
         </div>
         <button className="h-11 px-4 rounded-full bg-black text-white flex items-center gap-1.5 text-sm font-semibold shrink-0" onClick={onClose}><X size={16} /> Close</button>
       </div>
-      <div className="flex-1 min-h-0 w-full grid place-items-center">
-        <img src={src} alt="Pairing QR code, large" className="max-w-full max-h-full aspect-square object-contain" />
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+        {/* Square that fits the screen both ways (landscape tablets: the height is the limit). */}
+        <img src={src} alt="Pairing QR code, large" className="aspect-square object-contain"
+          style={{ width: `min(100%, calc(100dvh - ${action ? '10.5rem' : '6.5rem'}))` }} />
       </div>
       {action && (
         <button className="w-full max-w-md h-14 rounded-2xl bg-[#14233D] text-white font-semibold flex items-center justify-center gap-2" onClick={action.onClick}>
@@ -99,10 +119,6 @@ export function AddPersonSheet({ transport, onClose }: { transport: Transport; o
   const qr = useQr(invite?.qr ?? null, 900);
   const [big, setBig] = useState(false);
   const live = useRef<Invite | null>(null);
-  // Pop the QR up full screen as soon as it's ready (and again for "Add another").
-  useEffect(() => {
-    if (qr && step === 'show') setBig(true);
-  }, [qr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fresh = async () => {
     setError(null);
@@ -152,8 +168,14 @@ export function AddPersonSheet({ transport, onClose }: { transport: Transport; o
             <p className="text-sm">
               On the other phone: open Psalter → <b>Lead</b> → <b>Join without internet</b>, and scan this.
             </p>
-            {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger (blurry camera)</button>}
-            {invite && <SendCodeButton text={`Join our worship team on Psalter (no internet needed): ${webOrigin()}/live/join#${invite.qr}`} what="invite code" />}
+            {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Full screen QR (easier to scan)</button>}
+            {invite && <CodeBox code={invite.qr} what="invite code" pasteWhere={<>Psalter → <b>Lead</b> → <b>Join without internet</b> → <b>Paste the code</b></>}
+              message={`Psalter invite code (no internet needed).
+On your phone: Psalter → Lead → Join without internet → Paste the code, and paste this:
+
+${invite.qr}
+
+Or tap: ${webOrigin()}/live/join#${invite.qr}`} />}
             <button className="btn-primary w-full h-12" disabled={!invite} onClick={() => setStep('scan')}>
               <ScanLine size={18} /> Next: scan their reply <ArrowRight size={16} />
             </button>
@@ -232,9 +254,6 @@ export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
   const qr = useQr(joining?.reply ?? null, 900);
   const [big, setBig] = useState(false);
   useEffect(() => {
-    if (qr) setBig(true);
-  }, [qr]);
-  useEffect(() => {
     let j: Joining | null = null;
     let cancelled = false;
     let linked = false;
@@ -271,8 +290,11 @@ export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
         <Loader2 className="animate-spin mx-auto my-24" />
       )}
       <p className="text-sm text-muted">They tap <b>Next: scan their reply</b> and point their camera here. This screen changes by itself when you're connected.</p>
-      {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger</button>}
-      {joining && <SendCodeButton text={joining.reply} what="reply code" />}
+      {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Full screen QR (easier to scan)</button>}
+      {joining && <CodeBox code={joining.reply} what="reply code" pasteWhere={<>the leader's phone: <b>Next: scan their reply</b> → <b>Paste the code</b></>}
+        message={`Psalter reply code. Leader: tap Next: scan their reply → Paste the code, and paste this:
+
+${joining.reply}`} />}
       <button className="btn-ghost" onClick={onCancel}>Cancel</button>
       {big && qr && (
         <BigQr

@@ -190,8 +190,15 @@ function HubPanel({ code }: { code: string }) {
       {url && (
         <div className="text-center space-y-2">
           {qr && <img src={qr} alt="Hub QR code" className="w-44 h-44 mx-auto rounded-2xl bg-white p-2" />}
-          <div className="font-mono text-sm break-all">{url}</div>
-          <p className="text-xs text-muted">Phones on the same hotspot/Wi-Fi scan this with the camera app. Lead from this laptop, or add this laptop to your phone with <b>Add a phone</b>.</p>
+          <p className="text-xs text-muted">Phones on the same hotspot/Wi-Fi scan this with the camera app.</p>
+          {/* No camera needed: someone nearby can just be told this. */}
+          <div className="rounded-2xl bg-raised p-3 text-left space-y-1">
+            <div className="text-xs font-semibold text-muted uppercase tracking-wider">Or tell them</div>
+            <p className="text-sm">Open the browser and type:</p>
+            <div className="font-mono text-2xl font-bold tracking-wide break-all">{ip}:{info!.port}</div>
+            <p className="text-sm">Then tap <b>Lead</b> and type the code <span className="font-mono text-xl font-bold tracking-[0.2em]">{code}</span></p>
+          </div>
+          <p className="text-xs text-muted">Lead from this laptop, or add this laptop to your phone with <b>Add a phone</b>.</p>
         </div>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
