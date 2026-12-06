@@ -87,10 +87,15 @@ function LiveHome() {
   const [params] = useSearchParams();
   const [scan, setScan] = useState(params.get('join') === 'offline');
   const [scanError, setScanError] = useState<string | null>(null);
+  // This page was opened from the church laptop hub (http://…:8090): the code is all they need.
+  const onHub = location.port === '8090';
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
   const onInvite = (text: string) => {
+    // Someone typed the leader's 4-digit session code here: that's fine, just join it.
+    const pin = text.trim().replace(/s/g, '');
+    if (/^d{4}$/.test(pin)) return nav(`/live/${pin}`);
     const c = inviteCode(text);
     if (!c) return setScanError('That isn’t a Psalter invite. Ask the leader to open Connect → “Add a phone (no internet)”.');
     nav(`/live/${c}?invite=${encodeURIComponent(text)}`);
@@ -107,14 +112,18 @@ function LiveHome() {
         </Tip>
         <form className="card p-5 md:p-6" onSubmit={(e) => { e.preventDefault(); if (/^\d{4}$/.test(code)) nav(`/live/${code}`); }}>
           <h2 className="font-semibold text-lg flex items-center gap-2"><LogIn size={20} className="text-accent" /> Join a session</h2>
-          <p className="text-sm text-muted mt-1">Enter the 4-digit code shown on the leader's screen, or scan their QR code.</p>
+          {onHub ? (
+            <p className="text-sm mt-1 rounded-xl bg-ok/10 p-2.5"><b>You&apos;re connected to the church laptop hub.</b> Type the leader&apos;s 4-digit code (shown on their <b>Connect</b> button). No internet needed.</p>
+          ) : (
+            <p className="text-sm text-muted mt-1">Enter the 4-digit code shown on the leader's screen, or scan their QR code.</p>
+          )}
           <div className="flex gap-2 mt-4">
             <input className="input text-center text-2xl font-mono tracking-[0.5em] h-14" inputMode="numeric" maxLength={4} placeholder="0000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Session code" />
             <button className="btn-primary h-14 px-6" disabled={code.length !== 4}>Join</button>
           </div>
         </form>
 
-        <div className="card p-5 md:p-6">
+        {!onHub && <div className="card p-5 md:p-6">
           <h2 className="font-semibold text-lg flex items-center gap-2"><WifiOff size={20} className="text-accent" /> Join without internet</h2>
           <p className="text-sm text-muted mt-1">
             On the leader's hotspot or the same Wi-Fi with no internet: the leader (or anyone already connected) taps <b>Connect → Add a phone</b>. Scan their code here, then show them your reply code.
@@ -128,9 +137,9 @@ function LiveHome() {
           ) : (
             <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan(true); }}><ScanLine size={18} /> Scan the leader's code</button>
           )}
-        </div>
+        </div>}
 
-        <section>
+        {!onHub && <section>
           <h2 className="section-title mb-2 px-1">Lead a session</h2>
           {sets.length === 0 ? (
             <div className="card">
@@ -150,9 +159,9 @@ function LiveHome() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
-        <div className="card p-4 text-sm text-muted flex gap-3">
+        {!onHub && <div className="card p-4 text-sm text-muted flex gap-3">
           <Wifi size={18} className="shrink-0 mt-0.5" />
           <p className="flex-1">
             {canGoOnline()
@@ -160,7 +169,7 @@ function LiveHome() {
               : 'You are offline. Phones can still connect: use “Join without internet” above, or the church laptop hub.'}{' '}
             <Link to="/help/connect" className="underline text-accent font-semibold">How to connect</Link>
           </p>
-        </div>
+        </div>}
       </div>
     </div>
   );
