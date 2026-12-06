@@ -1,0 +1,48 @@
+# Codemagic (codemagic.io): builds the Android app while GitHub Actions is unavailable.
+# Same steps as .github/workflows/apps.yml → "Android app". Output: Psalter-android.apk (download from the build page).
+#
+# Optional environment variables (Codemagic → app → Environment variables), for online features:
+#   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (the same values as on Vercel)
+# Without them the app still works fully offline (songs, lineups, Bible, tuner, laptop hub).
+workflows:
+  android-apk:
+    name: Psalter Android app
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 20
+      java: 17
+    triggering:
+      events: []   # build only when "Start new build" is clicked
+    scripts:
+      - name: Install
+        script: npm ci
+      - name: Build the app files
+        script: VITE_APP_SHELL=android npm run build -w @psalter/web
+      - name: Make the Android project
+        working_directory: mobile
+        script: |
+          set -e
+          npm install --no-audit --no-fund
+          rm -rf www && cp -r ../apps/web/dist www && rm -f www/psalter-hub.zip
+          npx cap add android
+          mkdir -p assets
+          cp ../apps/web/public/icon-512.png assets/icon-only.png
+          cp ../apps/web/public/icon-512.png assets/logo.png
+          npx @capacitor/assets generate --android \
+            --iconBackgroundColor '#14233D' --iconBackgroundColorDark '#14233D' \
+            --splashBackgroundColor '#14233D' --splashBackgroundColorDark '#14233D' || echo "icons: kept defaults"
+          # Microphone (tuner), camera (QR pairing), keep screen on, local Wi-Fi (laptop hub).
+          perl -0pi -e 's#(<uses-permission android:name="android.permission.INTERNET" />)#$1\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
+          # Higher version number each build, so Android accepts it as an update.
+          perl -pi -e "s/versionCode 1\$/versionCode ${BUILD_NUMBER:-1}/; s/versionName \"1.0\"/versionName \"1.0.${BUILD_NUMBER:-1}\"/" android/app/build.gradle
+          npx cap sync android
+      - name: Build the APK
+        working_directory: mobile/android
+        script: |
+          set -e
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Psalter-android.apk
+    artifacts:
+      - mobile/Psalter-android.apk
