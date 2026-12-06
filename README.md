@@ -2,6 +2,18 @@
 
 Worship & praise songs with lyrics, chords, set lists, slides and live team sync. No login needed, and it works offline.
 
+## Download
+
+The full app, with everything inside. It works offline, even without the website.
+
+| | Download | How to install |
+| --- | --- | --- |
+| **Android** | [**Psalter-android.apk**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-android.apk) | Open the file, allow *Install unknown apps*, tap **Install**. If Play Protect warns: *More details → Install anyway*. |
+| **Windows** | [**Psalter-Windows.zip**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-Windows.zip) | Right-click → *Extract All*, open the **Psalter** folder, double-click **Psalter.exe**. If Windows warns: *More info → Run anyway*. Includes the church laptop hub. |
+| **iPhone** | [Open the website](https://psalter-eosin.vercel.app) in Safari | Tap **Share → Add to Home Screen**. |
+
+All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
+
 ## Project layout
 
 ```
