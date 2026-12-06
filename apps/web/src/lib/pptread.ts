@@ -171,11 +171,26 @@ export function pptText(slides: PptSlide[]): string {
  * Does this slide look like a song's title slide? One or two short lines, often in CAPS,
  * or a slide whose only text is in the title box.
  */
+/** "Words & music: …", "© 2004 …", "CCLI Song #…", "Public Domain", "by Chris Tomlin": a song credit, not lyrics. */
+export function isCreditLine(line: string): boolean {
+  return /^(words\s*(&|and)\s*music|words\s+by|music\s+by|lyrics\s+by|by\s+[A-Z]|©|\(c\)|copyright|ccli|public domain)/i.test(line.trim());
+}
+
+/** The slide's text without credit lines. */
+export function slideTextLines(s: PptSlide): string[] {
+  return s.lines.filter((l) => l.trim() && !isCreditLine(l));
+}
+
 export function looksLikeTitleSlide(s: PptSlide): boolean {
-  const text = s.lines.filter((l) => l.trim());
+  const all = s.lines.filter((l) => l.trim());
+  const text = slideTextLines(s);
+  const hasCredit = text.length < all.length;
   if (s.title && text.length === 0) return true;
   if (text.length === 0 || text.length > 2) return false;
   const first = text[0]!.trim();
+  if (first.length > 40 || /[.,;!?]$/.test(first)) return false;
   const caps = first === first.toUpperCase() && /[A-Z]/.test(first);
-  return first.length <= 40 && caps && !/[.,;!?]$/.test(first);
+  // A short line with a songwriter credit under it is a title slide even in Title Case
+  // (that's how Psalter's own PowerPoint export looks).
+  return caps || (hasCredit && text.length === 1);
 }

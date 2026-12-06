@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, Loader2 } from 'lucide-react';
+import { Camera, ClipboardPaste, Loader2, SwitchCamera } from 'lucide-react';
+
+const CAM_KEY = 'psalter-camera';
+
+/** "Front camera", "Back camera", or the camera's own name (e.g. "HD Webcam", "USB Camera"). */
+function camLabel(c: MediaDeviceInfo, i: number): string {
+  const name = c.label || `Camera ${i + 1}`;
+  if (/front|user|facing front/i.test(name)) return `Front camera${/\d/.test(name) ? ` (${name})` : ''}`;
+  if (/back|rear|environment|facing back/i.test(name)) return `Back camera${/\d/.test(name) ? ` (${name})` : ''}`;
+  return name;
+}
 
 interface Detector {
   detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
@@ -18,6 +28,20 @@ export function QrScanner({ onResult, hint, allowPaste = true }: { onResult: (te
   const done = useRef(false);
   const cb = useRef(onResult);
   cb.current = onResult;
+  // Every camera on this device (laptop webcam, USB camera, phone front/back). The choice is remembered.
+  const [cams, setCams] = useState<MediaDeviceInfo[]>([]);
+  const [camId, setCamId] = useState<string>(() => localStorage.getItem(CAM_KEY) ?? '');
+  const [activeId, setActiveId] = useState('');
+  const pickCam = (id: string) => {
+    localStorage.setItem(CAM_KEY, id);
+    setCamId(id);
+  };
+  const nextCam = () => {
+    if (cams.length < 2) return;
+    const i = cams.findIndex((c) => c.deviceId === (activeId || camId));
+    const next = cams[(i + 1) % cams.length];
+    if (next) pickCam(next.deviceId);
+  };
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -37,14 +61,33 @@ export function QrScanner({ onResult, hint, allowPaste = true }: { onResult: (te
         setStarting(false);
         return;
       }
+      setStarting(true);
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: camId ? { deviceId: { exact: camId } } : { facingMode: 'environment' },
+          audio: false,
+        });
       } catch {
-        setError('Camera blocked. Allow the camera for Psalter in your browser settings, or paste the code instead.');
-        setStarting(false);
-        return;
+        // The remembered camera was unplugged: fall back to any camera.
+        try {
+          if (!camId) throw new Error('no camera');
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch {
+          setError('Camera blocked or not found. Allow the camera for Psalter in your settings, or paste the code instead.');
+          setStarting(false);
+          return;
+        }
       }
       if (stopped) return stream.getTracks().forEach((t) => t.stop());
+      setError(null);
+      // Names of the cameras are only given once one is allowed, so list them now.
+      void navigator.mediaDevices.enumerateDevices().then((all) => {
+        if (stopped) return;
+        const vids = all.filter((d) => d.kind === 'videoinput');
+        setCams(vids);
+        const using = stream?.getVideoTracks()[0]?.getSettings().deviceId;
+        if (using) setActiveId(using);
+      }).catch(() => undefined);
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
@@ -91,7 +134,8 @@ export function QrScanner({ onResult, hint, allowPaste = true }: { onResult: (te
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camId]);
 
   return (
     <div className="space-y-3">
@@ -103,6 +147,16 @@ export function QrScanner({ onResult, hint, allowPaste = true }: { onResult: (te
         </div>
       ) : (
         <div className="card p-4 text-sm flex gap-2"><Camera size={18} className="shrink-0 text-muted" /> {error}</div>
+      )}
+      {cams.length > 1 && (
+        <div className="flex gap-2 max-w-xs mx-auto">
+          <select className="input flex-1 h-10 text-sm" value={activeId || camId} onChange={(e) => pickCam(e.target.value)} aria-label="Camera">
+            {cams.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{camLabel(c, i)}</option>)}
+          </select>
+          <button type="button" className="btn-soft h-10 px-3 text-sm" onClick={nextCam} title="Switch camera (front / back)">
+            <SwitchCamera size={16} /> Switch
+          </button>
+        </div>
       )}
       {hint && <p className="text-sm text-muted text-center">{hint}</p>}
       {allowPaste && (

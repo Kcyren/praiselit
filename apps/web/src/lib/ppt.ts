@@ -71,8 +71,15 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     );
   }
 
+  // Song title slides use a real PowerPoint title box (like PowerPoint's own "Title Slide"), so
+  // PowerPoint's outline, screen readers and Psalter's PowerPoint import all know where each song starts.
+  pres.defineSlideMaster({
+    title: 'PSALTER_SONG_TITLE',
+    objects: [{ placeholder: { options: { name: 'songTitle', type: 'title', x: 0.8, y: 2.2, w: W - 1.6, h: 1.9 }, text: '' } }],
+  });
+
   for (const s of deck) {
-    const slide = pres.addSlide();
+    const slide = pres.addSlide(s.kind === 'title' ? { masterName: 'PSALTER_SONG_TITLE' } : undefined);
     if (s.kind === 'blank') {
       slide.background = { color: '000000' };
       continue;
@@ -97,13 +104,14 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     } as const;
 
     if (s.kind === 'title') {
-      slide.addText(
-        [
-          { text: s.title ?? '', options: { fontSize: Math.round(style.fontSize * (s.fontScale ?? 1) * 1.35), bold: true, breakLine: true } },
-          { text: s.subtitle ?? '', options: { fontSize: Math.round(style.fontSize * (s.fontScale ?? 1) * 0.6) } },
-        ],
-        { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },
-      );
+      const size = style.fontSize * (s.fontScale ?? 1);
+      slide.addText(s.title ?? '', {
+        ...base, placeholder: 'songTitle', y: 2.2, h: 1.9, valign: 'bottom',
+        fontSize: Math.round(size * 1.35), bold: true,
+      });
+      if (s.subtitle?.trim()) {
+        slide.addText(s.subtitle, { ...base, y: 4.2, h: 1.2, valign: 'top', fontSize: Math.round(size * 0.6) });
+      }
     } else if (s.kind === 'note') {
       slide.addText(
         [

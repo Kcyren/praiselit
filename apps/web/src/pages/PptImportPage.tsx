@@ -5,7 +5,7 @@ import { guessKey, guessSongType, slidesToSongBody, type SectionType } from '@ps
 import { useLibrary } from '../lib/library';
 import { useSettings } from '../lib/settings';
 import { useSets, songItem, weekAfter } from '../lib/sets';
-import { looksLikeTitleSlide, readPptx, type PptSlide } from '../lib/pptread';
+import { looksLikeTitleSlide, readPptx, slideTextLines, type PptSlide } from '../lib/pptread';
 import { check, libraryTypeModel, saveChecked, type Candidate } from '../lib/songimport';
 import { uid } from '../lib/db';
 import { PageHeader } from '../components/ui';
@@ -42,7 +42,7 @@ function initialMarks(slides: PptSlide[]): Mark[] {
     const title = looksLikeTitleSlide(s);
     return {
       start: i === 0 || title,
-      title: title ? smart(s.title || s.lines.filter(Boolean).join(' ')) : '',
+      title: title ? smart(s.title || slideTextLines(s).join(' ')) : '',
       titleOnly: title,
       label: '',
       skip: !!s.hidden,
@@ -115,9 +115,9 @@ export function PptImportPage() {
     const list: Candidate[] = groups.map((g, n) => {
       const body = slidesToSongBody(g.slides.map((i) => {
         const l = marks[i]!.label;
-        return { lines: slides[i]!.lines, label: l && l !== 'cont' ? l : undefined, continues: l === 'cont' };
+        return { lines: slideTextLines(slides[i]!), label: l && l !== 'cont' ? l : undefined, continues: l === 'cont' };
       }));
-      const first = slides[g.slides[0]!]!.lines.find((l) => l.trim()) ?? '';
+      const first = slideTextLines(slides[g.slides[0]!]!)[0] ?? '';
       const title = g.title.trim() || smart(first.slice(0, 40)) || `Song ${n + 1}`;
       const guess = guessSongType({ title, body }, model);
       return {
