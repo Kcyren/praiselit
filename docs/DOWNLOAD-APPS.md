@@ -60,28 +60,33 @@ Windows changed, download `Psalter-android.apk` from the previous release and at
 **Psalter.exe** (make a new desktop shortcut). Songs and lineups are kept: they live in `%APPDATA%\Psalter`, not in the folder.
 Windows may ask about the firewall again: allow **Private networks**.
 
-**Android:** **back up first** (old app → **Settings → Backup**). Install the new APK. If it says the app
-"conflicts with an existing package" or isn't installed: uninstall the old Psalter, install the new one, then
-**Settings → Backup → restore**. (Each Codemagic build has a different test key; see below.)
+**Android:** once the church signing key is set up (below), a new APK simply **installs over** the old one:
+download it, tap it, **Update**. Songs stay.
+The **first** signed APK is different: the old test-signed app must be uninstalled once. **Back up first**
+(old app → **Settings → Backup**), uninstall, install the new one, then **Settings → Backup → restore**.
 
 **iPhone / website:** nothing to do. An "update available" prompt appears.
 
 Once GitHub Actions works again, **Actions → Download apps → Run workflow** does all of this by itself and also
 makes `Psalter-Setup.exe` (a proper installer) and `Psalter-portable.exe`.
 
-## Android signing key (recommended)
+## Android signing key
 
-The APKs are currently signed with a test key, so a newer APK may ask people to **uninstall the old app first**,
-which deletes the songs on that phone. Ask them to back up first (**Settings → Backup**).
+Every Android update must be signed with the **same key**, or phones refuse to install it over the old app.
+The church key was made on the church laptop in **Documents\Psalter-signing** (`psalter-release.keystore` and
+`READ ME - keep this safe.txt` with the passwords).
 
-For the GitHub workflow, set a fixed key once:
+- **Back that folder up** (USB stick / private cloud folder). If it's lost, everyone has to uninstall once more.
+- **Never** put it in this project: the GitHub project is public.
 
-1. Use your PWABuilder `signing.keystore` (passwords in `signing-key-info.txt`), or any keystore.
-2. In PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing.keystore")) | Set-Clipboard`
-3. GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
-   `ANDROID_KEYSTORE_BASE64` (paste), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+**Codemagic (one time):** Codemagic → **Team settings → Code signing identities → Android keystores → Add keystore** →
+upload `psalter-release.keystore`, type the password (both boxes), alias `psalter`, reference name **psalter_key** → Save.
+`codemagic.yaml` already asks for `psalter_key`, so every build is signed with it from then on.
 
-Never put the keystore file itself in the repo.
+**GitHub Actions (when it works again):** in PowerShell
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Documents\Psalter-signing\psalter-release.keystore")) | Set-Clipboard`,
+then GitHub → **Settings → Secrets and variables → Actions**: `ANDROID_KEYSTORE_BASE64` (paste),
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD` (the password), `ANDROID_KEY_ALIAS` = `psalter`.
 
 ## Good to know
 

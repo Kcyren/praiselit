@@ -1,4 +1,5 @@
-import { webOrigin, IS_DESKTOP_APP } from './platform';
+import { webOrigin, IS_DESKTOP_APP, IS_ANDROID_APP } from './platform';
+import { tabletHubWanted } from './nativeHub';
 /**
  * Live sync: one leader drives, every connected device follows.
  *
@@ -217,12 +218,14 @@ export function hubSocketUrl(): string | null {
   // Only on a laptop where someone switched on "This laptop runs Psalter Hub" (browsers ask
   // permission before a website may talk to this computer, so we don't try it for everyone).
   if (!hubEnabled()) return null;
-  return 'ws://localhost:8090/ws';
+  return `ws://${HUB_HOST}/ws`;
 }
 
 const HUB_KEY = 'psalter-use-hub';
 // The Windows app always runs the hub, so it never needs the opt-in.
-export const hubEnabled = () => IS_DESKTOP_APP || localStorage.getItem(HUB_KEY) === '1';
+export const hubEnabled = () => IS_DESKTOP_APP || tabletHubWanted() || localStorage.getItem(HUB_KEY) === '1';
+// The Android app's own pages are served from http://localhost (inside the app), so its hub is reached by number.
+const HUB_HOST = IS_ANDROID_APP ? '127.0.0.1:8090' : 'localhost:8090';
 export const setHubEnabled = (on: boolean) => (on ? localStorage.setItem(HUB_KEY, '1') : localStorage.removeItem(HUB_KEY));
 
 export interface HubInfo {
@@ -233,7 +236,7 @@ export interface HubInfo {
 
 /** Asks the Psalter Hub on this laptop (or the hub this page came from) for its network addresses. */
 export async function hubInfo(): Promise<HubInfo | null> {
-  const base = location.port === '8090' ? '' : 'http://localhost:8090';
+  const base = location.port === '8090' ? '' : `http://${HUB_HOST}`;
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 2000);
@@ -404,8 +407,16 @@ export async function connect(
     if (l) attach(l);
     else changed();
   };
-  const onOnline = () => void goOnline();
+  const onOnline = () => {
+    void goOnline();
+    if (!links.has('hub')) void tryHub();
+  };
   window.addEventListener('online', onOnline);
+  // Phone screen back on: reconnect now instead of waiting for the next retry.
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') onOnline();
+  };
+  document.addEventListener('visibilitychange', onVisible);
   const retry = setInterval(() => {
     if (online === 'off' && navigator.onLine) void goOnline();
   }, 30_000);
@@ -417,8 +428,9 @@ export async function connect(
     const l = await hubLink(code, role, deliver, counts);
     if (closed) return l?.close();
     if (l) attach(l);
-    // The hub may be started later: keep looking now and then (laptops only).
-    else if (hubSocketUrl()) {
+    // The hub may be started (or switched on) later: keep looking now and then. Without a hub
+    // address this costs nothing (no network request).
+    else {
       clearTimeout(hubTimer);
       hubTimer = setTimeout(() => void tryHub(), 15_000);
     }
@@ -440,6 +452,7 @@ export async function connect(
     close: () => {
       closed = true;
       window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
       clearInterval(retry);
       clearTimeout(hubTimer);
       for (const l of links.values()) l.close();
@@ -511,4 +524,40 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>): Sha
 
 export function joinUrl(code: string): string {
   return `${webOrigin()}/live/${code}`;
+}
+
+// ---------------- Rejoin: the last session this phone followed ----------------
+
+export interface LastSession {
+  code: string;
+  role: Role;
+  /** The hub this phone came through (a page opened from the hub knows it by its own address). */
+  hub?: string;
+  at: number;
+}
+const LAST_KEY = 'psalter-last-session';
+const LAST_FOR_MS = 8 * 60 * 60 * 1000; // a service, not forever
+
+export function rememberSession(code: string, role: Role): void {
+  const hub = new URLSearchParams(location.search).get('hub') ?? sessionStorage.getItem('psalter-hub') ?? undefined;
+  const v: LastSession = { code, role, hub, at: Date.now() };
+  localStorage.setItem(LAST_KEY, JSON.stringify(v));
+}
+
+export function lastSession(): LastSession | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? '') as LastSession;
+    if (!v?.code || !v.role || Date.now() - v.at > LAST_FOR_MS) return null;
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+export const forgetSession = () => localStorage.removeItem(LAST_KEY);
+
+/** Address that reopens the last session. */
+export function rejoinPath(v: LastSession): string {
+  if (v.hub) sessionStorage.setItem('psalter-hub', v.hub);
+  return `/live/${v.code}?role=${v.role}`;
 }

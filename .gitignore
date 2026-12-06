@@ -20,3 +20,9 @@ mobile/android/
 mobile/assets/
 desktop/hub.mjs
 release/
+
+# Android signing keys: never in this public project
+*.keystore
+*.jks
+*.p12
+Psalter-signing/

@@ -1,4 +1,6 @@
-import { webOrigin, IS_DESKTOP_APP, DOWNLOADS_URL } from '../lib/platform';
+import { webOrigin, IS_DESKTOP_APP, IS_ANDROID_APP, DOWNLOADS_URL } from '../lib/platform';
+import { tabletHubWanted } from '../lib/nativeHub';
+import { TabletHubSwitch } from './TabletHub';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -71,7 +73,7 @@ export function ConnectSheet({
             <div className="text-xs text-muted flex items-center gap-1.5">
               {online ? <Wifi size={13} className="text-ok" /> : <WifiOff size={13} className="text-praise" />}
               {online ? 'Online' : 'No internet'}
-              {status?.hub ? ' · church laptop hub connected' : ''}
+              {status?.hub ? (IS_ANDROID_APP ? ' · this tablet is the hub' : ' · church laptop hub connected') : ''}
               {status?.peers.length ? ` · ${status.peers.length} phone${status.peers.length === 1 ? '' : 's'} linked directly` : ''}
             </div>
             <div className="grid gap-2">
@@ -117,7 +119,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 function Phones({ code, online, onPair, canPair }: { code: string; online: boolean; onPair: () => void; canPair: boolean }) {
   const qr = useQr(joinUrl(code));
-  const hubFirst = IS_DESKTOP_APP || location.port === '8090';
+  const hubFirst = IS_DESKTOP_APP || location.port === '8090' || tabletHubWanted();
   return (
     <div className="space-y-5">
       {/* Windows app (or a page opened from the hub): the hub is the easy way, so it comes first. */}
@@ -183,9 +185,9 @@ function HubPanel({ code }: { code: string }) {
   const qr = useQr(url || 'about:blank');
   return (
     <section className="card p-4 space-y-3">
-      <h3 className="font-semibold flex items-center gap-2"><Laptop size={17} className="text-accent" /> Many people, no internet: church laptop hub</h3>
+      <h3 className="font-semibold flex items-center gap-2"><Laptop size={17} className="text-accent" /> Many people, no internet: {IS_ANDROID_APP ? 'this tablet as the hub' : 'church laptop hub'}</h3>
       <p className="text-sm text-muted">
-        The church laptop becomes the meeting point. Everyone scans <b>one</b> QR and they're in (no scanning back). Also needed for OBS without internet.
+        {IS_ANDROID_APP ? 'This tablet (or phone) becomes the meeting point.' : 'The church laptop becomes the meeting point.'} Everyone scans <b>one</b> QR and they're in (no scanning back). Also needed for OBS without internet.
       </p>
       {IS_DESKTOP_APP && (
         <p className="text-sm rounded-xl bg-ok/10 text-ink p-3">
@@ -193,6 +195,7 @@ function HubPanel({ code }: { code: string }) {
           firewall: tick <b>Private networks</b> and click <b>Allow</b>, so phones can connect.
         </p>
       )}
+      {IS_ANDROID_APP && !fromHub && <TabletHubSwitch code={code} showAddress={false} onChange={setOn} />}
       {laptop && !fromHub && (
         <label className="flex items-center gap-3 rounded-xl bg-raised p-3 cursor-pointer">
           <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--accent))]" checked={on} onChange={(e) => { setHubEnabled(e.target.checked); setOn(e.target.checked); }} />
@@ -201,7 +204,7 @@ function HubPanel({ code }: { code: string }) {
       )}
       {on && info === undefined && <p className="text-sm text-muted">Looking for the hub…</p>}
       {on && info === null && (
-        <p className="text-sm text-praise">{IS_DESKTOP_APP ? <>The hub couldn&apos;t start. Another hub may already be running on this laptop: close it and restart Psalter.</> : <>Hub not found. Double-click <b>Start Psalter Hub</b> on this laptop, then wait a few seconds.</>}</p>
+        <p className="text-sm text-praise">{IS_DESKTOP_APP ? <>The hub couldn&apos;t start. Another hub may already be running on this laptop: close it and restart Psalter.</> : IS_ANDROID_APP ? <>The hub isn&apos;t answering. Switch it off and on again.</> : <>Hub not found. Double-click <b>Start Psalter Hub</b> on this laptop, then wait a few seconds.</>}</p>
       )}
       {url && (
         <div className="text-center space-y-2">
@@ -214,7 +217,7 @@ function HubPanel({ code }: { code: string }) {
             <div className="font-mono text-2xl font-bold tracking-wide break-all">{ip}:{info!.port}</div>
             <p className="text-sm">Then tap <b>Lead</b> and type the code <span className="font-mono text-xl font-bold tracking-[0.2em]">{code}</span></p>
           </div>
-          <p className="text-xs text-muted">Lead from this laptop, or add this laptop to your phone with <b>Add a phone</b>.</p>
+          {!IS_ANDROID_APP && <p className="text-xs text-muted">Lead from this laptop, or add this laptop to your phone with <b>Add a phone</b>.</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1">

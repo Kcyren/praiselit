@@ -4,6 +4,10 @@
 # Optional environment variables (Codemagic → app → Environment variables), for online features:
 #   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (the same values as on Vercel)
 # Without them the app still works fully offline (songs, lineups, Bible, tuner, laptop hub).
+#
+# Signing key (needed once, so updates install over the old app): Codemagic → Team settings →
+# Code signing identities → Android keystores → upload the key with reference name psalter_key.
+# See docs/DOWNLOAD-APPS.md → "Android signing key". Never put the key in this (public) project.
 workflows:
   android-apk:
     name: Psalter Android app
@@ -12,13 +16,17 @@ workflows:
     environment:
       node: 20
       java: 17
+      android_signing:
+        - psalter_key
     triggering:
       events: []   # build only when "Start new build" is clicked
     scripts:
       - name: Install
         script: npm ci
       - name: Build the app files
-        script: VITE_APP_SHELL=android npm run build -w @psalter/web
+        # One build for everything: the app detects that it runs inside Android, and the same files are what
+        # the tablet hub serves to phones (which must NOT think they are the app).
+        script: npm run build -w @psalter/web
       - name: Make the Android project
         working_directory: mobile
         script: |
@@ -36,13 +44,29 @@ workflows:
           perl -0pi -e 's#(<uses-permission android:name="android.permission.INTERNET" />)#$1\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
           # Higher version number each build, so Android accepts it as an update.
           perl -pi -e "s/versionCode 1\$/versionCode ${BUILD_NUMBER:-1}/; s/versionName \"1.0\"/versionName \"1.0.${BUILD_NUMBER:-1}\"/" android/app/build.gradle
+          # Psalter's own Android code: the tablet hub (mobile/native), replacing the generated MainActivity.
+          mkdir -p android/app/src/main/java/church/psalter/app
+          cp native/church/psalter/app/*.java android/app/src/main/java/church/psalter/app/
+          # Release builds: don't stop on lint warnings.
+          printf '\nandroid { lint { checkReleaseBuilds false; abortOnError false } }\n' >> android/app/build.gradle
           npx cap sync android
       - name: Build the APK
         working_directory: mobile/android
         script: |
           set -e
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Psalter-android.apk
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
+          if [ -n "$CM_KEYSTORE_PATH" ]; then
+            # Signed with the church's own key: later versions install over this one (no uninstall).
+            ./gradlew assembleRelease --no-daemon
+            "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+            "$BT/apksigner" sign --ks "$CM_KEYSTORE_PATH" --ks-pass env:CM_KEYSTORE_PASSWORD --ks-key-alias "$CM_KEY_ALIAS" --key-pass env:CM_KEY_PASSWORD --out ../Psalter-android.apk aligned.apk
+            "$BT/apksigner" verify --print-certs ../Psalter-android.apk | head -3
+          else
+            echo "No signing key: test-signed APK (updates will need an uninstall)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../Psalter-android.apk
+          fi
     artifacts:
       - mobile/Psalter-android.apk

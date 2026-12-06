@@ -46,7 +46,6 @@ jobs:
       - run: npm ci
       - name: Build the app files
         run: npm run build -w @psalter/web
-        env: { VITE_APP_SHELL: android }
       - name: Make the Android project
         working-directory: mobile
         run: |
@@ -64,6 +63,11 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
           # Each build gets a higher version number so Android accepts it as an update.
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          # Psalter's own Android code: the tablet hub (mobile/native), replacing the generated MainActivity.
+          mkdir -p android/app/src/main/java/church/psalter/app
+          cp native/church/psalter/app/*.java android/app/src/main/java/church/psalter/app/
+          # Release builds: don't stop on lint warnings.
+          printf '\nandroid { lint { checkReleaseBuilds false; abortOnError false } }\n' >> android/app/build.gradle
           npx cap sync android
       - name: Build the APK
         working-directory: mobile/android

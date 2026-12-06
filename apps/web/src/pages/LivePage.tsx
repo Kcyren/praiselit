@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode';
 import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
-  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop, Sun,
+  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop, Sun, RotateCcw, Tablet,
 } from 'lucide-react';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, hubInfo, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, forgetSession, hubInfo, hubSocketUrl, lastSession, rejoinPath, rememberSession, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
 import { inviteCode } from '../lib/peer';
 import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
@@ -29,7 +29,8 @@ import { SlideStage } from '../components/SlideStage';
 import { WelcomeLoop } from '../components/WelcomeLoop';
 import { EMPTY_PROFILE, parseLocalDateTime, type Announcement } from '../lib/church';
 import { useSwipe } from '../lib/swipe';
-import { IS_DESKTOP_APP } from '../lib/platform';
+import { IS_DESKTOP_APP, IS_ANDROID_APP } from '../lib/platform';
+import { TabletHubSwitch } from '../components/TabletHub';
 import { deviceKind } from '../lib/screens';
 
 // ============================== Entry ==============================
@@ -90,6 +91,7 @@ function LiveHome() {
   const [scanError, setScanError] = useState<string | null>(null);
   // This page was opened from the church laptop hub (http://…:8090): the code is all they need.
   const onHub = location.port === '8090';
+  const last = useMemo(lastSession, []);
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
@@ -117,6 +119,23 @@ function LiveHome() {
       <PageHeader title="Lead" subtitle="One leader moves the song; every phone, tablet and screen follows." />
       <div className="px-4 md:px-8 space-y-6">
         {IS_DESKTOP_APP && <HubHomeCard />}
+        {last && (
+          <button onClick={() => nav(rejoinPath(last))} className="w-full card p-4 flex items-center gap-4 border-accent/50 hover:border-accent text-left">
+            <div className="h-11 w-11 icon-tile"><RotateCcw size={20} /></div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold">Rejoin session {last.code}</div>
+              <div className="text-sm text-muted">As {ROLE_NAME[last.role]}{last.hub ? ', through the hub' : ''}</div>
+            </div>
+            <span className="btn-primary h-9 px-3 text-sm">Rejoin</span>
+          </button>
+        )}
+        {IS_ANDROID_APP && !onHub && (
+          <section className="card p-5 md:p-6 space-y-3">
+            <h2 className="font-semibold text-lg flex items-center gap-2"><Tablet size={20} className="text-accent" /> Lead with no internet: this tablet as the hub</h2>
+            <p className="text-sm text-muted">Turn on this tablet&apos;s hotspot, switch this on, then lead. Phones join the hotspot and type the address below in Chrome. No data needed.</p>
+            <TabletHubSwitch />
+          </section>
+        )}
         <Tip id="live-how" title="How Lead works">
           The <b>leader</b> starts a session from a lineup and gets a 4-digit code. Everyone else taps <b>Join</b>, enters the code, and picks
           <b> Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage</b> or <b>Screen</b>. When the leader moves to the chorus, every screen follows.
@@ -310,6 +329,7 @@ function LiveFollow({ code }: { code: string }) {
         // The first lineup from the leader = this device is really connected: say so.
         if (!gotSet.current && role !== 'display' && role !== 'overlay') toast.push(`Connected! You're following the leader as ${ROLE_NAME[role]}.`);
         gotSet.current = true;
+        if (role !== 'overlay') rememberSession(code, role);
         setSet(m.set);
       } else if (m.t === 'pos') {
         setPos(m.pos);
@@ -341,6 +361,10 @@ function LiveFollow({ code }: { code: string }) {
     };
   }, [code, role]);
 
+  const leave = () => {
+    forgetSession();
+    nav('/live');
+  };
   const resolved = useResolved(set);
   if (!role)
     return (
@@ -405,7 +429,7 @@ function LiveFollow({ code }: { code: string }) {
       <WaitingScreen
         code={code}
         status={status}
-        onLeave={() => nav('/live')}
+        onLeave={leave}
         onScan={() => nav('/live?join=offline')}
       />
     );
@@ -416,7 +440,7 @@ function LiveFollow({ code }: { code: string }) {
         set={set}
         resolved={resolved}
         pos={pos}
-        onLeave={() => nav('/live')}
+        onLeave={leave}
         // The leader checks the key, applies the move and re-broadcasts it to everyone.
         send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) })}
       />
@@ -433,10 +457,10 @@ function LiveFollow({ code }: { code: string }) {
   const lostBanner = cutOff ? (
     <button className="fixed top-0 inset-x-0 z-[65] bg-danger text-white text-sm font-semibold py-2.5 px-4 flex items-center justify-center gap-2"
       onClick={() => nav('/live?join=offline')}>
-      <WifiOff size={16} /> Lost the link to the leader. Tap to scan their code again.
+      <WifiOff size={16} /> {hubSocketUrl() ? 'Lost the hub. Reconnecting… (check you are on the same Wi-Fi / hotspot)' : 'Lost the link to the leader. Tap to scan their code again.'}
     </button>
   ) : null;
-  if (role === 'musician') return <>{notices}{lostBanner}{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} /></>;
+  if (role === 'musician') return <>{notices}{lostBanner}{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={leave} fontSize={settings.fontSize} /></>;
   if (role === 'audience' || role === 'display') {
     // A projector window opened by the leader carries the control key: it can move the slides too.
     const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) });

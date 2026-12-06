@@ -26,6 +26,9 @@ export const APP_SHELL: AppShell = detectShell();
 /** The Windows app: it runs the church laptop hub itself (no separate download, no Node.js install). */
 export const IS_DESKTOP_APP = APP_SHELL === 'desktop';
 
+/** The Android app: it can run the hub itself (a tablet or phone as the meeting point). */
+export const IS_ANDROID_APP = APP_SHELL === 'android';
+
 /** True inside the downloaded Android / Windows app. */
 export const IS_APP = APP_SHELL !== null;
 
