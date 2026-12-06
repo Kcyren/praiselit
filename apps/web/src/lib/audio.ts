@@ -3,9 +3,7 @@ import { midiToFrequency } from '@psalter/core';
 
 let ctx: AudioContext | null = null;
 export function audio(): AudioContext {
-  // 'balanced': a slightly bigger buffer, so phones don't run short and crackle (the metronome is
-  // scheduled ahead, so its timing stays exact).
-  if (!ctx) ctx = new AudioContext({ latencyHint: 'balanced' });
+  if (!ctx) ctx = new AudioContext({ latencyHint: 'interactive' });
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
@@ -85,8 +83,7 @@ export class Metronome {
 
 // ---------------- Reverb ----------------
 
-// 2.8 s tail: sounds the same in a room, and is much lighter for phones (less crackle).
-function impulse(ac: AudioContext, seconds = 2.8, decay = 2.5): AudioBuffer {
+function impulse(ac: AudioContext, seconds = 3.5, decay = 2.5): AudioBuffer {
   const len = Math.floor(ac.sampleRate * seconds);
   const buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
@@ -101,9 +98,7 @@ function impulse(ac: AudioContext, seconds = 2.8, decay = 2.5): AudioBuffer {
 /** Warm evolving pad: detuned saws + sine sub + slow filter sweep + long reverb. */
 export class PadSynth {
   private out: GainNode | null = null;
-  private voices: { stop: (t: number, fade?: number) => void }[] = [];
-  /** Keys still fading out (at most one is kept, so quick key changes don't pile up and distort). */
-  private fading: { stop: (t: number, fade?: number) => void }[] = [];
+  private voices: { stop: (t: number) => void }[] = [];
   private master: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
   key: number | null = null;
@@ -123,14 +118,7 @@ export class PadSynth {
       this.out = ac.createGain();
       this.out.connect(dry).connect(this.master);
       this.out.connect(this.reverb).connect(wet).connect(this.master);
-      // Limiter: catches peaks (two keys crossfading, reverb build-up) before they crackle.
-      const limiter = ac.createDynamicsCompressor();
-      limiter.threshold.value = -10;
-      limiter.knee.value = 8;
-      limiter.ratio.value = 12;
-      limiter.attack.value = 0.005;
-      limiter.release.value = 0.3;
-      this.master.connect(limiter).connect(ac.destination);
+      this.master.connect(ac.destination);
     }
     return { ac, master: this.master };
   }
@@ -144,10 +132,7 @@ export class PadSynth {
   play(pitchClass: number, minor = false): void {
     const { ac } = this.ensure();
     const now = ac.currentTime;
-    // Crossfade: the old key fades out over 3 s. Anything older than that is faded quickly.
-    this.fading.forEach((v) => v.stop(now, 0.25));
     this.voices.forEach((v) => v.stop(now));
-    this.fading = this.voices;
     this.voices = [];
     this.key = pitchClass;
 
@@ -155,8 +140,7 @@ export class PadSynth {
     const notes = [root - 12, root, root + 7, root + 12, root + (minor ? 15 : 16)];
     const voiceGain = ac.createGain();
     voiceGain.gain.setValueAtTime(0, now);
-    // Peak 0.55, so the old and new key together stay below clipping.
-    voiceGain.gain.linearRampToValueAtTime(0.55, now + 3.5);
+    voiceGain.gain.linearRampToValueAtTime(1, now + 3.5);
 
     const filter = ac.createBiquadFilter();
     filter.type = 'lowpass';
@@ -191,45 +175,19 @@ export class PadSynth {
     });
     filter.connect(voiceGain).connect(this.out!);
 
-    let stopped = false;
     this.voices.push({
-      stop: (t: number, fade = 3) => {
-        const g = voiceGain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
-        // Hold the level it really has right now (even mid fade-in), so the fade-out starts without a jump.
-        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
-        else {
-          g.cancelScheduledValues(t);
-          g.setValueAtTime(g.value, t);
-        }
-        g.linearRampToValueAtTime(0, t + fade);
-        oscs.forEach((o) => {
-          try {
-            o.stop(t + fade + 0.1);
-          } catch {
-            /* already stopped */
-          }
-        });
-        if (!stopped) {
-          stopped = true;
-          // Free the nodes once silent.
-          setTimeout(() => {
-            try {
-              filter.disconnect();
-              voiceGain.disconnect();
-            } catch {
-              /* ignore */
-            }
-          }, (fade + 0.3) * 1000);
-        }
+      stop: (t: number) => {
+        voiceGain.gain.cancelScheduledValues(t);
+        voiceGain.gain.setValueAtTime(voiceGain.gain.value, t);
+        voiceGain.gain.linearRampToValueAtTime(0, t + 3);
+        oscs.forEach((o) => o.stop(t + 3.1));
       },
     });
   }
 
   stop(): void {
     const ac = audio();
-    this.fading.forEach((v) => v.stop(ac.currentTime, 0.25));
     this.voices.forEach((v) => v.stop(ac.currentTime));
-    this.fading = this.voices;
     this.voices = [];
     this.key = null;
   }
