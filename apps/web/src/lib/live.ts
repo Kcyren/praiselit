@@ -556,6 +556,39 @@ export function lastSession(): LastSession | null {
 
 export const forgetSession = () => localStorage.removeItem(LAST_KEY);
 
+/**
+ * What a scanned (or pasted) QR means for a phone that wants to join:
+ *  - "1234"                                   → join that code (internet / hub this page came from)
+ *  - https://…/live/1234?role=…               → the internet QR (or helper / projector QR): open it here
+ *  - http://192.168.x.x:8090/live/1234?…      → the church laptop / tablet hub QR
+ * Offline invite codes (two-scan pairing) are not handled here: the caller checks those.
+ */
+export type JoinTarget = { path: string } | { hubPage: string };
+
+export function joinTarget(text: string): JoinTarget | null {
+  const t = text.trim();
+  const pin = t.replace(/\s/g, '');
+  if (/^\d{4}$/.test(pin)) return { path: `/live/${pin}` };
+  let u: URL;
+  try {
+    u = new URL(t);
+  } catch {
+    return null;
+  }
+  const m = u.pathname.match(/^\/live\/(\d{4})\/?$/);
+  if (!m || !/^https?:$/.test(u.protocol)) return null;
+  const path = `/live/${m[1]}${u.search}`;
+  const isHub = u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && u.port !== '';
+  if (!isHub) return { path };
+  // A page served over http (the Android app, or a page already opened from a hub) may talk to the hub
+  // directly. A https website can't (the browser blocks it), so it opens the hub's own page instead.
+  if (location.protocol === 'http:') {
+    sessionStorage.setItem('psalter-hub', `ws://${u.host}/ws`);
+    return { path };
+  }
+  return { hubPage: u.toString() };
+}
+
 /** Address that reopens the last session. */
 export function rejoinPath(v: LastSession): string {
   if (v.hub) sessionStorage.setItem('psalter-hub', v.hub);

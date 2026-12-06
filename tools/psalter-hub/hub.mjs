@@ -18,6 +18,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** Started with `node hub.mjs` (not imported by the Windows app). */
+const IS_MAIN = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 const PORT = Number(process.env.PORT) || 8090;
 const APP_DIR = [process.env.APP_DIR, path.join(here, 'app'), path.join(here, '..', '..', 'apps', 'web', 'dist')]
   .filter(Boolean)
@@ -290,9 +292,12 @@ export function start(port = PORT) {
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE') {
       console.error(`\nPort ${port} is already in use: Psalter Hub is probably already running. Close the other window first.\n`);
-      process.exit(1);
+      // Inside the Windows app the app must keep running without its hub (don't quit the whole app).
+      if (IS_MAIN) process.exit(1);
+      return;
     }
-    throw e;
+    if (IS_MAIN) throw e;
+    console.error('Psalter Hub error:', e);
   });
   server.listen(port, '0.0.0.0', () => {
     const ips = lanAddresses();
@@ -312,4 +317,4 @@ export function start(port = PORT) {
   return server;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start();
+if (IS_MAIN) start();

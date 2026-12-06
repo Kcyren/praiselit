@@ -9,7 +9,7 @@ import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRec
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, forgetSession, hubInfo, hubSocketUrl, lastSession, rejoinPath, rememberSession, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, forgetSession, hubInfo, hubSocketUrl, joinTarget, lastSession, rejoinPath, rememberSession, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
 import { inviteCode } from '../lib/peer';
 import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
@@ -87,7 +87,8 @@ function LiveHome() {
   const nav = useNavigate();
   const [code, setCode] = useState('');
   const [params] = useSearchParams();
-  const [scan, setScan] = useState(params.get('join') === 'offline');
+  // Which card the camera is open in: the normal Join card, or "Join without internet". Both accept every kind of QR.
+  const [scan, setScan] = useState<null | 'join' | 'offline'>(params.get('join') === 'offline' ? 'offline' : null);
   const [scanError, setScanError] = useState<string | null>(null);
   // This page was opened from the church laptop hub (http://…:8090): the code is all they need.
   const onHub = location.port === '8090';
@@ -105,14 +106,27 @@ function LiveHome() {
       ?? dated.filter((x) => x.d.getTime() > now).sort((a, b) => a.d.getTime() - b.d.getTime())[0]?.s
       ?? sets[0];
   }, [sets]);
+  // Any QR or code from the leader works here: the internet QR, the hub QR, a helper/projector QR,
+  // the "Add a phone" invite (no internet) or just the 4-digit code.
   const onInvite = (text: string) => {
-    // Someone typed the leader's 4-digit session code here: that's fine, just join it.
-    const pin = text.trim().replace(/\s/g, '');
-    if (/^\d{4}$/.test(pin)) return nav(`/live/${pin}`);
     const c = inviteCode(text);
-    if (!c) return setScanError('That isn’t a Psalter invite. Ask the leader to open Connect → “Add a phone (no internet)”.');
-    nav(`/live/${c}?invite=${encodeURIComponent(text)}`);
+    if (c) return nav(`/live/${c}?invite=${encodeURIComponent(text)}`);
+    const target = joinTarget(text);
+    if (!target) return setScanError('That isn’t a Psalter code. Scan the QR under the leader’s Connect button, or type the 4-digit code.');
+    if ('hubPage' in target) {
+      location.href = target.hubPage;
+      return;
+    }
+    nav(target.path);
   };
+  const scanner = (where: 'join' | 'offline') => (
+    <div className="mt-4 space-y-2">
+      {scanError && <p className="text-sm text-danger">{scanError}</p>}
+      {/* key: a fresh camera after a wrong code, so they can simply scan again */}
+      <QrScanner key={scanError ?? 'scan'} onResult={onInvite} hint={where === 'join' ? 'Point at the QR on the leader’s screen (under Connect).' : 'Point at the leader’s “Add a phone” QR.'} />
+      <button type="button" className="btn-ghost w-full" onClick={() => setScan(null)}>Cancel</button>
+    </div>
+  );
 
   return (
     <div className="max-w-3xl mx-auto pb-10">
@@ -151,6 +165,9 @@ function LiveHome() {
             <input className="input text-center text-2xl font-mono tracking-[0.5em] h-14" inputMode="numeric" maxLength={4} placeholder="0000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Session code" />
             <button className="btn-primary h-14 px-6" disabled={code.length !== 4}>Join</button>
           </div>
+          {scan === 'join' ? scanner('join') : (
+            <button type="button" className="btn-soft h-12 w-full mt-3" onClick={() => { setScanError(null); setScan('join'); }}><ScanLine size={18} /> Scan the leader&apos;s QR</button>
+          )}
         </form>
 
         {!onHub && <div className="card p-5 md:p-6">
@@ -158,14 +175,8 @@ function LiveHome() {
           <p className="text-sm text-muted mt-1">
             On the leader's hotspot or the same Wi-Fi with no internet: the leader (or anyone already connected) taps <b>Connect → Add a phone</b>. Scan their code here, then show them your reply code.
           </p>
-          {scan ? (
-            <div className="mt-4 space-y-2">
-              {scanError && <p className="text-sm text-danger">{scanError}</p>}
-              <QrScanner onResult={onInvite} hint="Point at the leader's “Add a phone” QR." />
-              <button className="btn-ghost w-full" onClick={() => setScan(false)}>Cancel</button>
-            </div>
-          ) : (
-            <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan(true); }}><ScanLine size={18} /> Scan the leader's code</button>
+          {scan === 'offline' ? scanner('offline') : (
+            <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan('offline'); }}><ScanLine size={18} /> Scan the leader's code</button>
           )}
         </div>}
 

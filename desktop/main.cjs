@@ -17,6 +17,11 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
 
+// "Add a phone" (no internet) links this laptop and a phone directly (WebRTC). Chromium normally hides the
+// laptop's Wi-Fi address behind a random "….local" name that phones often can't look up on church Wi-Fi or a
+// hotspot, so the link never forms. The app shows its real address instead (it's only shared with paired phones).
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+
 // One window set per computer: opening the app again focuses it.
 if (!app.requestSingleInstanceLock()) app.quit();
 

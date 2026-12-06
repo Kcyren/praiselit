@@ -5,8 +5,15 @@
  */
 import type { SongRecord } from '@psalter/core';
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+/**
+ * Built-in fallback: the church's public Supabase project. The anon key is public by design (it ships inside
+ * the website's code anyway; the database rules decide what it may do). Without it, app builds made without
+ * the .env settings (Codemagic Android, Windows) had no internet live sync and always said "No internet".
+ */
+const DEFAULT_SUPABASE_URL = 'https://zfqbycfdmcnyxvgfwlhk.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmcWJ5Y2ZkbWNueXh2Z2Z3bGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjAzMDEsImV4cCI6MjExMTgzNjMwMX0.3pyOeXuTlHKJgSjlGjbiQMPmIKdNtnDF_N6pmCWtofQ';
+export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_SUPABASE_URL;
+export const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_SUPABASE_ANON_KEY;
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 async function rest<T>(path: string, init?: RequestInit): Promise<T> {
