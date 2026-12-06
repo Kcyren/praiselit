@@ -50,17 +50,39 @@ function SendCodeButton({ text, what }: { text: string; what: string }) {
   );
 }
 
-/** Full-screen QR: much easier for a blurry or weak camera. */
-function BigQr({ src, onClose }: { src: string; onClose: () => void }) {
+/**
+ * Full-screen QR that pops up by itself: much easier for the other phone's camera.
+ * Only the Close button closes it, so a stray tap while they scan doesn't hide it.
+ */
+function BigQr({ src, title, sub, onClose, action }: {
+  src: string;
+  title: string;
+  sub?: string;
+  onClose: () => void;
+  action?: { label: string; onClick: () => void };
+}) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[100] bg-white grid place-items-center p-3" onClick={onClose}>
-      <img src={src} alt="Pairing QR code, large" className="max-w-full max-h-full aspect-square object-contain" />
-      <button className="absolute top-3 right-3 h-11 px-4 rounded-full bg-black text-white flex items-center gap-1.5 text-sm font-semibold"><X size={16} /> Close</button>
+    <div className="fixed inset-0 z-[100] bg-white text-[#0E1726] flex flex-col items-center p-3 gap-2" role="dialog" aria-label={title}>
+      <div className="w-full flex items-start gap-2">
+        <div className="flex-1 min-w-0 pt-1">
+          <div className="font-semibold text-lg leading-tight">{title}</div>
+          {sub && <div className="text-sm opacity-70 leading-snug">{sub}</div>}
+        </div>
+        <button className="h-11 px-4 rounded-full bg-black text-white flex items-center gap-1.5 text-sm font-semibold shrink-0" onClick={onClose}><X size={16} /> Close</button>
+      </div>
+      <div className="flex-1 min-h-0 w-full grid place-items-center">
+        <img src={src} alt="Pairing QR code, large" className="max-w-full max-h-full aspect-square object-contain" />
+      </div>
+      {action && (
+        <button className="w-full max-w-md h-14 rounded-2xl bg-[#14233D] text-white font-semibold flex items-center justify-center gap-2" onClick={action.onClick}>
+          <ScanLine size={18} /> {action.label} <ArrowRight size={16} />
+        </button>
+      )}
     </div>
   );
 }
@@ -77,6 +99,10 @@ export function AddPersonSheet({ transport, onClose }: { transport: Transport; o
   const qr = useQr(invite?.qr ?? null, 900);
   const [big, setBig] = useState(false);
   const live = useRef<Invite | null>(null);
+  // Pop the QR up full screen as soon as it's ready (and again for "Add another").
+  useEffect(() => {
+    if (qr && step === 'show') setBig(true);
+  }, [qr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fresh = async () => {
     setError(null);
@@ -136,7 +162,15 @@ export function AddPersonSheet({ transport, onClose }: { transport: Transport; o
         {step === 'scan' && (
           <QrScanner onResult={(t) => void onReply(t)} hint="Point at the reply QR on the other phone's screen, or paste the reply code they sent you." />
         )}
-        {big && qr && <BigQr src={qr} onClose={() => setBig(false)} />}
+        {big && qr && step === 'show' && (
+          <BigQr
+            src={qr}
+            title="Let the other phone scan this"
+            sub="On their phone: Lead → Join without internet → Scan. Then tap the button below."
+            onClose={() => setBig(false)}
+            action={{ label: 'Next: scan their reply', onClick: () => { setBig(false); setStep('scan'); } }}
+          />
+        )}
         {step === 'linking' && (
           <div className="text-center py-10 space-y-3">
             <Loader2 className="animate-spin mx-auto text-accent" size={32} />
@@ -198,23 +232,30 @@ export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
   const qr = useQr(joining?.reply ?? null, 900);
   const [big, setBig] = useState(false);
   useEffect(() => {
+    if (qr) setBig(true);
+  }, [qr]);
+  useEffect(() => {
     let j: Joining | null = null;
     let cancelled = false;
+    let linked = false;
     void joinInvite(invite, transport.role as Role, transport.deliver)
       .then((x) => {
         if (cancelled) return x.cancel();
         j = x;
         setJoining(x);
         return x.link.then((link) => {
-          if (cancelled) return link.close();
+          // The link belongs to the live session now: this panel closing must not cut it.
+          linked = true;
           transport.attach(link);
-          onLinked();
+          if (!cancelled) onLinked();
         });
       })
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       cancelled = true;
-      j?.cancel();
+      // Only drop a pairing that never finished. (This panel also closes the moment the
+      // leader's lineup arrives, which used to hang up the brand-new connection.)
+      if (!linked) j?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invite]);
@@ -233,7 +274,14 @@ export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
       {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger</button>}
       {joining && <SendCodeButton text={joining.reply} what="reply code" />}
       <button className="btn-ghost" onClick={onCancel}>Cancel</button>
-      {big && qr && <BigQr src={qr} onClose={() => setBig(false)} />}
+      {big && qr && (
+        <BigQr
+          src={qr}
+          title="Show this to the person who invited you"
+          sub="They tap “Next: scan their reply” and point their camera here. This closes by itself when you're connected."
+          onClose={() => setBig(false)}
+        />
+      )}
     </div>
   );
 }
