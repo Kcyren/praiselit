@@ -374,7 +374,8 @@ function LiveFollow({ code }: { code: string }) {
 
   const leave = () => {
     forgetSession();
-    nav('/live');
+    // Replace, so back from the join screen doesn't walk into the session just left.
+    nav('/live', { replace: true });
   };
   const resolved = useResolved(set);
   if (!role)

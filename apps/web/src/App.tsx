@@ -15,6 +15,7 @@ import { useUserData } from './lib/userdata';
 import { useChurch } from './lib/church';
 import { usePages } from './lib/pages';
 import { resolvedTheme, useSettings } from './lib/settings';
+import { seedBackStack } from './lib/backStack';
 
 /** Redirect an old path prefix to its new name, keeping the rest of the path and the query. */
 function Redirect({ to }: { to: string }) {
@@ -22,6 +23,9 @@ function Redirect({ to }: { to: string }) {
   const rest = loc.pathname.split('/').slice(2).join('/');
   return <Navigate to={`${to}${rest ? `/${rest}` : ''}${loc.search}`} replace />;
 }
+
+// Before the router reads the address: give back somewhere to go when opened straight onto an inner screen.
+seedBackStack();
 
 const router = createBrowserRouter([
   {
