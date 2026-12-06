@@ -45,20 +45,35 @@ tapped, what happened.
 
 ## 5. Lead: everyone follows (the most important test)
 
-On the laptop: Lineup → **Lead**. Then **Invite**, and show the QR.
+On the laptop: Lineup → **Lead**. Then **Connect → Phones & tablets**, and show the QR.
 
 - [ ] Phone 1 joins as **Musician** (chords). Phone 2 as **Congregation** (lyrics). The tablet as **Stage**.
-- [ ] The laptop counts each one in "Connected".
+- [ ] Each join shows "… joined and is following you" on the laptop, and "Connected!" on the phone.
+- [ ] The projector shows the first song's **title**. Tap **Verse 1** on the laptop: lyrics show at once (no waiting).
 - [ ] Tap a section on the laptop. **All phones jump within about a second.**
-- [ ] Next song: everyone moves to the title card.
+- [ ] Next song: everyone moves to its title, and it **stays** until you tap Next or a part.
 - [ ] Turn a phone's screen off for 1 minute, then back on. It reconnects and catches up.
-- [ ] **Share control** link on one phone: it moves the slides for everyone.
+- [ ] **Connect → A helper controls the slides** on one phone: its **Next part** moves the slides for everyone (title → Verse 1 → …).
 - [ ] Test on **mobile data** (phone off Wi-Fi). It still follows.
 - [ ] Count roughly how many phones joined at once without slowing down.
+- [ ] Landscape tablet as leader: the slide preview is big and the song title isn't cut off.
+
+## 5b. No internet (hotspot only)
+
+Turn off the church Wi-Fi's internet (or use a phone hotspot with mobile data off). Everyone joins that hotspot.
+
+- [ ] **Laptop hub** (Windows app): the **Lead** page shows "This laptop is your hub" with an address. A phone types it in
+      Chrome, then the code → it follows.
+- [ ] **QR pairing** (no laptop): lead **Connect → Add a phone**. The QR shows normally; **Full screen QR** fits the screen
+      (try a landscape tablet). The other phone scans; the lead scans the reply. It follows.
+- [ ] **No camera:** **Use the code instead → Copy code / Send it**, paste it on the other phone. It links.
+- [ ] A phone joins **through another phone** (that phone taps **Add a phone**). It still follows the leader.
+- [ ] Turn one direct phone's Wi-Fi off: it shows "Lost the link to the leader", and the leader gets a warning.
+- [ ] **Send slides to 2nd screen** (laptop + monitor) works with no internet.
 
 ## 6. Livestream (if you stream)
 
-- [ ] Invite → **Livestream** → copy the link. In OBS: Sources + **Browser**, 1920×1080, paste the link.
+- [ ] Connect → **Livestream** → copy the link. In OBS: Sources + **Browser**, 1920×1080, paste the link.
 - [ ] Lyrics appear at the bottom over the camera. "Now singing" shows with your church name on each new song.
 
 ## 7. Studio

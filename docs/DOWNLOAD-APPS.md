@@ -37,9 +37,34 @@ While GitHub Actions is unavailable on this account:
 1. Push your changes to GitHub.
 2. **Android:** codemagic.io → praiselit → **Start new build** → *Psalter Android app* → main.
    Download `Psalter-android.apk` from the build's Artifacts. (Settings: `codemagic.yaml`.)
-3. **Windows:** ask Claude to rebuild `release/Psalter-Windows.zip` (made on this laptop, not in git).
-4. GitHub → **Releases → Draft a new release** → new tag (e.g. `v1.0.1`) → click **"selecting them"** in the
-   *Attach binaries* box (not the description box: it only takes 25 MB) → add both files → **Publish release**.
+3. **Windows:** ask Claude to rebuild `release/Psalter-Windows.zip` (made on this laptop, not in git). Check its date.
+   Use the **zip**, not the `release/Psalter-Windows` folder next to it (old leftovers).
+4. GitHub → **Releases → Draft a new release** → new tag (one higher than the last, e.g. `v1.0.4`) → click
+   **"selecting them"** in the *Attach binaries* box (not the description box: it only takes 25 MB) → add both files
+   → wait for the uploads → **Publish release**.
+
+**Always attach both files, with these exact names.** The download links look in the *newest* release only. If only
+Windows changed, download `Psalter-android.apk` from the previous release and attach it again (and the other way round).
+
+### What needs a new build?
+
+| Change | Website | Windows zip | Android APK | Release |
+|---|---|---|---|---|
+| Anything in the app | updates by itself after a push | rebuild | rebuild | when you want others to get it |
+| Phones joining the **laptop hub** | | **yes**: hub phones load the page *from the laptop* | no: they use Chrome | only for other laptops |
+| Leading from the Android app | | | **yes** | yes |
+
+## Update apps already installed
+
+**Windows (no uninstall):** close Psalter → delete the old **Psalter** folder → extract the new zip → open
+**Psalter.exe** (make a new desktop shortcut). Songs and lineups are kept: they live in `%APPDATA%\Psalter`, not in the folder.
+Windows may ask about the firewall again: allow **Private networks**.
+
+**Android:** **back up first** (old app → **Settings → Backup**). Install the new APK. If it says the app
+"conflicts with an existing package" or isn't installed: uninstall the old Psalter, install the new one, then
+**Settings → Backup → restore**. (Each Codemagic build has a different test key; see below.)
+
+**iPhone / website:** nothing to do. An "update available" prompt appears.
 
 Once GitHub Actions works again, **Actions → Download apps → Run workflow** does all of this by itself and also
 makes `Psalter-Setup.exe` (a proper installer) and `Psalter-portable.exe`.
@@ -67,3 +92,5 @@ Never put the keystore file itself in the repo.
   environment variables in Codemagic. Without them the apps still work fully offline.
 - Links the apps share (live join links, share links) point to the public website.
   Change `PUBLIC_URL` in `apps/web/src/lib/platform.ts` if you move to a new domain.
+  When the laptop hub is running, the projector and helper QR codes use the hub's address instead (no internet needed),
+  and **Send slides to 2nd screen** opens from the laptop itself.

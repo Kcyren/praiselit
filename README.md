@@ -13,6 +13,14 @@ The full app, with everything inside. It works offline, even without the website
 | **iPhone** | [Open the website](https://psalter-eosin.vercel.app) in Safari | Tap **Share → Add to Home Screen**. |
 
 All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
+Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#update-apps-already-installed) (Android: back up first).
+
+## Live with no internet
+
+Everyone joins one hotspot or Wi-Fi (no data needed). Then either the **Windows app's built-in hub** (phones type the
+laptop's address and the 4-digit code, or scan one QR) or **QR pairing** phone to phone. The worship leader can move the
+slides from a phone as the **helper**. Guides: [how to connect](docs/CONNECT-GUIDE.md) ·
+[laptop hub](docs/OFFLINE-HUB.md) · [practice Sunday checklist](docs/TESTING-DAY.md).
 
 ## Project layout
 
