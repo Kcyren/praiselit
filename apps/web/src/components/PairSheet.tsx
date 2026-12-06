@@ -243,9 +243,11 @@ function Steps({ step }: { step: 1 | 2 | 3 }) {
  * The joining phone: after scanning the invite, show the reply QR until the inviter scans it.
  * `transport` must already be connected to the invite's session code.
  */
-export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
+export function ReplyPanel({ invite, transport, otherWay, onLinked, onCancel }: {
   invite: string;
   transport: Transport;
+  /** This phone is already in the session through the internet or the hub: the lineup is on its way. */
+  otherWay?: boolean;
   onLinked: () => void;
   onCancel: () => void;
 }) {
@@ -282,7 +284,13 @@ export function ReplyPanel({ invite, transport, onLinked, onCancel }: {
     <div className="max-w-md mx-auto px-4 py-8 text-center space-y-4">
       <Steps step={2} />
       <h1 className="font-serif text-2xl font-semibold">Show this to the person who invited you</h1>
-      {error ? (
+      {error && otherWay ? (
+        // The direct link didn't work, but this phone is connected another way: no need to alarm anyone.
+        <div className="py-10 space-y-3">
+          <Loader2 className="animate-spin mx-auto text-accent" size={32} />
+          <p className="text-sm text-muted">Connecting through the {transport.status().hub ? 'church hub' : 'internet'}…</p>
+        </div>
+      ) : error ? (
         <div className="card p-3 text-sm flex gap-2 text-left"><AlertTriangle size={16} className="text-danger shrink-0 mt-0.5" /> {error}</div>
       ) : qr ? (
         <img src={qr} alt="Reply QR code" className="w-72 h-72 mx-auto rounded-2xl bg-white p-2" />

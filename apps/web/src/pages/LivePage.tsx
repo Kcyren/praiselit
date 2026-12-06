@@ -405,6 +405,7 @@ function LiveFollow({ code }: { code: string }) {
       <ReplyPanel
         invite={invite}
         transport={transportRef.current}
+        otherWay={status?.online === 'on' || !!status?.hub}
         onLinked={() => {
           setInvite(null);
           nav(`/live/${code}?role=${role}`, { replace: true });

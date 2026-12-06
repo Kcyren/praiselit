@@ -12,6 +12,8 @@ import type { Link, LiveMsg, Role, Wire } from './live';
 import { randomId } from './live';
 
 const PREFIX = 'PSL1';
+/** Shown instead of the browser's technical WebRTC message. */
+const UNREADABLE = 'That code didn’t come through in one piece. Copy it again (just once) and paste it, or scan the QR instead.';
 
 export interface PairInfo {
   code: string;
@@ -38,19 +40,47 @@ export function encodePair(p: PairInfo): string {
   return [PREFIX, p.code, ROLES.indexOf(p.role), p.ufrag, p.pwd, b64(p.fingerprint), p.candidates.join(',')].join('~');
 }
 
+/** "192.168.1.46:54464" → kept; junk glued on after the port ("…:54464PSL1") is cut off. */
+function cleanCandidate(c: string): string | null {
+  const m = /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+):(\d{1,5})/.exec(c.trim());
+  if (!m) return null;
+  const port = Number(m[2]);
+  return port > 0 && port < 65536 ? `${m[1]}:${port}` : null;
+}
+
 export function decodePair(text: string): PairInfo | null {
-  const t = text.trim();
-  // A QR may hold a link like https://…/live/join#PSL1~…
-  const raw = t.includes(PREFIX) ? t.slice(t.indexOf(PREFIX)) : t;
-  const parts = decodeURIComponent(raw).split('~');
+  let t = text.trim();
+  try {
+    // A QR may hold a link like https://…/live/join#PSL1~… (encoded)
+    t = decodeURIComponent(t);
+  } catch {
+    /* already plain text */
+  }
+  // Pasted text can hold more than the code: the "Send it" message around it, the code twice, line breaks.
+  // Read only the first code, up to the first space or the start of a second code.
+  const start = t.indexOf(`${PREFIX}~`);
+  if (start < 0) return null;
+  let raw = t.slice(start).split(/\s/)[0]!;
+  const again = raw.indexOf(PREFIX, PREFIX.length);
+  if (again > 0) raw = raw.slice(0, again);
+  const parts = raw.split('~');
   if (parts[0] !== PREFIX || parts.length < 7) return null;
+  const candidates = [...new Set(parts[6]!.split(',').map(cleanCandidate).filter((c): c is string => !!c))];
+  if (!/^\d{4}$/.test(parts[1]!) || !parts[3] || !parts[4] || !candidates.length) return null;
+  let fingerprint: string;
+  try {
+    fingerprint = unb64(parts[5]!);
+  } catch {
+    return null;
+  }
+  if (fingerprint.length !== 64) return null; // sha-256
   return {
     code: parts[1]!,
     role: ROLES[Number(parts[2])] ?? 'musician',
     ufrag: parts[3]!,
     pwd: parts[4]!,
-    fingerprint: unb64(parts[5]!),
-    candidates: parts[6]!.split(',').filter(Boolean),
+    fingerprint,
+    candidates,
   };
 }
 
@@ -223,7 +253,11 @@ export async function createInvite(code: string, myRole: Role, deliver: (w: Wire
     accept: async (reply) => {
       const ans = decodePair(reply);
       if (!ans) throw new Error('That isn’t a Psalter reply code. Scan the QR shown on the other phone after it scanned yours.');
-      await pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(ans, 'answer') });
+      try {
+        await pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(ans, 'answer') });
+      } catch {
+        throw new Error(UNREADABLE);
+      }
       await opened(dc, pc);
       return makeLink(pc, dc, ans.role, deliver);
     },
@@ -246,8 +280,13 @@ export async function joinInvite(qr: string, myRole: Role, deliver: (w: Wire, fr
   const inv = decodePair(qr);
   if (!inv) throw new Error('That isn’t a Psalter invite code. Ask the leader for the “Join without internet” QR.');
   const { pc, dc } = newPc();
-  await pc.setRemoteDescription({ type: 'offer', sdp: buildSdp(inv, 'offer') });
-  await pc.setLocalDescription(await pc.createAnswer());
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp: buildSdp(inv, 'offer') });
+    await pc.setLocalDescription(await pc.createAnswer());
+  } catch {
+    pc.close();
+    throw new Error(UNREADABLE);
+  }
   await gathered(pc);
   const mine = parseSdp(pc.localDescription!.sdp, inv.code, myRole);
   return {
