@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode';
 import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
-  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop,
+  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop, Sun,
 } from 'lucide-react';
-import { transposeKey, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
+import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, hubInfo, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, hubInfo, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
 import { inviteCode } from '../lib/peer';
 import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
@@ -30,6 +30,7 @@ import { WelcomeLoop } from '../components/WelcomeLoop';
 import { EMPTY_PROFILE, parseLocalDateTime, type Announcement } from '../lib/church';
 import { useSwipe } from '../lib/swipe';
 import { IS_DESKTOP_APP } from '../lib/platform';
+import { deviceKind } from '../lib/screens';
 
 // ============================== Entry ==============================
 
@@ -92,10 +93,20 @@ function LiveHome() {
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+  // Sunday mode: today's lineup, else the next one coming up, else the first.
+  const sundaySet = useMemo(() => {
+    if (sets.length === 0) return null;
+    const today = new Date().toDateString();
+    const dated = sets.map((s) => ({ s, d: parseLocalDateTime(s.scheduledAt) })).filter((x) => x.d) as { s: (typeof sets)[number]; d: Date }[];
+    const now = Date.now();
+    return dated.find((x) => x.d.toDateString() === today)?.s
+      ?? dated.filter((x) => x.d.getTime() > now).sort((a, b) => a.d.getTime() - b.d.getTime())[0]?.s
+      ?? sets[0];
+  }, [sets]);
   const onInvite = (text: string) => {
     // Someone typed the leader's 4-digit session code here: that's fine, just join it.
-    const pin = text.trim().replace(/s/g, '');
-    if (/^d{4}$/.test(pin)) return nav(`/live/${pin}`);
+    const pin = text.trim().replace(/\s/g, '');
+    if (/^\d{4}$/.test(pin)) return nav(`/live/${pin}`);
     const c = inviteCode(text);
     if (!c) return setScanError('That isn’t a Psalter invite. Ask the leader to open Connect → “Add a phone (no internet)”.');
     nav(`/live/${c}?invite=${encodeURIComponent(text)}`);
@@ -138,6 +149,17 @@ function LiveHome() {
             <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan(true); }}><ScanLine size={18} /> Scan the leader's code</button>
           )}
         </div>}
+
+        {!onHub && sundaySet && (IS_DESKTOP_APP || deviceKind() === 'laptop') && (
+          <button onClick={() => nav(`/live?set=${sundaySet.id}&sunday=1`)} className="w-full card p-5 flex items-center gap-4 border-accent/40 hover:border-accent text-left">
+            <div className="h-12 w-12 icon-tile"><Sun size={22} /></div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-lg">Sunday mode</div>
+              <div className="text-sm text-muted truncate">Lead “{sundaySet.name}” and set up the screen, phones and helper in one go.</div>
+            </div>
+            <span className="btn-primary h-10 px-4">Start</span>
+          </button>
+        )}
 
         {!onHub && <section>
           <h2 className="section-title mb-2 px-1">Lead a session</h2>
@@ -300,16 +322,19 @@ function LiveFollow({ code }: { code: string }) {
       setStatus(tr.status());
       offStatus = tr.onStatus(setStatus);
       // A new way in (internet came back, a phone paired): ask the leader for the lineup again.
-      offLink = tr.onLink(() => tr.send({ t: 'hello', role, dev: deviceId() }));
-      tr.send({ t: 'hello', role, dev: deviceId() });
+      offLink = tr.onLink(() => tr.send({ t: 'hello', role, dev: deviceId(), name: myName() || undefined }));
+      tr.send({ t: 'hello', role, dev: deviceId(), name: myName() || undefined });
     });
     // Ask again until the lineup arrives (the leader may start after us). Then stop.
     const retry = setInterval(() => {
-      if (!gotSet.current) t?.send({ t: 'hello', role, dev: deviceId() });
+      if (!gotSet.current) t?.send({ t: 'hello', role, dev: deviceId(), name: myName() || undefined });
     }, 4000);
+    // 'Still here' for the leader's list of who is connected.
+    const here = setInterval(() => t?.send({ t: 'here', role, dev: deviceId(), name: myName() || undefined }), 10_000);
     return () => {
       cancelled = true;
       clearInterval(retry);
+      clearInterval(here);
       offStatus();
       offLink();
       t?.close();
@@ -322,6 +347,11 @@ function LiveFollow({ code }: { code: string }) {
       <div className="max-w-xl mx-auto">
         <PageHeader back="/live" title={`Join session ${code}`} subtitle="How will you use this screen?" />
         <div className="px-4 md:px-8 grid gap-2">
+          <label className="card p-4 block">
+            <span className="text-sm font-semibold">Your name <span className="text-muted font-normal">(optional, so the leader sees who&apos;s here)</span></span>
+            <input className="input mt-2" placeholder="e.g. Josh – Guitar" maxLength={30} defaultValue={myName()}
+              onChange={(e) => setMyName(e.target.value)} autoComplete="name" />
+          </label>
           {ROLES.map((r) => (
             <button key={r.value} onClick={() => setRole(r.value)} className="card p-4 flex items-center gap-4 text-left hover:border-accent/60">
               <div className="h-12 w-12 icon-tile">{r.icon}</div>
@@ -625,6 +655,7 @@ function StageView({ pos, parsed, title, next, skew = 0 }: { pos: LivePos; parse
       </div>
       <CueBorder cue={pos.cue} />
       <Flash flash={pos.flash} />
+      <BandNote note={pos.band} />
     </div>
   );
 }
@@ -633,11 +664,33 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
   const settings = useSettings();
   const [follow, setFollow] = useState(true);
   const [nns, setNns] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
   const cur = resolved[pos.item];
+  // Just for this phone (remembered per song): a capo, and/or a different key (e.g. a transposing instrument).
+  const songId = cur?.song?.id ?? '';
+  const [mine, setMineState] = useState<Mine>(() => loadMine(songId));
+  useEffect(() => setMineState(loadMine(songId)), [songId]);
+  const setMine = (m: Mine) => {
+    setMineState(m);
+    if (songId) localStorage.setItem(`psalter-mine-${songId}`, JSON.stringify(m));
+  };
   const display = useMemo(() => {
     if (!cur?.parsed) return null;
-    return nns ? toNashville(cur.parsed) : cur.parsed;
-  }, [cur, nns]);
+    const shapes = transposeSong(cur.parsed, mine.shift - mine.capo);
+    return nns ? toNashville(shapes) : shapes;
+  }, [cur, nns, mine]);
+  const soundingKey = cur?.key ? transposeKey(cur.key, mine.shift) : '';
+  const shapeKey = cur?.key ? transposeKey(cur.key, mine.shift - mine.capo) : '';
+  // Last part of this song (or its title is up and it has one part): show what's next.
+  const lastPart = !!cur?.parsed && pos.section >= (cur.parsed.sections.length || 1) - 1 && !pos.title;
+  const nextItem = resolved[pos.item + 1];
+  const nextChords = useMemo(() => {
+    if (!nextItem?.parsed) return [];
+    const p = transposeSong(nextItem.parsed, loadMine(nextItem.song?.id ?? '').shift - loadMine(nextItem.song?.id ?? '').capo);
+    const out: string[] = [];
+    for (const l of p.sections[0]?.lines ?? []) if (l.kind === 'lyric') for (const c of l.chords) if (!out.includes(c.chord) && out.length < 5) out.push(c.chord);
+    return out;
+  }, [nextItem]);
 
   useEffect(() => {
     if (!follow) return;
@@ -646,7 +699,7 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
   }, [pos.item, pos.section, follow]);
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-36">
       <div className="sticky top-0 z-30 glass border-b border-line/60">
         <div className="max-w-3xl mx-auto px-3 h-14 flex items-center gap-2">
           <button className="icon-btn" onClick={onLeave} aria-label="Leave"><X size={20} /></button>
@@ -654,7 +707,12 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
             <div className="font-semibold truncate">{cur?.song?.title ?? cur?.item.title}</div>
             <div className="text-xs text-muted">{pos.item + 1}/{resolved.length} · {set.name}</div>
           </div>
-          {cur?.key && <span className="h-9 px-3 rounded-lg bg-accent/15 text-accent font-mono font-bold grid place-items-center">{cur.key}</span>}
+          {cur?.key && (
+            <button onClick={() => setMineOpen(true)} className="h-9 px-3 rounded-lg bg-accent/15 text-accent font-mono font-bold flex items-center gap-1.5" title="Capo or key just for this phone">
+              {soundingKey}
+              {mine.capo > 0 && <span className="text-[0.6875rem] font-sans font-semibold">capo {mine.capo} · {shapeKey} shapes</span>}
+            </button>
+          )}
         </div>
       </div>
       <div className="max-w-3xl mx-auto px-5 pt-5">
@@ -666,6 +724,16 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
         {cur?.item.transition && <p className="text-accent font-semibold mt-4">→ {cur.item.transition}</p>}
       </div>
       <div className="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-line/60 safe-bottom">
+        {lastPart && nextItem && (
+          <div className="max-w-3xl mx-auto px-3 pt-2">
+            <div className="rounded-xl bg-accent/15 px-3 py-2 text-sm flex items-center gap-2">
+              <span className="font-bold text-accent shrink-0">Next song</span>
+              <span className="font-semibold truncate">{nextItem.song?.title ?? nextItem.item.title}</span>
+              {nextItem.key && <span className="font-mono font-bold shrink-0">· {transposeKey(nextItem.key, loadMine(nextItem.song?.id ?? '').shift)}</span>}
+              {nextChords.length > 0 && <span className="font-mono text-muted truncate">· {nextChords.join(' ')}</span>}
+            </div>
+          </div>
+        )}
         <div className="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2">
           <button onClick={() => setFollow((f) => !f)} className={`btn h-11 flex-1 ${follow ? 'bg-accent text-accent-ink' : 'bg-raised'}`}>
             {follow ? <Eye size={18} /> : <EyeOff size={18} />} {follow ? 'Following leader' : 'Scrolling myself'}
@@ -677,7 +745,68 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
       </div>
       <CueBorder cue={pos.cue} />
       <Flash flash={pos.flash} />
+      <BandNote note={pos.band} />
+      {mineOpen && cur?.key && (
+        <Sheet title="Just for this phone" onClose={() => setMineOpen(false)}>
+          <div className="px-3 pb-3 space-y-4">
+            <p className="text-sm text-muted">Only your chords change. Everyone else, and the song&apos;s key for the band, stay the leader&apos;s choice. Remembered for this song.</p>
+            <Stepper label="Capo" hint={mine.capo ? `Play ${shapeKey} shapes, sounds in ${soundingKey}` : 'No capo'} value={mine.capo}
+              onChange={(v) => setMine({ ...mine, capo: Math.max(0, Math.min(9, v)) })} />
+            <Stepper label="My key" hint={mine.shift ? `${mine.shift > 0 ? '+' : ''}${mine.shift} (e.g. a transposing instrument): ${soundingKey}` : `Same as the band: ${cur.key}`} value={mine.shift}
+              onChange={(v) => setMine({ ...mine, shift: Math.max(-6, Math.min(6, v)) })} />
+            <button className="btn-soft w-full" onClick={() => setMine({ capo: 0, shift: 0 })}>Reset</button>
+          </div>
+        </Sheet>
+      )}
     </div>
+  );
+}
+
+interface Mine {
+  capo: number;
+  shift: number;
+}
+function loadMine(songId: string): Mine {
+  try {
+    const m = JSON.parse(localStorage.getItem(`psalter-mine-${songId}`) ?? '') as Partial<Mine>;
+    return { capo: Number(m.capo) || 0, shift: Number(m.shift) || 0 };
+  } catch {
+    return { capo: 0, shift: 0 };
+  }
+}
+
+function Stepper({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 min-w-0">
+        <div className="font-semibold">{label}</div>
+        <div className="text-xs text-muted">{hint}</div>
+      </div>
+      <div className="flex items-center rounded-xl bg-raised">
+        <button className="icon-btn" onClick={() => onChange(value - 1)} aria-label={`${label} down`}><Minus size={16} /></button>
+        <span className="font-mono font-bold text-lg min-w-[2.5rem] text-center">{value}</span>
+        <button className="icon-btn" onClick={() => onChange(value + 1)} aria-label={`${label} up`}><Plus size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
+/** A message from the leader to the band (musician + stage screens only, never the projector). */
+function BandNote({ note }: { note: LivePos['band'] }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    // An old message (someone joining later gets the last one) isn't shown again.
+    if (!note || Date.now() - note.at > 15_000) return setShow(false);
+    setShow(true);
+    const t = setTimeout(() => setShow(false), 8000);
+    return () => clearTimeout(t);
+  }, [note?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!show || !note) return null;
+  return (
+    <button onClick={() => setShow(false)} className="fixed inset-x-3 top-16 z-[62] mx-auto max-w-xl rounded-2xl bg-praise text-white shadow-2xl px-5 py-4 text-center" aria-live="assertive">
+      <div className="text-xs font-semibold uppercase tracking-widest opacity-80">From the leader</div>
+      <div className="text-3xl font-bold leading-tight mt-0.5">{note.text}</div>
+    </button>
   );
 }
 

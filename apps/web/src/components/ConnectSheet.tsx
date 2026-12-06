@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
-  Smartphone, Tv, Radio, KeyRound, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
+  Smartphone, Tv, Radio, KeyRound, Sun, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
 } from 'lucide-react';
 import { controlUrl, hubEnabled, hubInfo, joinUrl, setHubEnabled, type HubInfo, type LiveStatus, type Transport } from '../lib/live';
 import { deviceKind, openOnSecondScreen } from '../lib/screens';
 import { AddPersonSheet } from './PairSheet';
 import { Sheet } from '../pages/SongPage';
 
-type Topic = 'phones' | 'screen' | 'stream' | 'helper';
+type Topic = 'phones' | 'screen' | 'stream' | 'helper' | 'sunday';
 
 function useQr(text: string) {
   const [src, setSrc] = useState('');
@@ -53,6 +53,7 @@ export function ConnectSheet({
     screen: 'Projector or TV',
     stream: 'Livestream (OBS)',
     helper: 'Let a helper control the slides',
+    sunday: 'Sunday setup',
   };
 
   if (pairing && transport) return <AddPersonSheet transport={transport} onClose={() => setPairing(false)} />;
@@ -74,6 +75,7 @@ export function ConnectSheet({
               {status?.peers.length ? ` · ${status.peers.length} phone${status.peers.length === 1 ? '' : 's'} linked directly` : ''}
             </div>
             <div className="grid gap-2">
+              {deviceKind() === 'laptop' && <Choice icon={<Sun size={22} />} title="Sunday setup (all in one)" sub="Slides on the monitor, the address for phones, the helper QR" onClick={() => setTopic('sunday')} />}
               <Choice icon={<Smartphone size={22} />} title="Phones & tablets" sub="Musicians, singers, congregation follow along" onClick={() => setTopic('phones')} />
               <Choice icon={<Tv size={22} />} title="Projector or TV" sub="Cable, TranScreen, another phone or laptop as the screen" onClick={() => setTopic('screen')} />
               <Choice icon={<Radio size={22} />} title="Livestream (OBS)" sub="Lyrics on your Facebook / YouTube Live" onClick={() => setTopic('stream')} />
@@ -86,6 +88,7 @@ export function ConnectSheet({
         {topic === 'screen' && <Screens code={code} ctlKey={ctlKey} onCleanMode={onCleanMode} onPair={() => setPairing(true)} />}
         {topic === 'stream' && <Stream code={code} />}
         {topic === 'helper' && <Helper code={code} ctlKey={ctlKey} />}
+        {topic === 'sunday' && <Sunday code={code} ctlKey={ctlKey} />}
       </div>
     </Sheet>
   );
@@ -313,6 +316,32 @@ function Stream({ code }: { code: string }) {
         <Step n={3}>Put it above your camera in each scene. Switch scenes freely: it keeps following the slides.</Step>
       </ol>
       <p className="text-xs text-muted flex gap-1.5"><ShieldAlert size={14} className="shrink-0 mt-0.5" /> No internet at church? OBS needs the <b>Psalter Hub</b> running on the same laptop; then the link starts with <span className="font-mono">http://localhost:8090</span>.</p>
+    </div>
+  );
+}
+
+/** Everything for a Sunday on the church laptop, on one screen. */
+function Sunday({ code, ctlKey }: { code: string; ctlKey: string }) {
+  const [opened, setOpened] = useState<string | null>(null);
+  const here = `${location.origin}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">Everyone on the <b>same hotspot or Wi-Fi</b> as this laptop (no internet needed). Then:</p>
+      <section className="card p-4 space-y-2">
+        <h3 className="font-semibold flex items-center gap-2"><span className="step-dot">1</span> Slides on the monitor / projector</h3>
+        <p className="text-sm text-muted">Monitor plugged in? Press <b>Windows + P → Extend</b> first.</p>
+        <button className="btn-primary w-full" onClick={async () => {
+          const r = await openOnSecondScreen(here, 'psalter-display');
+          setOpened(r === 'second-screen' ? 'Opened on the other screen. Double-click it for full screen.' : r === 'window' ? 'Opened a window: drag it to the monitor, then double-click for full screen.' : 'The window was blocked: allow pop-ups and try again.');
+        }}><Maximize size={16} /> Send slides to 2nd screen</button>
+        {opened && <p className="text-xs text-muted">{opened}</p>}
+      </section>
+      <div className="flex items-center gap-2 font-semibold"><span className="step-dot">2</span> Phones join (band, congregation)</div>
+      <HubPanel code={code} />
+      <section className="card p-4 space-y-2">
+        <h3 className="font-semibold flex items-center gap-2"><span className="step-dot">3</span> Worship leader moves the slides (optional)</h3>
+        <Helper code={code} ctlKey={ctlKey} />
+      </section>
     </div>
   );
 }

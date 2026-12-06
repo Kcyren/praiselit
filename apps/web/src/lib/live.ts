@@ -40,11 +40,15 @@ export interface LivePos {
    * screens then show the title for a few seconds by themselves.
    */
   title?: boolean;
+  /** Message to the band ("2 more times"): musician + stage screens only, never the projector. */
+  band?: null | { text: string; at: number };
 }
 
 export type LiveMsg =
   /** `dev`: this device's id, so the leader can tell a newcomer from a repeat hello. */
-  | { t: 'hello'; role: Role; dev?: string }
+  | { t: 'hello'; role: Role; dev?: string; name?: string }
+  /** "Still here" every 10 s, so the leader's list shows who is connected (and who dropped off). */
+  | { t: 'here'; dev: string; role: Role; name?: string }
   | { t: 'set'; set: SharedSet }
   /** `now`: the sender's clock, so countdowns stay right on phones whose clock is off. */
   | { t: 'pos'; pos: LivePos; now?: number }
@@ -134,6 +138,10 @@ export function deviceId(): string {
   }
   return id;
 }
+
+/** The name this person gave once ("Josh – Guitar"), shown on the leader's list. */
+export const myName = () => localStorage.getItem('psalter-my-name') ?? '';
+export const setMyName = (n: string) => localStorage.setItem('psalter-my-name', n.trim().slice(0, 30));
 
 export const ROLE_NAME: Record<Role, string> = {
   leader: 'Leader', musician: 'Musician', audience: 'Congregation phone', stage: 'Stage screen',

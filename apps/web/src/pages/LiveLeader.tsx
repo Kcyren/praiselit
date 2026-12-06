@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Minus, Plus, EyeOff, Eye, Users, Guitar, MonitorSpeaker, Tv, Wifi, WifiOff,
-  KeyRound, Radio, MoreHorizontal, GalleryHorizontal, Link2, Smartphone, Play, Clock, Laptop, ListPlus, Square,
+  KeyRound, Radio, MoreHorizontal, MessageSquare, GalleryHorizontal, Link2, Smartphone, Play, Clock, Laptop, ListPlus, Square,
 } from 'lucide-react';
 import { transposeKey } from '@psalter/core';
 import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import {
   INITIAL_POS, ROLE_NAME, connect, controlKeyFor, endSession, liveSnapshot, sessionCodeFor,
-  type LiveMsg, type LivePos, type LiveStatus, type PeerCounts, type Transport,
+  type LiveMsg, type LivePos, type LiveStatus, type PeerCounts, type Role, type Transport,
 } from '../lib/live';
 import { parseLocalDateTime } from '../lib/church';
 import { uid } from '../lib/db';
@@ -49,7 +49,10 @@ export function LiveLeader({ setId }: { setId: string }) {
   const [peers, setPeers] = useState<PeerCounts>({ total: 0 });
   const [transport, setTransport] = useState<Transport | null>(null);
   const [status, setStatus] = useState<LiveStatus | null>(null);
-  const [sheet, setSheet] = useState<null | 'connect' | 'more' | 'picker' | 'slides'>(null);
+  // Started with Sunday mode: open the all-in-one setup right away.
+  const [params] = useSearchParams();
+  const [sunday, setSunday] = useState(params.get('sunday') === '1');
+  const [sheet, setSheet] = useState<null | 'connect' | 'more' | 'picker' | 'slides' | 'band'>(sunday ? 'connect' : null);
   const [clean, setClean] = useState(false);
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   const wide = useMedia('(min-width: 1024px), (orientation: landscape) and (min-width: 640px)');
@@ -74,8 +77,41 @@ export function LiveLeader({ setId }: { setId: string }) {
   const toast = useToasts();
   const pushRef = useRef(toast.push);
   pushRef.current = toast.push;
-  // Devices that said hello this session: a new one gets a "joined" notice.
-  const known = useRef(new Set<string>());
+  // Who is following: every device says hello, then "here" every 10 s (also through other phones and the hub).
+  const [roster, setRoster] = useState<Map<string, Member>>(() => new Map());
+  const seen = useCallback((dev: string, role: Role, name?: string) => {
+    setRoster((old) => {
+      const prev = old.get(dev);
+      const who = memberLabel(role, name);
+      if (!prev) pushRef.current(`${who} joined and is following you.`);
+      else if (prev.lost) pushRef.current(`${who} is back.`);
+      const next = new Map(old);
+      next.set(dev, { role, name: name || prev?.name, seen: Date.now(), lost: false });
+      return next;
+    });
+  }, []);
+  // Quiet for 25 s = lost (tell the leader once); forgotten after 3 minutes.
+  useEffect(() => {
+    const t = setInterval(() => {
+      setRoster((old) => {
+        let changed = false;
+        const next = new Map(old);
+        for (const [dev, m] of old) {
+          const quiet = Date.now() - m.seen;
+          if (!m.lost && quiet > 25_000) {
+            next.set(dev, { ...m, lost: true });
+            pushRef.current(`${memberLabel(m.role, m.name)} lost the connection.`, 'warn');
+            changed = true;
+          } else if (m.lost && quiet > 180_000) {
+            next.delete(dev);
+            changed = true;
+          }
+        }
+        return changed ? next : old;
+      });
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -107,11 +143,11 @@ export function LiveLeader({ setId }: { setId: string }) {
     let cancelled = false;
     let offs: (() => void)[] = [];
     void connect(code, 'leader', (m: LiveMsg) => {
-      if (m.t === 'hello') {
-        if (m.dev && !known.current.has(m.dev)) {
-          known.current.add(m.dev);
-          pushRef.current(`${ROLE_NAME[m.role] ?? 'A phone'} joined and is following you.`);
-        }
+      if (m.t === 'here') {
+        seen(m.dev, m.role, m.name);
+      } else if (m.t === 'hello') {
+        if (m.dev) seen(m.dev, m.role, m.name);
+        else pushRef.current(`${ROLE_NAME[m.role] ?? 'A phone'} joined and is following you.`);
         if (snapRef.current) t?.send({ t: 'set', set: snapRef.current });
         t?.send({ t: 'pos', pos: posRef.current, now: Date.now() });
       } else if (m.t === 'ctl' && m.key === ctlKey) {
@@ -206,7 +242,7 @@ export function LiveLeader({ setId }: { setId: string }) {
   const showTitle = !!pos.title && !!cur?.song && !pos.loop;
   // While the title shows, Next shows this song's first part.
   const next = showTitle ? parts[active] : parts[active + 1];
-  const others = peers.total;
+  const others = Math.max(peers.total, [...roster.values()].filter((m) => !m.lost).length);
   const online = status?.online === 'on';
 
   const changeKey = (d: number) => {
@@ -255,6 +291,8 @@ export function LiveLeader({ setId }: { setId: string }) {
         icon={<Timer size={18} />} label={countdown ? `Timer ${countdown}` : '3-min timer'} hint="Countdown on the stage screens. Tap again to stop." />
       <Control active={!!pos.loop} onClick={() => go({ loop: !pos.loop })} icon={<Play size={18} />}
         label={pos.loop ? 'Stop welcome loop' : 'Welcome loop'} hint="Projector shows your welcome & announcement slides." />
+      <Control onClick={() => setSheet('band')} icon={<MessageSquare size={18} />}
+        label="Message the band" hint="“2 more times”, “Slow down”… on band & stage screens only." />
     </div>
   );
 
@@ -268,7 +306,7 @@ export function LiveLeader({ setId }: { setId: string }) {
         <span className="h-10 w-10 icon-tile shrink-0"><Smartphone size={18} /></span>
         <span><span className="block font-semibold text-sm">Clean mode</span><span className="block text-xs text-muted">Only the slide shows (for screen mirroring)</span></span>
       </button>
-      <PeopleCard peers={peers} onConnect={() => setSheet('connect')} />
+      <PeopleCard peers={peers} roster={roster} onConnect={() => setSheet('connect')} />
     </>
   );
 
@@ -427,12 +465,22 @@ export function LiveLeader({ setId }: { setId: string }) {
                 <span className="block text-xs text-muted">{startAt ? `Screens leave the welcome loop at ${startAt.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Set a date and time on the lineup first'}</span></span>
               <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--accent))]" disabled={!startAt} checked={autoStart} onChange={(e) => void update(folder.id, { autoStart: e.target.checked })} />
             </label>
-            <PeopleCard peers={peers} onConnect={() => setSheet('connect')} />
+            <PeopleCard peers={peers} roster={roster} onConnect={() => setSheet('connect')} />
           </div>
         </Sheet>
       )}
       {sheet === 'connect' && (
-        <ConnectSheet transport={transport} status={status} code={code} ctlKey={ctlKey} onClose={() => setSheet(null)} onCleanMode={() => { setSheet(null); setClean(true); }} />
+        <ConnectSheet transport={transport} status={status} code={code} ctlKey={ctlKey} startTopic={sunday ? 'sunday' : undefined} onClose={() => { setSheet(null); setSunday(false); }} onCleanMode={() => { setSheet(null); setClean(true); }} />
+      )}
+      {sheet === 'band' && (
+        <BandSheet
+          onClose={() => setSheet(null)}
+          onSend={(text) => {
+            go({ band: { text, at: Date.now() } });
+            toast.push(`Sent to the band: ${text}`);
+            setSheet(null);
+          }}
+        />
       )}
       {sheet === 'picker' && (
         <SongPicker
@@ -468,15 +516,57 @@ function Control({ icon, label, hint, onClick, active, tone }: {
   );
 }
 
-function PeopleCard({ peers, onConnect }: { peers: PeerCounts; onConnect: () => void }) {
+interface Member {
+  role: Role;
+  name?: string;
+  seen: number;
+  lost: boolean;
+}
+
+function memberLabel(role: Role, name?: string): string {
+  return name ? `${name} (${ROLE_NAME[role]})` : ROLE_NAME[role] ?? 'A phone';
+}
+
+/** How many of each kind: the roster (counts phones joined through other phones too) or the links, whichever is more. */
+function countOf(peers: PeerCounts, roster: Map<string, Member>, role: Role): number {
+  let n = 0;
+  for (const m of roster.values()) if (!m.lost && m.role === role) n++;
+  return Math.max(n, peers[role] ?? 0);
+}
+
+const BAND_PRESETS = ['2 more times', 'One more time', 'Last chorus', 'Slow down', 'Speed up', 'Softer', 'Build up', 'Key up', 'Instrumental', 'Stop after this'];
+
+/** Quick messages to the band (musician + stage screens only, never the projector or congregation). */
+function BandSheet({ onSend, onClose }: { onSend: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState('');
+  return (
+    <Sheet title="Message the band" onClose={onClose}>
+      <div className="px-3 pb-3 space-y-3">
+        <p className="text-sm text-muted">Shows big on musician and stage screens for a few seconds. The projector and congregation never see it.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {BAND_PRESETS.map((t) => (
+            <button key={t} className="btn-soft h-12 text-sm" onClick={() => onSend(t)}>{t}</button>
+          ))}
+        </div>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSend(text.trim().slice(0, 60)); }}>
+          <input className="input flex-1" placeholder="Or type a message…" value={text} maxLength={60} onChange={(e) => setText(e.target.value)} />
+          <button className="btn-primary" disabled={!text.trim()}>Send</button>
+        </form>
+      </div>
+    </Sheet>
+  );
+}
+
+function PeopleCard({ peers, roster, onConnect }: { peers: PeerCounts; roster: Map<string, Member>; onConnect: () => void }) {
   const rows: [string, React.ReactNode, number][] = [
-    ['Musicians', <Guitar key="m" size={15} />, peers.musician ?? 0],
-    ['Congregation phones', <Users key="a" size={15} />, peers.audience ?? 0],
-    ['Stage screens', <MonitorSpeaker key="s" size={15} />, peers.stage ?? 0],
-    ['Projector screens', <Tv key="d" size={15} />, peers.display ?? 0],
-    ['Helpers', <KeyRound key="c" size={15} />, peers.controller ?? 0],
-    ['Livestream', <Radio key="o" size={15} />, peers.overlay ?? 0],
+    ['Musicians', <Guitar key="m" size={15} />, countOf(peers, roster, 'musician')],
+    ['Congregation phones', <Users key="a" size={15} />, countOf(peers, roster, 'audience')],
+    ['Stage screens', <MonitorSpeaker key="s" size={15} />, countOf(peers, roster, 'stage')],
+    ['Projector screens', <Tv key="d" size={15} />, countOf(peers, roster, 'display')],
+    ['Helpers', <KeyRound key="c" size={15} />, countOf(peers, roster, 'controller')],
+    ['Livestream', <Radio key="o" size={15} />, countOf(peers, roster, 'overlay')],
   ];
+  const people = [...roster.values()].filter((m) => m.name || m.lost).sort((a, b) => Number(a.lost) - Number(b.lost) || (a.name ?? '').localeCompare(b.name ?? ''));
   return (
     <section className="card p-4 space-y-2">
       <div className="flex items-center justify-between">
@@ -492,6 +582,17 @@ function PeopleCard({ peers, onConnect }: { peers: PeerCounts; onConnect: () => 
           </li>
         ))}
       </ul>
+      {people.length > 0 && (
+        <ul className="pt-2 mt-1 border-t border-line/60 space-y-1 text-sm">
+          {people.map((m, i) => (
+            <li key={i} className={`flex items-center gap-2 ${m.lost ? 'text-muted' : ''}`}>
+              <span className={`h-2 w-2 rounded-full shrink-0 ${m.lost ? 'bg-praise' : 'bg-ok'}`} />
+              <span className="flex-1 truncate">{m.name ?? ROLE_NAME[m.role]}</span>
+              <span className="text-xs text-muted shrink-0">{m.lost ? 'lost connection' : ROLE_NAME[m.role]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
