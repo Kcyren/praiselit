@@ -119,6 +119,11 @@ function newPc(): { pc: RTCPeerConnection; dc: RTCDataChannel } {
   // No STUN/TURN servers: this is for phones on the same Wi-Fi or hotspot, with no internet.
   const pc = new RTCPeerConnection({ iceServers: [] });
   const dc = pc.createDataChannel('psalter', { negotiated: true, id: 0, ordered: true });
+  // Hold anything that arrives before the link is handed to the app (the other phone may say
+  // hello the instant it opens); makeLink replays it.
+  const early: MessageEvent[] = [];
+  dc.onmessage = (e) => early.push(e);
+  (dc as RTCDataChannel & { early?: MessageEvent[] }).early = early;
   return { pc, dc };
 }
 
@@ -150,7 +155,7 @@ function makeLink(pc: RTCPeerConnection, dc: RTCDataChannel, remoteRole: Role, d
     },
     counts: () => ({ total: 1, [remoteRole]: 1 }),
   };
-  dc.onmessage = (e) => {
+  const onMessage = (e: MessageEvent) => {
     try {
       const data = JSON.parse(String(e.data));
       if (data._c) {
@@ -168,6 +173,9 @@ function makeLink(pc: RTCPeerConnection, dc: RTCDataChannel, remoteRole: Role, d
       /* ignore broken message */
     }
   };
+  dc.onmessage = onMessage;
+  const early = (dc as RTCDataChannel & { early?: MessageEvent[] }).early ?? [];
+  early.splice(0).forEach(onMessage);
   const gone = () => link.onGone?.();
   dc.onclose = gone;
   pc.addEventListener('connectionstatechange', () => {

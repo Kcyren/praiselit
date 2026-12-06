@@ -9,10 +9,11 @@ import { transposeKey, toNashville, type ParsedSong, type SongRecord } from '@ps
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, canGoOnline, connect, joinUrl, liveSnapshot, newSessionCode, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, joinUrl, liveSnapshot, newSessionCode, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
 import { inviteCode } from '../lib/peer';
 import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
+import { Toasts, useToasts } from '../components/LiveToast';
 import type { SharedSet } from '../lib/share';
 import { uid } from '../lib/db';
 import { PageHeader, EmptyState } from '../components/ui';
@@ -208,6 +209,12 @@ function LiveFollow({ code }: { code: string }) {
   const [invite, setInvite] = useState<string | null>(params.get('invite'));
   const [addPerson, setAddPerson] = useState(false);
   const gotSet = useRef(false);
+  const toast = useToasts();
+  // Was this phone ever reached through a direct link or the hub? Then losing every link
+  // means it has stopped following, and the person must be told (instead of a frozen slide).
+  const hadOffline = useRef(false);
+  if (status && (status.peers.length || status.hub)) hadOffline.current = true;
+  const cutOff = !!status && hadOffline.current && !status.peers.length && !status.hub && status.online !== 'on';
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   useWakeLock(!!role);
 
@@ -226,6 +233,8 @@ function LiveFollow({ code }: { code: string }) {
     let offLink = () => {};
     void connect(code, role, (m) => {
       if (m.t === 'set') {
+        // The first lineup from the leader = this device is really connected: say so.
+        if (!gotSet.current && role !== 'display' && role !== 'overlay') toast.push(`Connected! You're following the leader as ${ROLE_NAME[role]}.`);
         gotSet.current = true;
         setSet(m.set);
       } else if (m.t === 'pos') {
@@ -239,12 +248,12 @@ function LiveFollow({ code }: { code: string }) {
       setStatus(tr.status());
       offStatus = tr.onStatus(setStatus);
       // A new way in (internet came back, a phone paired): ask the leader for the lineup again.
-      offLink = tr.onLink(() => tr.send({ t: 'hello', role }));
-      tr.send({ t: 'hello', role });
+      offLink = tr.onLink(() => tr.send({ t: 'hello', role, dev: deviceId() }));
+      tr.send({ t: 'hello', role, dev: deviceId() });
     });
     // Ask again until the lineup arrives (the leader may start after us). Then stop.
     const retry = setInterval(() => {
-      if (!gotSet.current) t?.send({ t: 'hello', role });
+      if (!gotSet.current) t?.send({ t: 'hello', role, dev: deviceId() });
     }, 4000);
     return () => {
       cancelled = true;
@@ -338,7 +347,14 @@ function LiveFollow({ code }: { code: string }) {
       {addPerson && <AddPersonSheet transport={transportRef.current} onClose={() => setAddPerson(false)} />}
     </>
   ) : null;
-  if (role === 'musician') return <>{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} /></>;
+  const notices = <Toasts toasts={toast.toasts} />;
+  const lostBanner = cutOff ? (
+    <button className="fixed top-0 inset-x-0 z-[65] bg-danger text-white text-sm font-semibold py-2.5 px-4 flex items-center justify-center gap-2"
+      onClick={() => nav('/live?join=offline')}>
+      <WifiOff size={16} /> Lost the link to the leader. Tap to scan their code again.
+    </button>
+  ) : null;
+  if (role === 'musician') return <>{notices}{lostBanner}{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} /></>;
   if (role === 'audience' || role === 'display') {
     // A projector window opened by the leader carries the control key: it can move the slides too.
     const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: { ...pos, ...patch } });
@@ -355,9 +371,11 @@ function LiveFollow({ code }: { code: string }) {
           },
         }
       : undefined;
-    return <BigLyrics pos={pos} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} set={set} lock={params.get('lock') === '1'} />;
+    const lyrics = <BigLyrics pos={pos} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} set={set} lock={params.get('lock') === '1'} />;
+    // Congregation phones can add the next person too; a projector screen shows only slides.
+    return role === 'audience' ? <>{notices}{lostBanner}{addBtn}{lyrics}</> : lyrics;
   }
-  return <>{addBtn}<StageView pos={pos} parsed={cur?.parsed} title={cur?.song?.title} next={next} skew={skew} /></>;
+  return <>{notices}{lostBanner}{addBtn}<StageView pos={pos} parsed={cur?.parsed} title={cur?.song?.title} next={next} skew={skew} /></>;
 }
 
 /** "Waiting for the leader" that explains what to do when nothing happens (usually: no internet). */

@@ -37,7 +37,8 @@ export interface LivePos {
 }
 
 export type LiveMsg =
-  | { t: 'hello'; role: Role }
+  /** `dev`: this device's id, so the leader can tell a newcomer from a repeat hello. */
+  | { t: 'hello'; role: Role; dev?: string }
   | { t: 'set'; set: SharedSet }
   /** `now`: the sender's clock, so countdowns stay right on phones whose clock is off. */
   | { t: 'pos'; pos: LivePos; now?: number }
@@ -117,6 +118,21 @@ export function endSession(setId: string): void {
 export function canGoOnline(): boolean {
   return supabaseConfigured && navigator.onLine;
 }
+
+/** One id per open tab (kept across reloads), so a refresh isn't announced as a new person. */
+export function deviceId(): string {
+  let id = sessionStorage.getItem('psalter-device');
+  if (!id) {
+    id = randomId(8);
+    sessionStorage.setItem('psalter-device', id);
+  }
+  return id;
+}
+
+export const ROLE_NAME: Record<Role, string> = {
+  leader: 'Leader', musician: 'Musician', audience: 'Congregation phone', stage: 'Stage screen',
+  display: 'Projector screen', controller: 'Helper', overlay: 'Livestream',
+};
 
 export function randomId(n = 10): string {
   const a = new Uint8Array(n);

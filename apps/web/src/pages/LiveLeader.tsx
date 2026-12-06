@@ -8,7 +8,7 @@ import { transposeKey } from '@psalter/core';
 import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import {
-  INITIAL_POS, connect, controlKeyFor, endSession, liveSnapshot, sessionCodeFor,
+  INITIAL_POS, ROLE_NAME, connect, controlKeyFor, endSession, liveSnapshot, sessionCodeFor,
   type LiveMsg, type LivePos, type LiveStatus, type PeerCounts, type Transport,
 } from '../lib/live';
 import { parseLocalDateTime } from '../lib/church';
@@ -17,6 +17,7 @@ import { SongPicker } from '../components/SongPicker';
 import { SlideView } from '../components/SlideView';
 import { SlideRail, type RailItem } from '../components/SlideRail';
 import { ConnectSheet } from '../components/ConnectSheet';
+import { Toasts, useToasts } from '../components/LiveToast';
 import { Tip } from '../components/Tip';
 import { useMedia, usePedalKeys, useWakeLock } from '../lib/hooks';
 import { useLongPress, useSwipe } from '../lib/swipe';
@@ -52,12 +53,29 @@ export function LiveLeader({ setId }: { setId: string }) {
   const [clean, setClean] = useState(false);
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   const wide = useMedia('(min-width: 1024px), (orientation: landscape) and (min-width: 640px)');
+  // Three columns only when this page itself has the room (the app menu takes ~290px on a
+  // tablet in landscape). Otherwise slides + one column, with the controls under the song.
+  const root = useRef<HTMLDivElement>(null);
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setRoomy((e?.contentRect.width ?? 0) >= 1120));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [folder?.id, clean]);
+  const three = wide && roomy;
   const posRef = useRef(pos);
   posRef.current = pos;
   const snapshot = useMemo(() => (folder ? liveSnapshot(folder, byId) : null), [folder, byId]);
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
   useWakeLock(true);
+  const toast = useToasts();
+  const pushRef = useRef(toast.push);
+  pushRef.current = toast.push;
+  // Devices that said hello this session: a new one gets a "joined" notice.
+  const known = useRef(new Set<string>());
 
   useEffect(() => {
     if (!loaded) void load();
@@ -90,6 +108,10 @@ export function LiveLeader({ setId }: { setId: string }) {
     let offs: (() => void)[] = [];
     void connect(code, 'leader', (m: LiveMsg) => {
       if (m.t === 'hello') {
+        if (m.dev && !known.current.has(m.dev)) {
+          known.current.add(m.dev);
+          pushRef.current(`${ROLE_NAME[m.role] ?? 'A phone'} joined and is following you.`);
+        }
         if (snapRef.current) t?.send({ t: 'set', set: snapRef.current });
         t?.send({ t: 'pos', pos: posRef.current, now: Date.now() });
       } else if (m.t === 'ctl' && m.key === ctlKey) {
@@ -100,8 +122,13 @@ export function LiveLeader({ setId }: { setId: string }) {
       t = tr;
       setTransport(tr);
       setStatus(tr.status());
+      let direct = tr.status().peers.length;
       offs = [
-        tr.onStatus(setStatus),
+        tr.onStatus((s) => {
+          if (s.peers.length < direct) pushRef.current('A phone lost its direct link. Add it again with Connect → Add a phone.', 'warn');
+          direct = s.peers.length;
+          setStatus(s);
+        }),
         // Someone new came in through a new link: give them everything.
         tr.onLink(() => {
           if (snapRef.current) tr.send({ t: 'set', set: snapRef.current });
@@ -211,8 +238,23 @@ export function LiveLeader({ setId }: { setId: string }) {
     </div>
   );
 
+  const side = (
+    <>
+      <section className="card p-3">
+        <div className="section-title mb-2 px-1">Screen & band</div>
+        {controls}
+      </section>
+      <button className="card p-3.5 w-full text-left flex items-center gap-3 hover:border-accent/50" onClick={() => setClean(true)}>
+        <span className="h-10 w-10 icon-tile shrink-0"><Smartphone size={18} /></span>
+        <span><span className="block font-semibold text-sm">Clean mode</span><span className="block text-xs text-muted">Only the slide shows (for screen mirroring)</span></span>
+      </button>
+      <PeopleCard peers={peers} onConnect={() => setSheet('connect')} />
+    </>
+  );
+
   return (
-    <div className={`min-h-screen ${wide ? 'pb-6' : 'pb-40'}`}>
+    <div ref={root} className={`min-h-screen ${wide ? 'pb-6' : 'pb-40'}`}>
+      <Toasts toasts={toast.toasts} />
       {/* Header */}
       <header className="sticky top-0 z-30 glass border-b border-line/60">
         <div className="max-w-7xl mx-auto px-3 h-16 flex items-center gap-2">
@@ -250,7 +292,7 @@ export function LiveLeader({ setId }: { setId: string }) {
         </div>
       )}
 
-      <div className={`max-w-7xl mx-auto px-3 sm:px-4 pt-4 ${wide ? 'grid grid-cols-[200px_minmax(0,1fr)_340px] xl:grid-cols-[230px_minmax(0,1fr)_380px] gap-4' : 'space-y-4'}`}>
+      <div className={`max-w-7xl mx-auto px-3 sm:px-4 pt-4 ${three ? 'grid grid-cols-[210px_minmax(0,1fr)_340px] 2xl:grid-cols-[230px_minmax(0,1fr)_380px] gap-4' : wide ? 'grid grid-cols-[180px_minmax(0,1fr)] gap-4' : 'space-y-4'}`}>
         {wide && (
           <aside className="sticky top-20 self-start h-[calc(100vh-6rem)]">
             <div className="section-title mb-2 px-1">Slides</div>
@@ -311,26 +353,15 @@ export function LiveLeader({ setId }: { setId: string }) {
               </div>
             )}
             <div className="flex gap-2 mt-3">
-              <button className="btn-soft h-10 text-sm flex-1" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0 })}><ChevronLeft size={16} /> Song</button>
-              <button className="btn-soft h-10 text-sm flex-1" onClick={() => setSheet('picker')}><ListPlus size={16} /> Add song</button>
-              <button className="btn-soft h-10 text-sm flex-1" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0 })}>Song <ChevronRight size={16} /></button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0 })}><ChevronLeft size={16} /> Song</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => setSheet('picker')}><ListPlus size={16} /> Add song</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0 })}>Song <ChevronRight size={16} /></button>
             </div>
           </section>
+          {wide && !three && <div className="space-y-4">{side}</div>}
         </main>
 
-        {wide && (
-          <aside className="space-y-4 sticky top-20 self-start">
-            <section className="card p-3">
-              <div className="section-title mb-2 px-1">Screen & band</div>
-              {controls}
-            </section>
-            <button className="card p-3.5 w-full text-left flex items-center gap-3 hover:border-accent/50" onClick={() => setClean(true)}>
-              <span className="h-10 w-10 icon-tile shrink-0"><Smartphone size={18} /></span>
-              <span><span className="block font-semibold text-sm">Clean mode</span><span className="block text-xs text-muted">Only the slide shows (for screen mirroring)</span></span>
-            </button>
-            <PeopleCard peers={peers} onConnect={() => setSheet('connect')} />
-          </aside>
-        )}
+        {three && <aside className="space-y-4 sticky top-20 self-start">{side}</aside>}
       </div>
 
       {/* Phone bottom bar */}
