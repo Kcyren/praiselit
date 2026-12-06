@@ -159,7 +159,7 @@ function LiveHome() {
           {onHub ? (
             <p className="text-sm mt-1 rounded-xl bg-ok/10 p-2.5"><b>You&apos;re connected to the church laptop hub.</b> Type the leader&apos;s 4-digit code (shown on their <b>Connect</b> button). No internet needed.</p>
           ) : (
-            <p className="text-sm text-muted mt-1">Enter the 4-digit code shown on the leader's screen, or scan their QR code.</p>
+            <p className="text-sm text-muted mt-1">With internet: type the 4-digit code on the leader&apos;s screen, or scan the QR under their <b>Connect</b> button.</p>
           )}
           <div className="flex gap-2 mt-4">
             <input className="input text-center text-2xl font-mono tracking-[0.5em] h-14" inputMode="numeric" maxLength={4} placeholder="0000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Session code" />
@@ -173,10 +173,10 @@ function LiveHome() {
         {!onHub && <div className="card p-5 md:p-6">
           <h2 className="font-semibold text-lg flex items-center gap-2"><WifiOff size={20} className="text-accent" /> Join without internet</h2>
           <p className="text-sm text-muted mt-1">
-            On the leader's hotspot or the same Wi-Fi with no internet: the leader (or anyone already connected) taps <b>Connect → Add a phone</b>. Scan their code here, then show them your reply code.
+            On the leader's hotspot or the same Wi-Fi with no internet: the leader (or anyone already connected) taps <b>Connect → Add a phone</b>. Scan that QR here, then show them the reply QR that appears on your screen.
           </p>
           {scan === 'offline' ? scanner('offline') : (
-            <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan('offline'); }}><ScanLine size={18} /> Scan the leader's code</button>
+            <button className="btn-soft h-12 w-full mt-4" onClick={() => { setScanError(null); setScan('offline'); }}><ScanLine size={18} /> Scan the “Add a phone” QR</button>
           )}
         </div>}
 
