@@ -36,7 +36,21 @@ The leader starts **Lead** on a lineup and gets a 4-digit code. The **Connect** 
 | **No internet, no hub** | *Connect → Phones → **Add a phone*** (QR or a long pairing code) | **Lead → Join without internet → Scan the "Add a phone" QR**, then show the reply QR back to the leader. No camera? Use **Paste the code instead** on both sides. |
 
 Every scanner lets you pick the camera (built-in webcam, USB/DroidCam, phone front/back) with a **Switch** button.
-The long pairing code is only for the last case: with no internet and no hub, the code itself has to carry the address, so it can't be 4 digits.
+
+### The pairing code (no internet, no hub)
+
+Used only when a camera can't scan. It goes both ways:
+
+1. **Leader:** *Connect → Phones & tablets → Add a phone → No camera? Use the code instead* → **Copy code** or **Send it** (text, Messenger, Quick Share, Bluetooth).
+2. **Phone:** *Lead → Join without internet → Scan the "Add a phone" QR → No camera? Paste the code instead* → paste → **Use**.
+3. The phone now shows a **reply code**: send it back the same way. **Leader:** *Next: scan their reply → Paste the code instead* → paste → **Use**. Both screens say **Connected**.
+
+Pasting the whole "Send it" message, or the code twice by mistake, is fine: Psalter reads only the first code.
+
+**Why it's long** (e.g. `PSL1~8469~0~Mj81~q7jS…~PoKeC7i8…~192.168.1.46:54464`): with no internet and no hub there's no
+server to look up a short code, so the code itself carries everything: the session (`8469`), a one-time password,
+the leader's encryption key fingerprint (so the phone knows it's really talking to the leader) and the leader's Wi-Fi
+address. With a hub, phones only need the 4 digits.
 
 Guides: [how to connect](docs/CONNECT-GUIDE.md) · [laptop hub](docs/OFFLINE-HUB.md) · [practice Sunday checklist](docs/TESTING-DAY.md).
 
