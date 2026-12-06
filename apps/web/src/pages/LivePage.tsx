@@ -388,7 +388,7 @@ function LiveFollow({ code }: { code: string }) {
         pos={pos}
         onLeave={() => nav('/live')}
         // The leader checks the key, applies the move and re-broadcasts it to everyone.
-        send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: { ...pos, ...patch } })}
+        send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) })}
       />
     );
   const addBtn = transportRef.current && (status?.peers.length || status?.online !== 'on') ? (
@@ -409,16 +409,18 @@ function LiveFollow({ code }: { code: string }) {
   if (role === 'musician') return <>{notices}{lostBanner}{addBtn}<MusicianView set={set} resolved={resolved} pos={pos} onLeave={() => nav('/live')} fontSize={settings.fontSize} /></>;
   if (role === 'audience' || role === 'display') {
     // A projector window opened by the leader carries the control key: it can move the slides too.
-    const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: { ...pos, ...patch } });
+    const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) });
     const sections = cur?.parsed?.sections ?? [];
     const control = role === 'display' && ctlKey
       ? {
           next: () => {
-            if (pos.section + 1 < sections.length) sendCtl({ section: pos.section + 1 });
+            if (pos.title) sendCtl({ section: pos.section });
+            else if (pos.section + 1 < sections.length) sendCtl({ section: pos.section + 1 });
             else if (pos.item + 1 < resolved.length) sendCtl({ item: pos.item + 1, section: 0 });
           },
           prev: () => {
-            if (pos.section > 0) sendCtl({ section: pos.section - 1 });
+            if (!pos.title && pos.section === 0 && cur?.song) sendCtl({ item: pos.item, section: 0, title: true });
+            else if (pos.section > 0) sendCtl({ section: pos.section - 1 });
             else if (pos.item > 0) sendCtl({ item: pos.item - 1, section: 0 });
           },
         }
@@ -461,6 +463,13 @@ function WaitingScreen({ code, status, onLeave, onScan }: { code: string; status
       </div>
     </div>
   );
+}
+
+/** A helper's move, with the title slide rule applied (same as the leader's console). */
+function ctlPos(pos: LivePos, patch: Partial<LivePos>, resolved: ReturnType<typeof useResolved>): LivePos {
+  const moved = patch.item !== undefined || patch.section !== undefined;
+  const newSong = patch.item !== undefined && patch.item !== pos.item;
+  return { ...pos, ...(moved ? { loop: false, title: newSong && !!resolved[patch.item!]?.song } : {}), ...patch };
 }
 
 function sectionLines(parsed: ParsedSong | undefined, i: number): string[] {
@@ -527,7 +536,7 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lo
   }, [pos.section]);
   const [hintVisible, setHintVisible] = useState(false);
   usePedalKeys(control ? { next: control.next, prev: control.prev } : { next: () => {}, prev: () => {} });
-  const showTitle = Date.now() < titleUntil && !!title;
+  const showTitle = (pos.title !== undefined ? pos.title : Date.now() < titleUntil) && !!title;
 
   if (slides)
     return (

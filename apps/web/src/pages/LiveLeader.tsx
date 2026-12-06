@@ -45,7 +45,7 @@ export function LiveLeader({ setId }: { setId: string }) {
   const folder = sets.find((s) => s.id === setId);
   const [code] = useState(() => sessionCodeFor(setId));
   const [ctlKey] = useState(() => controlKeyFor(setId));
-  const [pos, setPos] = useState<LivePos>(INITIAL_POS);
+  const [pos, setPos] = useState<LivePos>({ ...INITIAL_POS, title: true });
   const [peers, setPeers] = useState<PeerCounts>({ total: 0 });
   const [transport, setTransport] = useState<Transport | null>(null);
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -96,7 +96,7 @@ export function LiveLeader({ setId }: { setId: string }) {
     if (!pos.loop || !autoStart || !startAt) return;
     const ms = startAt.getTime() - Date.now();
     const t = setTimeout(() => {
-      setPos((p) => ({ ...p, loop: false, item: 0, section: 0, black: false }));
+      setPos((p) => ({ ...p, loop: false, item: 0, section: 0, black: false, title: true }));
       setStartedBanner(true);
     }, Math.max(0, ms));
     return () => clearTimeout(t);
@@ -151,7 +151,11 @@ export function LiveLeader({ setId }: { setId: string }) {
   }, [transport, pos]);
 
   const resolved = useResolved(snapshot);
-  const go = useCallback((patch: Partial<LivePos>) => setPos((p) => ({ ...p, ...patch, ...(patch.item !== undefined || patch.section !== undefined ? { loop: false } : {}) })), []);
+  const go = useCallback((patch: Partial<LivePos>) => setPos((p) => ({
+    ...p,
+    ...(patch.item !== undefined || patch.section !== undefined ? { loop: false, title: false } : {}),
+    ...patch,
+  })), []);
 
   // Every part of every song, in order (the slide strip).
   const parts = useMemo<Part[]>(() => {
@@ -173,7 +177,20 @@ export function LiveLeader({ setId }: { setId: string }) {
     const p = parts[i];
     if (p) go({ item: p.item, section: p.section, black: false });
   }, [parts, go]);
-  const step = useCallback((d: 1 | -1) => jump(Math.min(parts.length - 1, Math.max(0, active + d))), [jump, active, parts.length]);
+  /** Songs (not notes) open on their title slide. */
+  const hasTitle = useCallback((item: number) => !!resolved[item]?.song, [resolved]);
+  // Next / Back like PowerPoint: title → parts → next song's title …
+  const step = useCallback((d: 1 | -1) => {
+    if (d === 1) {
+      if (pos.title && hasTitle(pos.item)) return go({ item: pos.item, section: pos.section, black: false, title: false });
+      const p = parts[active + 1];
+      if (!p) return;
+      if (p.item !== pos.item && hasTitle(p.item)) return go({ item: p.item, section: p.section, black: false, title: true });
+      return jump(active + 1);
+    }
+    if (pos.title || !hasTitle(pos.item) || pos.section !== 0) return jump(Math.max(0, active - 1));
+    go({ item: pos.item, section: 0, black: false, title: true });
+  }, [pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
   usePedalKeys({ next: () => step(1), prev: () => step(-1) });
   const countdown = useCountdown(pos.timer);
 
@@ -186,7 +203,9 @@ export function LiveLeader({ setId }: { setId: string }) {
   const sections = cur?.parsed?.sections ?? [];
   const lines = (sections[pos.section]?.lines.filter((l) => l.kind === 'lyric') as { text: string }[] | undefined)?.map((l) => l.text)
     ?? (cur?.item.kind === 'note' ? (cur.item.text ?? '').split('\n').filter(Boolean).slice(0, 6) : []);
-  const next = parts[active + 1];
+  const showTitle = !!pos.title && !!cur?.song && !pos.loop;
+  // While the title shows, Next shows this song's first part.
+  const next = showTitle ? parts[active] : parts[active + 1];
   const others = peers.total;
   const online = status?.online === 'on';
 
@@ -212,6 +231,7 @@ export function LiveLeader({ setId }: { setId: string }) {
     return (
       <CleanMode
         lines={lines}
+        titleSlide={showTitle ? { title: cur!.song!.title, artist: cur!.song!.artist } : undefined}
         style={style}
         black={pos.black}
         index={pos.item}
@@ -288,7 +308,7 @@ export function LiveLeader({ setId }: { setId: string }) {
         <div className="bg-accent/15 text-sm py-2 px-4 flex items-center justify-center gap-2 flex-wrap">
           <Play size={15} className="text-accent" />
           Screens show the welcome loop{autoStart && startAt ? ` until ${startAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}.
-          <button className="btn-soft h-8 px-3 text-sm" onClick={() => go({ loop: false, item: 0, section: 0 })}>Start service now</button>
+          <button className="btn-soft h-8 px-3 text-sm" onClick={() => go({ loop: false, item: 0, section: 0, title: hasTitle(0) })}>Start service now</button>
         </div>
       )}
 
@@ -308,7 +328,8 @@ export function LiveLeader({ setId }: { setId: string }) {
           <section>
             <div ref={preview} className="relative rounded-xl overflow-hidden touch-pan-y select-none" aria-label="What everyone sees. Swipe left or right to move.">
               <div>
-                <SlideView slide={{ kind: 'lyrics', lines, itemIndex: pos.item }} style={style} black={pos.black} className="rounded-xl" />
+                <SlideView slide={showTitle ? { kind: 'title', title: cur!.song!.title, subtitle: cur!.song!.artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item }}
+                  style={showTitle ? { ...style, titleBox: style.titleBox ?? true } : style} black={pos.black} className="rounded-xl" />
               </div>
               {pos.black && <span className="absolute top-2 left-2 pill bg-ink text-bg">Black screen</span>}
               {pos.loop && <span className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop showing</span>}
@@ -339,9 +360,16 @@ export function LiveLeader({ setId }: { setId: string }) {
             </div>
             {cur?.parsed && sections.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                {cur?.song && (
+                  <button onClick={() => go({ item: pos.item, section: 0, black: false, title: true })}
+                    className={`text-left rounded-xl p-2.5 min-h-[64px] border-2 transition active:scale-[0.98] ${showTitle ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface hover:border-accent/50'}`}>
+                    <div className="text-[0.6875rem] font-bold uppercase tracking-wider opacity-80">Title</div>
+                    <div className={`text-xs mt-0.5 line-clamp-2 ${showTitle ? '' : 'text-muted'}`}>{cur.song.title}</div>
+                  </button>
+                )}
                 {sections.map((s, i) => {
                   const first = s.lines.find((l) => l.kind === 'lyric') as { text: string } | undefined;
-                  const on = i === pos.section && !pos.loop;
+                  const on = i === pos.section && !pos.loop && !showTitle;
                   return (
                     <button key={i} onClick={() => go({ section: i, black: false })}
                       className={`text-left rounded-xl p-2.5 min-h-[64px] border-2 transition active:scale-[0.98] ${on ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface hover:border-accent/50'}`}>
@@ -353,9 +381,9 @@ export function LiveLeader({ setId }: { setId: string }) {
               </div>
             )}
             <div className="flex gap-2 mt-3">
-              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0 })}><ChevronLeft size={16} /> Song</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0, title: hasTitle(pos.item - 1) })}><ChevronLeft size={16} /> Song</button>
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => setSheet('picker')}><ListPlus size={16} /> Add song</button>
-              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0 })}>Song <ChevronRight size={16} /></button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0, title: hasTitle(pos.item + 1) })}>Song <ChevronRight size={16} /></button>
             </div>
           </section>
           {wide && !three && <div className="space-y-4">{side}</div>}
@@ -413,7 +441,7 @@ export function LiveLeader({ setId }: { setId: string }) {
           onPick={(s) => {
             const at = pos.item + 1;
             void updateItems(folder.id, (l) => [...l.slice(0, at), { ...songItem(s.id), uid: uid() }, ...l.slice(at)]);
-            go({ item: at, section: 0 });
+            go({ item: at, section: 0, title: true });
             setSheet(null);
           }}
         />
@@ -472,8 +500,8 @@ function PeopleCard({ peers, onConnect }: { peers: PeerCounts; onConnect: () => 
  * Clean mode: the phone shows only the slide (for mirroring it to the projector with TranScreen).
  * Swipe or tap the right/left side to move. Press and hold to show the controls for a few seconds.
  */
-export function CleanMode({ lines, style, black, index, onNext, onPrev, onExit, onBlack }: {
-  lines: string[]; style: SlideStyle; black: boolean; index: number;
+export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPrev, onExit, onBlack }: {
+  lines: string[]; titleSlide?: { title: string; artist?: string }; style: SlideStyle; black: boolean; index: number;
   onNext: () => void; onPrev: () => void; onExit: () => void; onBlack: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -503,7 +531,8 @@ export function CleanMode({ lines, style, black, index, onNext, onPrev, onExit, 
           else if (x < 0.4) onPrev();
         }}>
         <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>
-          <SlideView slide={{ kind: 'lyrics', lines, itemIndex: index }} style={style} black={black} />
+          <SlideView slide={titleSlide ? { kind: 'title', title: titleSlide.title, subtitle: titleSlide.artist, lines: [], itemIndex: index } : { kind: 'lyrics', lines, itemIndex: index }}
+            style={titleSlide ? { ...style, titleBox: style.titleBox ?? true } : style} black={black} />
         </div>
       </div>
       <div className={`absolute inset-x-0 bottom-0 p-3 flex justify-center gap-2 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>

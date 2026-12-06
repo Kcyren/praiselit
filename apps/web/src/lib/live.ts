@@ -34,6 +34,12 @@ export interface LivePos {
   timer: null | { label: string; endsAt: number };
   /** Projector screens show the welcome loop instead of lyrics (before the service starts). */
   loop?: boolean;
+  /**
+   * The song's title slide is showing (the leader controls it, like PowerPoint: a new song
+   * opens on its title, Next or tapping any part shows the lyrics). Missing = an older leader:
+   * screens then show the title for a few seconds by themselves.
+   */
+  title?: boolean;
 }
 
 export type LiveMsg =
