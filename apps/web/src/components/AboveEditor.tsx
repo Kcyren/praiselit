@@ -245,7 +245,7 @@ export function AboveEditor({
 
       <textarea
         ref={ref}
-        className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y whitespace-pre overflow-x-auto"
+        className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[0.9375rem] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y whitespace-pre overflow-x-auto"
         value={value}
         placeholder={'Type or paste the lyrics here.\n\nPut chords on the line above the words, like:\n\n  G             C\nAmazing grace how sweet the sound\n\nThen tap a line and choose Verse, Chorus… above.'}
         onChange={(e) => {

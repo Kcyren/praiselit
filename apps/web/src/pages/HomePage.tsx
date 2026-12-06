@@ -40,16 +40,16 @@ export function HomePage() {
       <div className="flex items-center justify-between gap-1 md:hidden">
         <div className="min-w-0"><Logo /></div>
         <div className="flex items-center shrink-0">
-          <Link to="/help" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.5rem] h-12 px-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Help and guide"><LifeBuoy size={20} /><span className="text-[10px] font-medium leading-none">Help</span></Link>
+          <Link to="/help" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.5rem] h-12 px-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Help and guide"><LifeBuoy size={20} /><span className="text-[0.625rem] font-medium leading-none">Help</span></Link>
           <ThemeToggle />
-          <Link to="/settings" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.5rem] h-12 px-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Settings"><Settings size={20} /><span className="text-[10px] font-medium leading-none">Settings</span></Link>
+          <Link to="/settings" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.5rem] h-12 px-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Settings"><Settings size={20} /><span className="text-[0.625rem] font-medium leading-none">Settings</span></Link>
         </div>
       </div>
 
       <div className="xl:flex xl:items-end xl:gap-10 space-y-6 xl:space-y-0">
         <div className="xl:flex-1">
           <p className="text-muted xl:text-lg">{greeting()}{church.name ? `, ${church.name}` : ''}</p>
-          <h1 className="font-serif text-3xl md:text-4xl xl:text-5xl font-semibold mt-1">What will we sing today?</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-semibold mt-1 leading-tight">What will we sing today?</h1>
         </div>
         <Link to="/library" className="input flex items-center gap-3 text-muted hover:border-accent/50 xl:w-[28rem] xl:h-14 xl:text-lg" aria-label="Search songs">
           <Search size={20} /> Search songs, artists or lyrics…

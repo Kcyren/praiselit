@@ -103,7 +103,7 @@ export function GuidePage() {
                 <header className="mb-5 flex items-end gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-muted">{i + 1} of {resolved.length}</div>
-                    <h2 className="font-serif text-3xl font-semibold leading-tight">{r.song.title}</h2>
+                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold leading-tight">{r.song.title}</h2>
                     <div className="text-muted">{r.song.artist}</div>
                   </div>
                   <div className="flex gap-2 text-sm">

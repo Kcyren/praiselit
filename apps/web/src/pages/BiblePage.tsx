@@ -111,7 +111,7 @@ export function BiblePage() {
               {passages.map((p) => (
                 <article key={p.translation.id} className="card p-4">
                   <div className="text-xs font-semibold text-accent mb-2">{p.ref} · {p.translation.short}</div>
-                  <div className="space-y-1.5 font-serif text-[17px] leading-relaxed">
+                  <div className="space-y-1.5 font-serif text-[1.0625rem] leading-relaxed">
                     {p.verses.map((v) => (
                       <p key={v.n}>
                         <button className="text-xs font-sans font-bold text-muted align-super mr-1 hover:text-accent" title="Show from this verse" onClick={() => setRef({ book: ref.book, chapter: ref.chapter, from: v.n, to: ref.to && ref.to > v.n ? ref.to : undefined })}>{v.n}</button>
@@ -119,7 +119,7 @@ export function BiblePage() {
                       </p>
                     ))}
                   </div>
-                  {p.translation.credit && <p className="text-[11px] text-muted mt-3">{p.translation.credit}</p>}
+                  {p.translation.credit && <p className="text-[0.6875rem] text-muted mt-3">{p.translation.credit}</p>}
                 </article>
               ))}
               {!passages.length && <p className="text-muted text-sm">Not found in this translation.</p>}
@@ -168,8 +168,8 @@ export function BiblePage() {
                       <span className="flex-1 min-w-0">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <b className="font-semibold">{t.short}</b>
-                          {t.suggested && <span className="pill text-[11px] bg-accent/15 text-accent">Suggested</span>}
-                          {inUse && <span className="pill text-[11px] bg-ok/15 text-ok"><Check size={12} /> In use</span>}
+                          {t.suggested && <span className="pill text-[0.6875rem] bg-accent/15 text-accent">Suggested</span>}
+                          {inUse && <span className="pill text-[0.6875rem] bg-ok/15 text-ok"><Check size={12} /> In use</span>}
                         </span>
                         <span className="block text-sm font-medium mt-0.5">{t.name}</span>
                         <span className="block text-sm text-muted mt-0.5">{t.about}</span>
@@ -370,7 +370,7 @@ function SearchResults({ q, ids, all, onOpen }: { q: string; ids: string[]; all:
                 {bookName(h.book, h.translation.lang)} {h.chapter}:{h.verse}
                 {(ids.length > 1 || res.elsewhere) && <span className="pill bg-raised text-muted font-medium">{h.translation.short}</span>}
               </span>
-              <span className="block font-serif text-[16px] leading-relaxed mt-1 line-clamp-3">{bold(h.text)}</span>
+              <span className="block font-serif text-[1rem] leading-relaxed mt-1 line-clamp-3">{bold(h.text)}</span>
             </button>
           </li>
         ))}

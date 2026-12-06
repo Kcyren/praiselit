@@ -270,7 +270,7 @@ export function LiveLeader({ setId }: { setId: string }) {
               </div>
               {pos.black && <span className="absolute top-2 left-2 pill bg-ink text-bg">Black screen</span>}
               {pos.loop && <span className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop showing</span>}
-              {!wide && <span className="absolute bottom-2 right-2 pill bg-black/50 text-white text-[11px]">Swipe ← →</span>}
+              {!wide && <span className="absolute bottom-2 right-2 pill bg-black/50 text-white text-[0.6875rem]">Swipe ← →</span>}
             </div>
             <div className="text-xs text-muted mt-2 px-1 truncate">
               <b className="text-ink">Next:</b> {next ? `${next.title !== parts[active]?.title ? `${next.title} · ` : ''}${next.label} · ${next.text}` : 'End of lineup'}
@@ -281,7 +281,7 @@ export function LiveLeader({ setId }: { setId: string }) {
           <section className="card p-4">
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
-                <div className="text-[11px] font-semibold text-accent uppercase tracking-wider">Song {pos.item + 1} of {resolved.length}</div>
+                <div className="text-[0.6875rem] font-semibold text-accent uppercase tracking-wider">Song {pos.item + 1} of {resolved.length}</div>
                 <h1 className="font-serif text-xl md:text-2xl font-semibold leading-tight line-clamp-2 break-words">{cur?.song?.title ?? cur?.item.title ?? '—'}</h1>
               </div>
               {cur?.song && (
@@ -291,7 +291,7 @@ export function LiveLeader({ setId }: { setId: string }) {
                     <span className="font-mono font-bold text-lg min-w-[2.5rem] text-center">{cur.key}</span>
                     <button className="icon-btn" onClick={() => changeKey(1)} aria-label="Key up for everyone"><Plus size={16} /></button>
                   </div>
-                  <span className="text-[11px] text-muted mt-0.5">Key for everyone</span>
+                  <span className="text-[0.6875rem] text-muted mt-0.5">Key for everyone</span>
                 </div>
               )}
             </div>
@@ -303,7 +303,7 @@ export function LiveLeader({ setId }: { setId: string }) {
                   return (
                     <button key={i} onClick={() => go({ section: i, black: false })}
                       className={`text-left rounded-xl p-2.5 min-h-[64px] border-2 transition active:scale-[0.98] ${on ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface hover:border-accent/50'}`}>
-                      <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">{s.unnamed ? `Part ${i + 1}` : s.label}</div>
+                      <div className="text-[0.6875rem] font-bold uppercase tracking-wider opacity-80">{s.unnamed ? `Part ${i + 1}` : s.label}</div>
                       <div className={`text-xs mt-0.5 line-clamp-2 ${on ? '' : 'text-muted'}`}>{first?.text}</div>
                     </button>
                   );
@@ -342,10 +342,10 @@ export function LiveLeader({ setId }: { setId: string }) {
             </div>
           )}
           <div className="px-3 py-2 flex gap-2">
-            <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[11px]" onClick={() => step(-1)} aria-label="Previous part"><ChevronLeft size={22} />Back</button>
+            <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[0.6875rem]" onClick={() => step(-1)} aria-label="Previous part"><ChevronLeft size={22} />Back</button>
             <button className="btn-primary h-14 flex-1 text-base" onClick={() => step(1)}>Next <ChevronRight size={22} /></button>
-            <button className={`h-14 w-16 flex-col !gap-0 text-[11px] ${sheet === 'slides' ? 'btn-primary' : 'btn-soft'}`} onClick={() => setSheet(sheet === 'slides' ? null : 'slides')}><GalleryHorizontal size={20} />Slides</button>
-            <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[11px]" onClick={() => setSheet('more')}><MoreHorizontal size={20} />More</button>
+            <button className={`h-14 w-16 flex-col !gap-0 text-[0.6875rem] ${sheet === 'slides' ? 'btn-primary' : 'btn-soft'}`} onClick={() => setSheet(sheet === 'slides' ? null : 'slides')}><GalleryHorizontal size={20} />Slides</button>
+            <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[0.6875rem]" onClick={() => setSheet('more')}><MoreHorizontal size={20} />More</button>
           </div>
         </div>
       )}
@@ -403,7 +403,7 @@ function Control({ icon, label, hint, onClick, active, tone }: {
       <span className="h-7 w-7 shrink-0 grid place-items-center">{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold leading-tight">{label}</span>
-        <span className={`block text-[11px] mt-0.5 leading-snug ${active ? 'opacity-80' : 'text-muted'}`}>{hint}</span>
+        <span className={`block text-[0.6875rem] mt-0.5 leading-snug ${active ? 'opacity-80' : 'text-muted'}`}>{hint}</span>
       </span>
     </button>
   );

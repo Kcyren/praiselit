@@ -637,7 +637,7 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
         </div>
         <div className="card p-4">
           <div className="text-xs font-semibold text-accent uppercase tracking-wider">Now playing</div>
-          <h1 className="font-serif text-3xl font-semibold mt-1">{cur?.song?.title ?? cur?.item.title}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-1">{cur?.song?.title ?? cur?.item.title}</h1>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {sections.map((s, i) => (

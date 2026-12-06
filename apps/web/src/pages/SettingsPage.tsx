@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Info, ScrollText, Trash2, Send, Sparkles, LifeBuoy, Church, Megaphone, FileText } from 'lucide-react';
 import { useSettings, type Theme, type LyricFont } from '../lib/settings';
 import { useUserData } from '../lib/userdata';
-import { PageHeader, Segmented, Toggle } from '../components/ui';
+import { PageHeader, Segmented, Toggle, TextSizePicker } from '../components/ui';
 import { BackupCard } from '../components/BackupCard';
 import { HymnPackSetting } from '../components/HymnPack';
 
@@ -39,6 +39,15 @@ export function SettingsPage() {
             </div>
             <p className="text-xs text-muted mt-3">Stage uses pure black to save battery on OLED phones. Bonfire is for outdoors in bright sunlight.</p>
           </div>
+          <div className="p-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div className="font-medium">Text size</div>
+                <div className="text-sm text-muted">Menus, buttons and lists across the app</div>
+              </div>
+              <TextSizePicker />
+            </div>
+          </div>
           <Row title="Lyrics font">
             <Segmented<LyricFont>
               size="sm"
@@ -53,7 +62,7 @@ export function SettingsPage() {
           </Row>
           <div className="p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-medium">Font size</span>
+              <span className="font-medium">Lyrics size</span>
               <span className="text-muted text-sm">{s.fontSize}px</span>
             </div>
             <input type="range" min={12} max={56} step={1} value={s.fontSize} onChange={(e) => s.set({ fontSize: Number(e.target.value) })} className="w-full accent-[rgb(var(--accent))]" aria-label="Font size" />

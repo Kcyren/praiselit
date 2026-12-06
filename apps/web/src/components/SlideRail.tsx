@@ -55,7 +55,7 @@ export const SlideRail = memo(function SlideRail({
         return (
           <div key={it.key} className={vertical ? '' : 'flex items-end gap-2 shrink-0'}>
             {head && (
-              <div className={`text-[11px] font-semibold uppercase tracking-wide truncate ${tone.head} ${vertical ? 'px-1 pt-2 pb-1' : 'w-20 pb-1 leading-tight whitespace-normal line-clamp-3 self-center'}`}>
+              <div className={`text-[0.6875rem] font-semibold uppercase tracking-wide truncate ${tone.head} ${vertical ? 'px-1 pt-2 pb-1' : 'w-20 pb-1 leading-tight whitespace-normal line-clamp-3 self-center'}`}>
                 {it.group}
               </div>
             )}
@@ -66,9 +66,9 @@ export const SlideRail = memo(function SlideRail({
               onClick={() => onPick(i)}
               className={`relative text-left rounded-lg border-2 transition ${vertical ? 'w-full' : 'w-32 shrink-0'} aspect-video p-1.5 overflow-hidden ${tone.card} ${i === active ? tone.on : 'hover:border-accent/50'} ${it.dim ? 'opacity-50' : ''}`}
             >
-              <span className="absolute top-1 left-1 text-[10px] font-mono opacity-60">{i + 1}</span>
-              {it.badge && <span className={`absolute top-1 right-1 rounded px-1 text-[10px] font-bold ${tone.badge}`}>{it.badge}</span>}
-              <span className="block mt-3 text-[10px] leading-snug line-clamp-3">{it.text}</span>
+              <span className="absolute top-1 left-1 text-[0.625rem] font-mono opacity-60">{i + 1}</span>
+              {it.badge && <span className={`absolute top-1 right-1 rounded px-1 text-[0.625rem] font-bold ${tone.badge}`}>{it.badge}</span>}
+              <span className="block mt-3 text-[0.625rem] leading-snug line-clamp-3">{it.text}</span>
             </button>
           </div>
         );

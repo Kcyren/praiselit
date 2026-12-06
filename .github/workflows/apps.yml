@@ -1,0 +1,140 @@
+# Builds the downloadable apps and puts them on the GitHub Releases page:
+#   Psalter-android.apk     Android app (the whole app inside, works without the website)
+#   Psalter-Setup.exe       Windows installer
+#   Psalter-portable.exe    Windows, no install (e.g. from a USB stick)
+#   psalter-hub.zip         Hub on its own (Mac/Linux + Node.js); the Windows app has it built in
+#
+# Run it: GitHub → Actions → "Download apps" → Run workflow (or push a tag like v1.2.0).
+# Uses the repository secrets SUPABASE_URL and SUPABASE_ANON_KEY (same as the keep-alive) for online features.
+# Optional, so app updates install over the old version: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (see docs/DOWNLOAD-APPS.md).
+name: Download apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+jobs:
+  web:
+    name: Web build (for the hub)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build -w @psalter/web
+      - uses: actions/upload-artifact@v4
+        with: { name: hub, path: apps/web/dist/psalter-hub.zip }
+
+  android:
+    name: Android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - name: Build the app files
+        run: npm run build -w @psalter/web
+        env: { VITE_APP_SHELL: android }
+      - name: Make the Android project
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          rm -rf www && cp -r ../apps/web/dist www && rm -f www/psalter-hub.zip
+          npx cap add android
+          # Icon + splash from the brand icon (navy background).
+          mkdir -p assets
+          cp ../apps/web/public/icon-512.png assets/icon-only.png
+          cp ../apps/web/public/icon-512.png assets/logo.png
+          npx @capacitor/assets generate --android \
+            --iconBackgroundColor '#14233D' --iconBackgroundColorDark '#14233D' \
+            --splashBackgroundColor '#14233D' --splashBackgroundColorDark '#14233D' || echo "icons: kept defaults"
+          # Microphone (tuner), camera (QR pairing), keep screen on, local Wi-Fi (laptop hub).
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
+          # Each build gets a higher version number so Android accepts it as an update.
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          npx cap sync android
+      - name: Build the APK
+        working-directory: mobile/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          if [ -n "$KS_B64" ]; then
+            ./gradlew assembleRelease --no-daemon
+            echo "$KS_B64" | base64 -d > release.keystore
+            "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+            "$BT/apksigner" sign --ks release.keystore --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS --out ../Psalter-android.apk aligned.apk
+            rm release.keystore
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: building a test-signed APK. Installing a newer one will ask to uninstall the old app first (back up songs first)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../Psalter-android.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: mobile/Psalter-android.apk }
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Build the app files
+        run: npm run build -w @psalter/web
+      - name: Package Psalter.exe
+        working-directory: desktop
+        shell: bash
+        run: |
+          rm -rf app && cp -r ../apps/web/dist app && rm -f app/psalter-hub.zip
+          cp ../apps/web/public/icon-512.png icon.png
+          cp ../tools/psalter-hub/hub.mjs hub.mjs
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never -c.extraMetadata.version=1.0.${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            desktop/release/Psalter-Setup.exe
+            desktop/release/Psalter-portable.exe
+
+  release:
+    name: Publish on the Releases page
+    needs: [web, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('app-1.0.{0}', github.run_number) }}
+          name: Psalter apps 1.0.${{ github.run_number }}
+          make_latest: true
+          body: |
+            The whole of Psalter as apps. They work without the website, so they keep working even if the web address stops working.
+
+            - **Psalter-android.apk**: Android phones and tablets. Open it and allow "Install unknown apps" when asked.
+            - **Psalter-Setup.exe**: Windows, installs with a Start menu and desktop icon. Includes the church laptop hub: open Psalter and phones on the same Wi-Fi/hotspot can connect, no internet needed.
+            - **Psalter-portable.exe**: Windows, no install. Runs from any folder or USB stick.
+            - **psalter-hub.zip**: the hub on its own (for Mac/Linux, needs Node.js). Windows users: just use the app above.
+
+            Songs and lineups stay on each device. Use Settings → Backup to move them.
+          files: out/*

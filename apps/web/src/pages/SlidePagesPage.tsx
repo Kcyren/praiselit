@@ -76,8 +76,8 @@ export function SlidePagesPage() {
                       {used ? ` · in ${used} lineup${used === 1 ? '' : 's'}` : ''}
                     </div>
                   </button>
-                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={`Edit ${p.title}`} onClick={() => setEditing(p)}><Pencil size={16} /><span className="text-[10px] font-medium leading-none">Edit</span></button>
-                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={`Copy ${p.title}`} title="Make a copy" onClick={() => void save({ ...p, id: newPageId(), title: `${p.title} (copy)` })}><Copy size={16} /><span className="text-[10px] font-medium leading-none">Copy</span></button>
+                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={`Edit ${p.title}`} onClick={() => setEditing(p)}><Pencil size={16} /><span className="text-[0.625rem] font-medium leading-none">Edit</span></button>
+                  <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={`Copy ${p.title}`} title="Make a copy" onClick={() => void save({ ...p, id: newPageId(), title: `${p.title} (copy)` })}><Copy size={16} /><span className="text-[0.625rem] font-medium leading-none">Copy</span></button>
                   <button
                     className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition hover:text-danger"
                     aria-label={`Delete ${p.title}`}
@@ -89,7 +89,7 @@ export function SlidePagesPage() {
                     }}
                   >
                     <Trash2 size={16} />
-                    <span className="text-[10px] font-medium leading-none">Delete</span>
+                    <span className="text-[0.625rem] font-medium leading-none">Delete</span>
                   </button>
                 </li>
               );

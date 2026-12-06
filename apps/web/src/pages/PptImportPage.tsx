@@ -161,7 +161,7 @@ export function PptImportPage() {
     return (
       <div className="max-w-xl mx-auto px-4 md:px-8 py-16 text-center">
         <div className="mx-auto h-16 w-16 rounded-full bg-ok/15 text-ok grid place-items-center mb-5"><Check size={32} /></div>
-        <h1 className="font-serif text-3xl font-semibold">{done.added} song{done.added === 1 ? '' : 's'} added</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold">{done.added} song{done.added === 1 ? '' : 's'} added</h1>
         <p className="text-muted mt-2">Saved on this device and ready offline.{done.lineupId ? ' A lineup with these songs is ready too.' : ''}</p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
           {done.lineupId && <Link to={`/lineups/${done.lineupId}`} className="btn-primary"><ListMusic size={18} /> Open the lineup</Link>}

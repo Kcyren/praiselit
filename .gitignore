@@ -10,3 +10,12 @@ scripts/.out/
 *.keystore
 *.jks
 signing-key-info.txt
+
+# Downloadable apps (built by .github/workflows/apps.yml)
+desktop/app/
+desktop/release/
+desktop/icon.png
+mobile/www/
+mobile/android/
+mobile/assets/
+desktop/hub.mjs

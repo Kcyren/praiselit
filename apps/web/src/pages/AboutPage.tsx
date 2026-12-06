@@ -10,7 +10,7 @@ export function AboutPage() {
       <div className="px-4 md:px-8 space-y-8">
         <div className="card p-8 text-center">
           <div className="flex justify-center"><LogoMark size={72} /></div>
-          <h2 className="font-serif text-3xl font-semibold mt-4">Psalter</h2>
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold mt-4">Psalter</h2>
           <p className="text-muted mt-1">Songs of worship, for the whole church.</p>
           <blockquote className="font-serif italic text-lg mt-6 leading-relaxed">
             “Speaking to one another in psalms, hymns, and spiritual songs; singing and making melody in your heart to the Lord.”

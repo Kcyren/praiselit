@@ -1,3 +1,4 @@
+import { webOrigin } from '../lib/platform';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Loader2, ScanLine, UserPlus, AlertTriangle, ArrowRight, Send, Maximize2, X } from 'lucide-react';
@@ -126,7 +127,7 @@ export function AddPersonSheet({ transport, onClose }: { transport: Transport; o
               On the other phone: open Psalter → <b>Lead</b> → <b>Join without internet</b>, and scan this.
             </p>
             {qr && <button className="btn-ghost w-full text-sm" onClick={() => setBig(true)}><Maximize2 size={16} /> Make QR bigger (blurry camera)</button>}
-            {invite && <SendCodeButton text={`Join our worship team on Psalter (no internet needed): ${location.origin}/live/join#${invite.qr}`} what="invite code" />}
+            {invite && <SendCodeButton text={`Join our worship team on Psalter (no internet needed): ${webOrigin()}/live/join#${invite.qr}`} what="invite code" />}
             <button className="btn-primary w-full h-12" disabled={!invite} onClick={() => setStep('scan')}>
               <ScanLine size={18} /> Next: scan their reply <ArrowRight size={16} />
             </button>

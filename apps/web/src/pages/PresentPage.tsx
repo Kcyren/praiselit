@@ -1,3 +1,4 @@
+import { webOrigin } from '../lib/platform';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -388,7 +389,7 @@ function Outputs({ id, state, setState, openOutput }: {
     <div className="grid grid-cols-4 gap-1">
       {shows.map((s) => (
         <button key={s.v} onClick={() => setState((x) => ({ ...x, [which]: s.v }))}
-          className={`rounded-lg py-1.5 text-[11px] font-semibold flex flex-col items-center gap-0.5 ${state[which] === s.v ? 'bg-accent text-accent-ink' : 'bg-white/10 hover:bg-white/20'}`}>
+          className={`rounded-lg py-1.5 text-[0.6875rem] font-semibold flex flex-col items-center gap-0.5 ${state[which] === s.v ? 'bg-accent text-accent-ink' : 'bg-white/10 hover:bg-white/20'}`}>
           {s.icon}{s.label}
         </button>
       ))}
@@ -412,7 +413,7 @@ function Outputs({ id, state, setState, openOutput }: {
         <button className="btn h-10 w-full bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => void openOutput('stream', look)}><Radio size={15} /> Open livestream window</button>
         <p className="text-xs text-white/60">In OBS: Sources → <b>+</b> → <b>Window Capture</b> → pick the “Psalter livestream” window. Works with no internet.</p>
         <button className="btn h-9 w-full bg-transparent hover:bg-white/10 text-white/80 text-xs" onClick={async () => {
-          await navigator.clipboard.writeText(`${location.origin}/present/${id}?view=stream&look=${look}`).catch(() => undefined);
+          await navigator.clipboard.writeText(`${webOrigin()}/present/${id}?view=stream&look=${look}`).catch(() => undefined);
           setCopied(true);
         }}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy window link'}</button>
         {picker('stream')}

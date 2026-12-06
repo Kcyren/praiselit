@@ -1,0 +1,39 @@
+{
+  "name": "psalter-desktop",
+  "productName": "Psalter",
+  "version": "1.0.0",
+  "description": "Psalter: songs of worship. The full app for Windows, works without the website.",
+  "private": true,
+  "main": "main.cjs",
+  "author": "Psalter",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "church.psalter.desktop",
+    "productName": "Psalter",
+    "directories": { "output": "release" },
+    "asar": false,
+    "files": ["main.cjs", "hub.mjs", "icon.png", "app/**/*"],
+    "win": {
+      "icon": "icon.png",
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Psalter",
+      "artifactName": "Psalter-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Psalter-portable.${ext}"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { webOrigin } from './platform';
 /** Offline set sharing: the whole set (incl. personal songs) compressed into a link / QR / file. */
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { SongRecord } from '@psalter/core';
@@ -69,7 +70,7 @@ export function decodeSet(data: string): SharedSet | null {
 }
 
 export function shareUrl(encoded: string): string {
-  return `${location.origin}/import#${encoded}`;
+  return `${webOrigin()}/import#${encoded}`;
 }
 
 /** QR codes reliably hold ~2,300 characters at medium error correction. */

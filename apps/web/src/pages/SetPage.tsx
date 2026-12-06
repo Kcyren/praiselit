@@ -32,7 +32,7 @@ export function SetPage() {
   const byId = useLibrary((s) => s.byId);
   const logPlayed = useUserData((s) => s.logPlayed);
   const folder = sets.find((s) => s.id === id);
-  const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship' }>(null);
+  const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship'; inLineup?: Set<string> }>(null);
   const [notePicker, setNotePicker] = useState(false);
   const pages = usePages((s) => s.pages);
   const [menu, setMenu] = useState(false);
@@ -65,6 +65,7 @@ export function SetPage() {
 
   const items = folder?.items ?? [];
   const songCount = items.filter((i) => i.kind === 'song').length;
+  const lineupSongIds = () => new Set(items.flatMap((i) => (i.songId ? [i.songId] : [])));
   const totals = useMemo(() => {
     let praise = 0, worship = 0;
     for (const i of items) {
@@ -190,8 +191,8 @@ export function SetPage() {
         )}
 
         <div className="grid grid-cols-3 gap-2 mt-4">
-          <AddBtn tone="praise" label="Praise song" sub={`${totals.praise} added`} onClick={() => setPicker({ type: 'praise' })} />
-          <AddBtn tone="worship" label="Worship song" sub={`${totals.worship} added`} onClick={() => setPicker({ type: 'worship' })} />
+          <AddBtn tone="praise" label="Praise song" sub={`${totals.praise} added`} onClick={() => setPicker({ type: 'praise', inLineup: lineupSongIds() })} />
+          <AddBtn tone="worship" label="Worship song" sub={`${totals.worship} added`} onClick={() => setPicker({ type: 'worship', inLineup: lineupSongIds() })} />
           <AddBtn label="Other item" sub="Prayer, offering…" onClick={() => setNotePicker(true)} />
         </div>
         <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. Hold and drag ⋮⋮ to change the order.</p>
@@ -212,7 +213,15 @@ export function SetPage() {
         <SongPicker
           type={picker.type}
           onClose={() => setPicker(null)}
+          inLineup={picker.inLineup}
           onPick={(s) => updateItems(folder.id, (l) => insertByType(l, songItem(s.id), s.type, byId))}
+          onUnpick={(s) =>
+            updateItems(folder.id, (l) => {
+              // Take back the copy just added (the last one with this song).
+              const at = l.map((i) => i.songId).lastIndexOf(s.id);
+              return at < 0 ? l : [...l.slice(0, at), ...l.slice(at + 1)];
+            })
+          }
         />
       )}
 
@@ -287,7 +296,7 @@ function AddBtn({ label, sub, onClick, tone }: { label: string; sub: string; onC
   return (
     <button onClick={onClick} className={`min-h-[64px] rounded-xl border-2 border-dashed ${color} hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-1 text-center`}>
       <span className="flex items-center gap-1 text-sm font-semibold text-ink"><Plus size={16} /> {label}</span>
-      <span className="text-[11px] text-muted">{sub}</span>
+      <span className="text-[0.6875rem] text-muted">{sub}</span>
     </button>
   );
 }

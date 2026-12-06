@@ -1,0 +1,13 @@
+{
+  "appId": "church.psalter.app",
+  "appName": "Psalter",
+  "webDir": "www",
+  "backgroundColor": "#14233D",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

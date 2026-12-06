@@ -205,7 +205,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
                 <button key={k} onClick={() => setI(k)} className={`relative shrink-0 w-24 sm:w-28 rounded-md overflow-hidden ring-2 transition ${k === idx ? 'ring-accent' : 'ring-transparent opacity-80 hover:opacity-100'}`} aria-label={`Slide ${k + 1}`}>
                   <SlideView slide={d} style={style} />
                   {tooFull[k] && <span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-black/40" />}
-                  <span className="absolute bottom-0.5 left-1 text-[10px] font-semibold text-white/80 drop-shadow">{k + 1}</span>
+                  <span className="absolute bottom-0.5 left-1 text-[0.625rem] font-semibold text-white/80 drop-shadow">{k + 1}</span>
                 </button>
               ))}
               {deck.length > 0 && (
@@ -225,7 +225,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
               onChange={setTab}
               options={[
                 { value: 'design', label: <span className="flex items-center gap-1.5"><Palette size={15} />Design</span> },
-                { value: 'edit', label: <span className="flex items-center gap-1.5"><Type size={15} />Edit text{fullCount ? <span className="h-5 min-w-5 px-1 rounded-full bg-amber-400 text-black text-[11px] grid place-items-center">{fullCount}</span> : null}</span> },
+                { value: 'edit', label: <span className="flex items-center gap-1.5"><Type size={15} />Edit text{fullCount ? <span className="h-5 min-w-5 px-1 rounded-full bg-amber-400 text-black text-[0.6875rem] grid place-items-center">{fullCount}</span> : null}</span> },
               ]}
             />
           </div>
@@ -360,7 +360,7 @@ function SlideEditorCard({ index, slide, style, selected, tooFull, isLast, onSel
           <p className="text-sm text-muted">This slide shows chords. Turn off “Include chords” in Design to edit its words.</p>
         ) : (
           <textarea
-            className="w-full rounded-xl bg-raised px-3 py-2 text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-none"
+            className="w-full rounded-xl bg-raised px-3 py-2 text-[0.9375rem] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-none"
             rows={Math.max(2, text.split('\n').length)}
             value={text}
             spellCheck={false}
@@ -409,7 +409,7 @@ function Tool({ label, short, onClick, disabled, danger, children }: { label: st
     <button type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
       className={`h-11 min-w-[2.6rem] px-1 shrink-0 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-30 ${danger ? 'text-muted hover:text-danger hover:bg-danger/10' : 'text-muted hover:text-ink hover:bg-raised'}`}>
       {children}
-      <span className="text-[10px] leading-none font-medium">{short}</span>
+      <span className="text-[0.625rem] leading-none font-medium">{short}</span>
     </button>
   );
 }
@@ -559,7 +559,7 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
           {TRANSITIONS.map((t) => (
             <button key={t.value} title={t.hint} onClick={() => up('transition', t.value)} className={`rounded-xl px-2 py-2 text-left border-2 transition ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60 hover:border-line'}`}>
               <div className="text-sm font-semibold">{t.label}</div>
-              <div className="text-[11px] text-muted leading-tight">{t.hint}</div>
+              <div className="text-[0.6875rem] text-muted leading-tight">{t.hint}</div>
             </button>
           ))}
         </div>
@@ -598,8 +598,8 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
             return (
               <button key={d.id} title={d.name} onClick={() => setStyle((s) => ({ ...s, background: { kind: 'design', id: d.id }, color: d.text, shadow: d.text === '#FFFFFF' }))}
                 className={designCls(on)} style={{ background: `center / cover url(${renderDesign(d.id, 320)})` }}>
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-[10px] font-semibold text-white px-1.5 pt-3 pb-1 text-left">{d.name}</span>
-                {d.live && <span className="absolute top-1 left-1 rounded px-1 py-px text-[9px] font-bold bg-red-500 text-white tracking-wide">MOVING</span>}
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-[0.625rem] font-semibold text-white px-1.5 pt-3 pb-1 text-left">{d.name}</span>
+                {d.live && <span className="absolute top-1 left-1 rounded px-1 py-px text-[0.5625rem] font-bold bg-red-500 text-white tracking-wide">MOVING</span>}
               </button>
             );
           })}
@@ -658,7 +658,7 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
             <button key={f} onClick={() => up('font', f)} className={`h-14 rounded-xl border-2 transition ${style.font === f ? 'border-accent bg-accent/10' : 'border-line/60 hover:border-line'}`}
               style={{ fontFamily: f === 'Lora' ? 'Lora, serif' : f === 'Arial' ? 'Arial' : f }}>
               <div className="text-lg font-bold leading-none">Aa</div>
-              <div className="text-[10px] text-muted mt-1 font-sans">{f}</div>
+              <div className="text-[0.625rem] text-muted mt-1 font-sans">{f}</div>
             </button>
           ))}
         </div>

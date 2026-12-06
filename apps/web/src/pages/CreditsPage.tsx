@@ -15,7 +15,7 @@ export function CreditsPage() {
     <div className="max-w-3xl mx-auto pb-16">
       <PageHeader back title="Credits & Copyright" />
       <article className="px-4 md:px-8">
-        <div className="card p-6 md:p-10 font-serif leading-relaxed text-[17px] space-y-5">
+        <div className="card p-6 md:p-10 font-serif leading-relaxed text-[1.0625rem] space-y-5">
           <p className="text-sm font-sans text-muted uppercase tracking-[0.14em]">A statement of gratitude and respect</p>
 
           <p>To every songwriter, composer, translator and publisher whose work is sung through Psalter:</p>

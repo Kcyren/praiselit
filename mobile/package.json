@@ -1,0 +1,12 @@
+{
+  "name": "psalter-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Psalter for Android: the whole web app inside the APK (Capacitor). Built by .github/workflows/apps.yml.",
+  "devDependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "6.2.0",
+    "@capacitor/core": "6.2.0"
+  }
+}

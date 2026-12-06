@@ -371,8 +371,8 @@ function Gauge({ cents, inTune }: { cents: number | null; inTune: boolean }) {
         const [x2, y2] = polar(centsDeg(c), R - (big ? 26 : 20));
         return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={c === 0 ? 'stroke-ok' : 'stroke-muted/50'} strokeWidth={big ? 2.5 : 1.5} strokeLinecap="round" />;
       })}
-      <text x={polar(-SPAN - 8, R - 2)[0]} y={polar(-SPAN, R)[1] + 18} className="fill-muted text-[15px] font-semibold" textAnchor="middle">♭</text>
-      <text x={polar(SPAN + 8, R - 2)[0]} y={polar(SPAN, R)[1] + 18} className="fill-muted text-[15px] font-semibold" textAnchor="middle">♯</text>
+      <text x={polar(-SPAN - 8, R - 2)[0]} y={polar(-SPAN, R)[1] + 18} className="fill-muted text-[0.9375rem] font-semibold" textAnchor="middle">♭</text>
+      <text x={polar(SPAN + 8, R - 2)[0]} y={polar(SPAN, R)[1] + 18} className="fill-muted text-[0.9375rem] font-semibold" textAnchor="middle">♯</text>
       {/* needle */}
       <g style={{ transform: `rotate(${deg}deg)`, transformOrigin: `${CX}px ${CY}px`, transition: 'transform 140ms cubic-bezier(.2,.8,.2,1)' }}>
         <line x1={CX} y1={CY - 40} x2={CX} y2={CY - R + 2} className={cents === null ? 'stroke-line' : inTune ? 'stroke-ok' : 'stroke-accent'} strokeWidth={3.5} strokeLinecap="round" />

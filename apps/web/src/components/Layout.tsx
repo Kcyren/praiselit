@@ -3,6 +3,8 @@ import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Inf
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { TextSizePicker } from './ui';
+import { IS_APP } from '../lib/platform';
 import { WelcomeTour } from './WelcomeTour';
 import { useInstall } from '../lib/install';
 
@@ -39,7 +41,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
     `flex items-center gap-3 h-11 px-3 rounded-xl font-medium transition ${
       active ? 'bg-accent/15 text-accent' : 'text-muted hover:text-ink hover:bg-raised'
     }`;
-  const heading = 'px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted/70';
+  const heading = 'px-3 pt-4 pb-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted/70';
   return (
     <>
       <div className={`px-5 flex items-center border-b border-line/40 ${onClose ? 'py-4' : 'pt-6 pb-5'}`}>
@@ -78,12 +80,20 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
               <Settings size={20} /> Settings
             </NavLink>
             <ThemeToggle withLabel />
+            <div className="flex items-center gap-3 px-3 py-1.5">
+              <span className="text-muted font-medium flex-1">Text size</span>
+              <TextSizePicker />
+            </div>
             <NavLink to='/about' className={({ isActive }) => row(isActive)}>
               <Info size={20} /> About & Credits
             </NavLink>
-            {!installed && (
+            {IS_APP ? (
+              <NavLink to='/install' className={({ isActive }) => row(isActive)}>
+                <Download size={20} /> New version?
+              </NavLink>
+            ) : (
               <NavLink to='/install' className="flex items-center gap-3 h-11 px-3 rounded-xl font-medium text-accent hover:bg-raised">
-                <Download size={20} /> Install app
+                <Download size={20} /> {installed ? 'Download the app' : 'Install app'}
               </NavLink>
             )}
           </div>
@@ -157,7 +167,7 @@ export function Layout() {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-medium transition ${
+                  `flex flex-col items-center justify-center gap-0.5 h-16 text-[0.6875rem] font-medium transition ${
                     isActive ? 'text-accent' : 'text-muted'
                   }`
                 }
@@ -168,7 +178,7 @@ export function Layout() {
             ))}
             <button
               onClick={() => setDrawer(true)}
-              className="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-medium text-muted"
+              className="flex flex-col items-center justify-center gap-0.5 h-16 text-[0.6875rem] font-medium text-muted"
               aria-label="Open menu"
             >
               <Menu size={22} />

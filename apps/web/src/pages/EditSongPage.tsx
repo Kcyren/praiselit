@@ -309,7 +309,7 @@ export function EditSongPage() {
           ) : tab === 'code' ? (
             <>
               <textarea
-                className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[15px] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y"
+                className="w-full min-h-[60vh] rounded-2xl bg-raised p-4 font-mono text-[0.9375rem] leading-relaxed outline-none border border-transparent focus:border-accent/60 resize-y"
                 value={form.body}
                 onChange={(e) => up('body', e.target.value)}
                 spellCheck={false}

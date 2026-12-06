@@ -1,4 +1,5 @@
 /** "Install the app" support: Android/desktop native prompt, iPhone instructions, installed detection. */
+import { IS_APP } from './platform';
 import { create } from 'zustand';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -35,7 +36,7 @@ interface InstallState {
 
 export const useInstall = create<InstallState>()((set, get) => ({
   deferred: null,
-  installed: typeof window !== 'undefined' && isInstalled(),
+  installed: IS_APP || (typeof window !== 'undefined' && isInstalled()),
   promptInstall: async () => {
     const e = get().deferred;
     if (!e) return false;

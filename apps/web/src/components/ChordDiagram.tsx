@@ -21,7 +21,7 @@ function GuitarDiagram({ v }: { v: NamedVoicing }) {
       {top <= 1 ? (
         <rect x={x0 - 2} y={y0 - 6} width={sx * 5 + 4} height={6} rx={2} className="fill-ink" />
       ) : (
-        <text x={x0 - 10} y={y0 + sy / 2 + 5} textAnchor="end" className="fill-accent text-[13px] font-bold">{top}fr</text>
+        <text x={x0 - 10} y={y0 + sy / 2 + 5} textAnchor="end" className="fill-accent text-[0.8125rem] font-bold">{top}fr</text>
       )}
       {Array.from({ length: frets + 1 }, (_, i) => (
         <line key={`f${i}`} x1={x0} x2={x0 + sx * 5} y1={y0 + i * sy} y2={y0 + i * sy} className="stroke-line" strokeWidth={1.6} />
@@ -34,17 +34,17 @@ function GuitarDiagram({ v }: { v: NamedVoicing }) {
       )}
       {v.frets.map((f, i) => {
         const x = x0 + i * sx;
-        if (f === -1) return <text key={i} x={x} y={y0 - 14} textAnchor="middle" className="fill-muted text-[14px] font-bold">×</text>;
+        if (f === -1) return <text key={i} x={x} y={y0 - 14} textAnchor="middle" className="fill-muted text-[0.875rem] font-bold">×</text>;
         if (f === 0) return <circle key={i} cx={x} cy={y0 - 18} r={6} className="stroke-ink fill-none" strokeWidth={1.8} />;
         if (barreStrings.length >= 2 && f === v.barre) return null;
         return <circle key={i} cx={x} cy={y0 + (row(f) - 0.5) * sy} r={9.5} className="fill-accent" />;
       })}
       {/* string names under the diagram */}
       {GUITAR_STRINGS.map((s, i) => (
-        <text key={i} x={x0 + i * sx} y={y0 + frets * sy + 22} textAnchor="middle" className={`text-[13px] font-bold ${i === 0 || i === 5 ? 'fill-accent' : 'fill-muted'}`}>{s.name}</text>
+        <text key={i} x={x0 + i * sx} y={y0 + frets * sy + 22} textAnchor="middle" className={`text-[0.8125rem] font-bold ${i === 0 || i === 5 ? 'fill-accent' : 'fill-muted'}`}>{s.name}</text>
       ))}
-      <text x={x0} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[9px]">low</text>
-      <text x={x0 + 5 * sx} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[9px]">high</text>
+      <text x={x0} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[0.5625rem]">low</text>
+      <text x={x0 + 5 * sx} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[0.5625rem]">high</text>
     </svg>
   );
 }
@@ -67,7 +67,7 @@ function BassDiagram({ chord }: { chord: string }) {
   return (
     <div className="flex flex-col items-center">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-44 h-auto" role="img" aria-label="Bass diagram">
-        <text x={x0 - 10} y={y0 + sy / 2 + 5} textAnchor="end" className="fill-accent text-[13px] font-bold">{start}fr</text>
+        <text x={x0 - 10} y={y0 + sy / 2 + 5} textAnchor="end" className="fill-accent text-[0.8125rem] font-bold">{start}fr</text>
         {Array.from({ length: frets + 1 }, (_, i) => (
           <line key={i} x1={x0} x2={x0 + sx * 3} y1={y0 + i * sy} y2={y0 + i * sy} className="stroke-line" strokeWidth={1.6} />
         ))}
@@ -76,19 +76,19 @@ function BassDiagram({ chord }: { chord: string }) {
         {extraRoots.map((r) => (
           <g key={`x${r.string}${r.fret}`}>
             <circle cx={x0 + r.string * sx} cy={y0 + (r.fret - start + 0.5) * sy} r={10} className="fill-accent/30 stroke-accent" strokeWidth={1.5} />
-            <text x={x0 + r.string * sx} y={y0 + (r.fret - start + 0.5) * sy + 4} textAnchor="middle" className="fill-ink text-[10px] font-bold">R</text>
+            <text x={x0 + r.string * sx} y={y0 + (r.fret - start + 0.5) * sy + 4} textAnchor="middle" className="fill-ink text-[0.625rem] font-bold">R</text>
           </g>
         ))}
         {b.pattern.filter((p) => inWindow(p.fret)).map((p) => (
           <g key={`p${p.string}${p.fret}`}>
             <circle cx={x0 + p.string * sx} cy={y0 + (p.fret - start + 0.5) * sy} r={11} className={p.role === 'R' ? 'fill-accent' : 'fill-worship'} />
-            <text x={x0 + p.string * sx} y={y0 + (p.fret - start + 0.5) * sy + 4} textAnchor="middle" className="fill-white text-[11px] font-bold">{p.role === '8' ? '8va' : p.role}</text>
+            <text x={x0 + p.string * sx} y={y0 + (p.fret - start + 0.5) * sy + 4} textAnchor="middle" className="fill-white text-[0.6875rem] font-bold">{p.role === '8' ? '8va' : p.role}</text>
           </g>
         ))}
         {names.map((n, i) => (
-          <text key={n} x={x0 + i * sx} y={y0 + frets * sy + 22} textAnchor="middle" className={`text-[13px] font-bold ${i === 0 ? 'fill-accent' : 'fill-muted'}`}>{n}</text>
+          <text key={n} x={x0 + i * sx} y={y0 + frets * sy + 22} textAnchor="middle" className={`text-[0.8125rem] font-bold ${i === 0 ? 'fill-accent' : 'fill-muted'}`}>{n}</text>
         ))}
-        <text x={x0} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[9px]">low</text>
+        <text x={x0} y={y0 + frets * sy + 38} textAnchor="middle" className="fill-muted text-[0.5625rem]">low</text>
       </svg>
       <p className="text-sm text-center">Play <b className="text-accent">{b.root}</b> (the root{chord.includes('/') ? ' from the slash chord' : ''})</p>
       <div className="flex gap-3 text-xs text-muted mt-1">
@@ -207,7 +207,7 @@ export function ChordDiagramPopover({ chord, onClose, capo: songCapo = 0 }: { ch
             {help && (
               <div className="mt-2 rounded-xl bg-raised p-3 text-sm space-y-1.5">
                 <p>Imagine the guitar standing up, facing you. The lines going down are the <b>6 strings</b>:</p>
-                <ul className="space-y-0.5 text-[13px]">
+                <ul className="space-y-0.5 text-[0.8125rem]">
                   {GUITAR_STRINGS.map((s) => <li key={s.long}><b className="font-mono inline-block w-4">{s.name}</b> {s.long}</li>)}
                 </ul>
                 <p>The <b>low E</b> is the thickest string, nearest your face when you hold the guitar. The <b>high e</b> is the thinnest, nearest the floor.</p>

@@ -79,6 +79,11 @@ function useThemeAttr() {
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [theme]);
+  // App-wide text size: every rem-based size (text, spacing, buttons) follows the root font size.
+  const textSize = useSettings((s) => s.textSize);
+  useEffect(() => {
+    document.documentElement.dataset.text = textSize ?? 'medium';
+  }, [textSize]);
 }
 
 export function App() {

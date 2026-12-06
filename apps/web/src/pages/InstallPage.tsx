@@ -1,6 +1,7 @@
+import { webOrigin, IS_APP, DOWNLOADS_URL } from '../lib/platform';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Share, PlusSquare, CheckCircle2, MoreVertical, WifiOff, Smartphone, Copy, Check, Laptop } from 'lucide-react';
+import { Download, Share, PlusSquare, CheckCircle2, MoreVertical, WifiOff, Smartphone, Copy, Check, Laptop, PackageOpen } from 'lucide-react';
 import { detectPlatform, isIosNonSafari, useInstall, type Platform } from '../lib/install';
 import { PageHeader, Segmented } from '../components/ui';
 import { LogoMark } from '../components/Logo';
@@ -11,7 +12,7 @@ export function InstallPage() {
   const [platform, setPlatform] = useState<Platform>(detectPlatform());
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
-  const link = location.origin;
+  const link = webOrigin();
 
   useEffect(() => {
     void QRCode.toDataURL(link, { margin: 1, width: 420, color: { dark: '#0E1726', light: '#FFFFFF' } }).then(setQr);
@@ -43,6 +44,36 @@ export function InstallPage() {
             )}
           </div>
         )}
+
+        {/* Full apps with everything inside: they keep working even if the website address stops working. */}
+        <div className="card p-5">
+          <div className="flex items-start gap-3">
+            <div className="h-11 w-11 icon-tile shrink-0"><PackageOpen size={20} /></div>
+            <div className="min-w-0">
+              <div className="font-semibold">{IS_APP ? 'Get the newest version' : 'Download the full app'}</div>
+              <p className="text-sm text-muted mt-0.5">
+                The whole of Psalter in one file for Android or Windows. It doesn't need this website, so it keeps working
+                even if the web address ever stops working. Your songs and lineups stay on your device.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+            <a className="btn-primary" href={DOWNLOADS_URL} target="_blank" rel="noreferrer">
+              <Smartphone size={18} /> Android (.apk)
+            </a>
+            <a className="btn-soft" href={DOWNLOADS_URL} target="_blank" rel="noreferrer">
+              <Laptop size={18} /> Windows (.exe)
+            </a>
+          </div>
+          <details className="mt-3 text-sm text-muted">
+            <summary className="cursor-pointer font-medium text-ink">How to install the downloaded file</summary>
+            <ul className="list-disc pl-5 mt-2 space-y-1">
+              <li><b>Android:</b> on the download page tap <b>Psalter-android.apk</b>, open it, and allow <i>Install unknown apps</i> for your browser when asked.</li>
+              <li><b>Windows:</b> download <b>Psalter-Setup.exe</b> (installs with a Start menu icon) or <b>Psalter-portable.exe</b> (runs from a USB stick). It includes the <b>church laptop hub</b>: open Psalter and phones on the same Wi-Fi or hotspot can join, with no internet and nothing else to install. If SmartScreen warns, choose <i>More info → Run anyway</i>.</li>
+              <li>Your songs live on each device. Use <b>Settings → Backup</b> to move them between the website and the app.</li>
+            </ul>
+          </details>
+        </div>
 
         <div className="flex justify-center">
           <Segmented value={platform} onChange={setPlatform} options={[

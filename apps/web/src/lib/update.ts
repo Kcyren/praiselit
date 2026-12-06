@@ -1,6 +1,7 @@
 /** App updates: the service worker downloads a new version in the background; we ask before switching. */
 import { create } from 'zustand';
 import { registerSW } from 'virtual:pwa-register';
+import { IS_APP } from './platform';
 
 interface UpdateState {
   available: boolean;
@@ -19,6 +20,8 @@ export const useUpdate = create<UpdateState>()((set) => ({
 }));
 
 export function startUpdates(): void {
+  // The Android / Windows apps carry their own files; a new version is a new download (Install page).
+  if (IS_APP || !/^https?:$/.test(location.protocol)) return;
   updateSW = registerSW({
     immediate: true,
     onNeedRefresh: () => useUpdate.setState({ available: true }),

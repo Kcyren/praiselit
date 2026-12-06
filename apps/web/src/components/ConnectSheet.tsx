@@ -1,3 +1,4 @@
+import { webOrigin, IS_DESKTOP_APP, DOWNLOADS_URL } from '../lib/platform';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -158,8 +159,8 @@ function useHub(enabled: boolean) {
 
 function HubPanel({ code }: { code: string }) {
   const fromHub = location.port === '8090';
-  const laptop = deviceKind() === 'laptop';
-  const [on, setOn] = useState(fromHub || hubEnabled());
+  const laptop = deviceKind() === 'laptop' && !IS_DESKTOP_APP;
+  const [on, setOn] = useState(fromHub || IS_DESKTOP_APP || hubEnabled());
   const info = useHub(on);
   const ip = info?.ips[0];
   const url = ip ? `http://${ip}:${info!.port}/live/${code}` : '';
@@ -170,6 +171,12 @@ function HubPanel({ code }: { code: string }) {
       <p className="text-sm text-muted">
         The church laptop becomes the meeting point. Everyone scans <b>one</b> QR and they're in (no scanning back). Also needed for OBS without internet.
       </p>
+      {IS_DESKTOP_APP && (
+        <p className="text-sm rounded-xl bg-ok/10 text-ink p-3">
+          <b>Built into this app.</b> The hub starts when Psalter opens. The first time, Windows asks about the
+          firewall: tick <b>Private networks</b> and click <b>Allow</b>, so phones can connect.
+        </p>
+      )}
       {laptop && !fromHub && (
         <label className="flex items-center gap-3 rounded-xl bg-raised p-3 cursor-pointer">
           <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--accent))]" checked={on} onChange={(e) => { setHubEnabled(e.target.checked); setOn(e.target.checked); }} />
@@ -178,7 +185,7 @@ function HubPanel({ code }: { code: string }) {
       )}
       {on && info === undefined && <p className="text-sm text-muted">Looking for the hub…</p>}
       {on && info === null && (
-        <p className="text-sm text-praise">Hub not found. Double-click <b>Start Psalter Hub</b> on this laptop, then wait a few seconds.</p>
+        <p className="text-sm text-praise">{IS_DESKTOP_APP ? <>The hub couldn&apos;t start. Another hub may already be running on this laptop: close it and restart Psalter.</> : <>Hub not found. Double-click <b>Start Psalter Hub</b> on this laptop, then wait a few seconds.</>}</p>
       )}
       {url && (
         <div className="text-center space-y-2">
@@ -188,7 +195,8 @@ function HubPanel({ code }: { code: string }) {
         </div>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {laptop && !fromHub && <a href="/psalter-hub.zip" download className="text-sm text-accent font-semibold">Download Psalter Hub (laptop, 1 time)</a>}
+        {laptop && !fromHub && <a href={DOWNLOADS_URL} target="_blank" rel="noreferrer" className="text-sm text-accent font-semibold">Get the Windows app (hub built in)</a>}
+        {laptop && !fromHub && <a href="/psalter-hub.zip" download className="text-sm text-muted font-semibold">Hub only (.zip, needs Node.js)</a>}
         <Link to="/help/connect#hub" className="text-sm text-accent font-semibold">How to set up the hub</Link>
       </div>
     </section>
@@ -196,7 +204,7 @@ function HubPanel({ code }: { code: string }) {
 }
 
 function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: string; onCleanMode?: () => void; onPair: () => void }) {
-  const url = `${location.origin}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
+  const url = `${webOrigin()}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
   const qr = useQr(url);
   const [opened, setOpened] = useState<string | null>(null);
   const kind = deviceKind();
@@ -256,7 +264,7 @@ function Stream({ code }: { code: string }) {
   const [look, setLook] = useState<'bar' | 'shadow' | 'green' | 'slides'>('bar');
   const hub = useHub(hubEnabled() || location.port === '8090');
   const [offline, setOffline] = useState(false);
-  const base = offline && hub ? 'http://localhost:8090' : location.origin;
+  const base = offline && hub ? 'http://localhost:8090' : webOrigin();
   const url = look === 'slides' ? `${base}/live/${code}?role=display&stream=1` : `${base}/live/${code}?role=overlay&look=${look}`;
   return (
     <div className="space-y-3">

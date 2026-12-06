@@ -188,7 +188,7 @@ export function ImportSongsPage() {
     return (
       <div className="max-w-xl mx-auto px-4 md:px-8 py-16 text-center">
         <div className="mx-auto h-16 w-16 rounded-full bg-ok/15 text-ok grid place-items-center mb-5"><Check size={32} /></div>
-        <h1 className="font-serif text-3xl font-semibold">{result.added} song{result.added === 1 ? '' : 's'} added</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold">{result.added} song{result.added === 1 ? '' : 's'} added</h1>
         <p className="text-muted mt-2">
           {result.versions > 0 && <>{result.versions} of them {result.versions === 1 ? 'is a new chord version' : 'are new chord versions'} of songs you already had. </>}
           They're saved on this device and work offline.

@@ -119,14 +119,14 @@ export function SongPage() {
           )}
           {yt && (
             <button className={`flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition ${video ? 'text-accent' : ''}`} aria-label="Play with video" onClick={() => setVideo((v) => !v)}>
-              <Youtube size={20} /><span className="text-[10px] font-medium leading-none">Video</span>
+              <Youtube size={20} /><span className="text-[0.625rem] font-medium leading-none">Video</span>
             </button>
           )}
           <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label={fav ? 'Remove favorite' : 'Add favorite'} onClick={() => toggleFavorite(song.id)}>
-            <Heart size={19} className={fav ? 'fill-accent text-accent' : ''} /><span className="text-[10px] font-medium leading-none">Favorite</span>
+            <Heart size={19} className={fav ? 'fill-accent text-accent' : ''} /><span className="text-[0.625rem] font-medium leading-none">Favorite</span>
           </button>
           <button className="flex flex-col items-center justify-center gap-0.5 min-w-[2.75rem] h-12 px-1.5 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="More" onClick={() => setMenu(true)}>
-            <MoreHorizontal size={20} /><span className="text-[10px] font-medium leading-none">More</span>
+            <MoreHorizontal size={20} /><span className="text-[0.625rem] font-medium leading-none">More</span>
           </button>
         </div>
         {/* Arrangement roadmap */}
@@ -205,7 +205,7 @@ export function SongPage() {
             {song.source === 'mine' && <span className="pill bg-accent/15 text-accent">My version</span>}
             {song.variantName && <span className="pill bg-raised text-muted">{song.variantName}</span>}
           </div>
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold leading-tight">{song.title}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-semibold leading-tight">{song.title}</h1>
           <p className="text-muted mt-1">{song.artist}</p>
           <div className="flex flex-wrap gap-2 mt-4 text-sm">
             <Meta label="Key">
@@ -300,7 +300,7 @@ export function SongPage() {
                 title="Reset to original key"
               >
                 {currentKey}
-                {transpose !== 0 && <div className="text-[10px] text-muted font-sans -mt-0.5">{transpose > 0 ? '+' : ''}{transpose}</div>}
+                {transpose !== 0 && <div className="text-[0.625rem] text-muted font-sans -mt-0.5">{transpose > 0 ? '+' : ''}{transpose}</div>}
               </button>
               <button className="icon-btn" aria-label="Transpose up" onClick={() => setT(transpose + 1)}>
                 <Plus size={18} />

@@ -5,6 +5,8 @@ import { persist } from 'zustand/middleware';
 export type Theme = 'system' | 'dark' | 'light' | 'stage' | 'bonfire';
 export type ChordMode = 'chords' | 'nashville' | 'lyrics';
 export type LyricFont = 'serif' | 'sans' | 'mono';
+/** Size of all text and controls across the app (song lyrics keep their own size). */
+export type TextSize = 'small' | 'medium' | 'large';
 
 export interface SongPrefs {
   transpose: number;
@@ -12,6 +14,7 @@ export interface SongPrefs {
 
 interface SettingsState {
   theme: Theme;
+  textSize: TextSize;
   fontSize: number;
   lyricFont: LyricFont;
   chordMode: ChordMode;
@@ -36,6 +39,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       theme: 'dark',
+      textSize: 'medium',
       fontSize: 20,
       lyricFont: 'serif',
       chordMode: 'chords',

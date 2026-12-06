@@ -1,3 +1,4 @@
+import { webOrigin, IS_DESKTOP_APP } from './platform';
 /**
  * Live sync: one leader drives, every connected device follows.
  *
@@ -190,7 +191,8 @@ export function hubSocketUrl(): string | null {
 }
 
 const HUB_KEY = 'psalter-use-hub';
-export const hubEnabled = () => localStorage.getItem(HUB_KEY) === '1';
+// The Windows app always runs the hub, so it never needs the opt-in.
+export const hubEnabled = () => IS_DESKTOP_APP || localStorage.getItem(HUB_KEY) === '1';
 export const setHubEnabled = (on: boolean) => (on ? localStorage.setItem(HUB_KEY, '1') : localStorage.removeItem(HUB_KEY));
 
 export interface HubInfo {
@@ -453,7 +455,7 @@ export function controlKeyFor(setId: string): string {
 }
 
 export function controlUrl(code: string, key: string): string {
-  return `${location.origin}/live/${code}?role=controller&key=${encodeURIComponent(key)}`;
+  return `${webOrigin()}/live/${code}?role=controller&key=${encodeURIComponent(key)}`;
 }
 
 /** Snapshot for followers: includes every song's text so audience phones don't need the library. */
@@ -478,5 +480,5 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>): Sha
 }
 
 export function joinUrl(code: string): string {
-  return `${location.origin}/live/${code}`;
+  return `${webOrigin()}/live/${code}`;
 }

@@ -51,7 +51,7 @@ export function AdminPage() {
           <LogoMark size={32} />
           <div className="leading-tight hidden md:block">
             <div className="font-serif font-semibold">Psalter</div>
-            <div className="text-[11px] uppercase tracking-wider text-muted">Admin</div>
+            <div className="text-[0.6875rem] uppercase tracking-wider text-muted">Admin</div>
           </div>
         </div>
         <nav className="flex md:flex-col gap-1 px-2 md:px-3 flex-1 items-center md:items-stretch overflow-x-auto">

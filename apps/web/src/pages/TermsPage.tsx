@@ -25,7 +25,7 @@ export function TermsPage() {
           <a href="#privacy" className="text-accent hover:underline">5. Privacy</a>
         </nav>
 
-        <div className="card p-6 md:p-10 leading-relaxed space-y-4 text-[16px] [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:pt-6 [&_h2]:scroll-mt-6 [&_h3]:font-semibold [&_h3]:pt-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5">
+        <div className="card p-6 md:p-10 leading-relaxed space-y-4 text-[1rem] [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:pt-6 [&_h2]:scroll-mt-6 [&_h3]:font-semibold [&_h3]:pt-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5">
           <p>
             Welcome to Psalter. By using the Psalter website or app (“Psalter”, “we”, “us”), you agree to these terms.
             Please read them carefully. If you do not agree, please do not use Psalter.

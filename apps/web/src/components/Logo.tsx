@@ -38,7 +38,7 @@ export function Logo() {
       <LogoMark size={38} />
       <div className="leading-tight">
         <div className="font-serif text-[1.35rem] tracking-[0.18em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>PSALTER</div>
-        <div className="text-[10.5px] text-muted">Songs of worship, for the whole church.</div>
+        <div className="text-[0.65625rem] text-muted">Songs of worship, for the whole church.</div>
       </div>
     </Link>
   );

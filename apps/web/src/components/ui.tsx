@@ -3,6 +3,7 @@ import { ArrowLeft, Heart } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SongRecord } from '@psalter/core';
 import { useUserData } from '../lib/userdata';
+import { useSettings, type TextSize } from '../lib/settings';
 
 export function PageHeader({
   title,
@@ -17,7 +18,7 @@ export function PageHeader({
 }) {
   const nav = useNavigate();
   return (
-    <header className="px-4 md:px-8 pt-6 md:pt-10 pb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
+    <header className="px-4 md:px-8 pt-4 sm:pt-6 md:pt-10 pb-3 sm:pb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
       {back && (
         <button
           className="icon-btn -ml-2 shrink-0"
@@ -28,8 +29,8 @@ export function PageHeader({
         </button>
       )}
       <div className="flex-1 min-w-[11rem]">
-        <h1 className="font-serif text-2xl md:text-3xl font-semibold truncate">{title}</h1>
-        {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
+        <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-semibold leading-tight truncate">{title}</h1>
+        {subtitle && <p className="text-sm sm:text-base text-muted mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-1 ml-auto max-w-full">{actions}</div>}
     </header>
@@ -150,6 +151,37 @@ export function Segmented<T extends string>({
   );
 }
 
+/** Small / Medium / Large text for the whole app. Each "A" is drawn at its own size so the choice is visible. */
+export function TextSizePicker({ className = '' }: { className?: string }) {
+  const textSize = useSettings((s) => s.textSize ?? 'medium');
+  const set = useSettings((s) => s.set);
+  const opts: { value: TextSize; label: string; px: number }[] = [
+    { value: 'small', label: 'Small', px: 12 },
+    { value: 'medium', label: 'Medium', px: 15 },
+    { value: 'large', label: 'Large', px: 18 },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Text size" className={`inline-flex p-1 rounded-xl bg-raised ${className}`}>
+      {opts.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={textSize === o.value}
+          aria-label={o.label}
+          title={o.label}
+          onClick={() => set({ textSize: o.value })}
+          className={`flex-1 min-w-[3.25rem] h-10 px-2 rounded-lg flex flex-col items-center justify-center leading-none transition ${
+            textSize === o.value ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
+          }`}
+        >
+          <span className="font-serif font-semibold" style={{ fontSize: o.px }}>A</span>
+          <span className="text-[0.625rem] font-medium mt-0.5">{o.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** An icon button that always shows a short word under (phones) or beside (wider) the icon. */
 export function IconLabel({ icon, label, title, onClick, to, disabled, className = '' }: {
   icon: ReactNode;
@@ -160,7 +192,7 @@ export function IconLabel({ icon, label, title, onClick, to, disabled, className
   disabled?: boolean;
   className?: string;
 }) {
-  const cls = `inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[3rem] h-12 sm:h-10 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-medium text-muted hover:text-ink hover:bg-raised transition disabled:opacity-40 ${className}`;
+  const cls = `inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[3rem] h-12 sm:h-10 px-2 sm:px-3 rounded-xl text-[0.6875rem] sm:text-sm font-medium text-muted hover:text-ink hover:bg-raised transition disabled:opacity-40 ${className}`;
   if (to) return <Link to={to} className={cls} title={title}>{icon}<span className="leading-none">{label}</span></Link>;
   return <button type="button" className={cls} title={title} onClick={onClick} disabled={disabled}>{icon}<span className="leading-none">{label}</span></button>;
 }
