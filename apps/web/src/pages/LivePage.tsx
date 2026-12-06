@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode';
 import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
-  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle,
+  Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop,
 } from 'lucide-react';
 import { transposeKey, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
-import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, joinUrl, liveSnapshot, newSessionCode, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
+import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, hubInfo, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
 import { inviteCode } from '../lib/peer';
 import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
@@ -29,6 +29,7 @@ import { SlideStage } from '../components/SlideStage';
 import { WelcomeLoop } from '../components/WelcomeLoop';
 import { EMPTY_PROFILE, parseLocalDateTime, type Announcement } from '../lib/church';
 import { useSwipe } from '../lib/swipe';
+import { IS_DESKTOP_APP } from '../lib/platform';
 
 // ============================== Entry ==============================
 
@@ -36,6 +37,47 @@ export function LivePage() {
   const [params] = useSearchParams();
   const setId = params.get('set');
   return setId ? <LiveLeader setId={setId} /> : <LiveHome />;
+}
+
+/**
+ * Windows app: the hub runs inside it, so say so right on the Lead page
+ * (people looked for it under "Join without internet", which is for phones).
+ */
+function HubHomeCard() {
+  const [info, setInfo] = useState<HubInfo | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    const check = () => void hubInfo().then((i) => live && setInfo(i));
+    check();
+    const t = setInterval(check, 5000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, []);
+  const ip = info?.ips[0];
+  return (
+    <section className="card p-5 md:p-6 space-y-3 border-l-4 border-accent">
+      <h2 className="font-semibold text-lg flex items-center gap-2"><Laptop size={20} className="text-accent" /> This laptop is your hub (no internet needed)</h2>
+      {info === undefined && <p className="text-sm text-muted">Starting the hub…</p>}
+      {info === null && <p className="text-sm text-praise">The hub isn&apos;t running. Another Psalter may already be open: close all of them and open Psalter again.</p>}
+      {info && (
+        <>
+          <ol className="text-sm space-y-1.5 list-decimal pl-5">
+            <li>Connect this laptop and everyone&apos;s phones to the <b>same hotspot or Wi-Fi</b> (no data needed).</li>
+            <li>Below, under <b>Lead a session</b>, tap <b>Lead</b> on today&apos;s lineup. You get a 4-digit code.</li>
+            <li>Tell people: open the browser and type the address below, tap <b>Lead</b>, then type the code. (Or <b>Connect</b> shows a QR they can scan.)</li>
+          </ol>
+          <div className="rounded-2xl bg-raised p-3 text-center">
+            <div className="text-xs font-semibold text-muted uppercase tracking-wider">Address for phones</div>
+            {ip ? <div className="font-mono text-3xl font-bold tracking-wide mt-1 break-all">{ip}:{info.port}</div>
+              : <div className="text-sm text-praise mt-1">Not on a Wi-Fi or hotspot yet. Connect this laptop to one first.</div>}
+          </div>
+          <p className="text-xs text-muted">The first time, Windows asks about the firewall: tick <b>Private networks</b> and click <b>Allow</b>, or phones can&apos;t reach this laptop.</p>
+        </>
+      )}
+    </section>
+  );
 }
 
 function LiveHome() {
@@ -58,6 +100,7 @@ function LiveHome() {
     <div className="max-w-3xl mx-auto pb-10">
       <PageHeader title="Lead" subtitle="One leader moves the song; every phone, tablet and screen follows." />
       <div className="px-4 md:px-8 space-y-6">
+        {IS_DESKTOP_APP && <HubHomeCard />}
         <Tip id="live-how" title="How Lead works">
           The <b>leader</b> starts a session from a lineup and gets a 4-digit code. Everyone else taps <b>Join</b>, enters the code, and picks
           <b> Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage</b> or <b>Screen</b>. When the leader moves to the chorus, every screen follows.

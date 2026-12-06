@@ -114,8 +114,11 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 function Phones({ code, online, onPair, canPair }: { code: string; online: boolean; onPair: () => void; canPair: boolean }) {
   const qr = useQr(joinUrl(code));
+  const hubFirst = IS_DESKTOP_APP || location.port === '8090';
   return (
     <div className="space-y-5">
+      {/* Windows app (or a page opened from the hub): the hub is the easy way, so it comes first. */}
+      {hubFirst && <HubPanel code={code} />}
       <section className={`space-y-3 ${online ? '' : 'opacity-60'}`}>
         <h3 className="font-semibold flex items-center gap-2"><Wifi size={17} className="text-ok" /> With internet</h3>
         <div className="text-center">
@@ -135,7 +138,7 @@ function Phones({ code, online, onPair, canPair }: { code: string; online: boole
         <button className="btn-primary w-full h-12" disabled={!canPair} onClick={onPair}><UserPlus size={18} /> Add a phone</button>
         <p className="text-xs text-muted">Bad camera? Use <b>Send the code</b> (text message, Quick Share, Bluetooth). Anyone already connected can add the next person.</p>
       </section>
-      <HubPanel code={code} />
+      {!hubFirst && <HubPanel code={code} />}
     </div>
   );
 }
