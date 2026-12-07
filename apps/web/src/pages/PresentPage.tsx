@@ -21,7 +21,7 @@ import { useMedia, useWakeLock } from '../lib/hooks';
 import { useLongPress, useSwipe } from '../lib/swipe';
 import { openOnSecondScreen } from '../lib/screens';
 import { Sheet } from './SongPage';
-import { goBack } from '../lib/backStack';
+import { goBack, useBackCloses } from '../lib/backStack';
 
 /** What one output screen shows. */
 type Show = 'slide' | 'black' | 'logo' | 'clear';
@@ -42,6 +42,7 @@ export function PresentPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const view = params.get('view');
+  const nav = useNavigate();
   const { sets, loaded, load } = useSets();
   const byId = useLibrary((s) => s.byId);
   const pagesVersion = usePages((s) => s.byId);
@@ -68,6 +69,19 @@ export function PresentPage() {
     [church.announcements, church.loop.showWelcome],
   );
 
+  // Deleted lineup or an old link: say so, with a way out (not an endless black screen).
+  if (loaded && !folder && !view)
+    return (
+      <div className="fixed inset-0 bg-[#05070c] text-white grid place-items-center p-6 text-center">
+        <div className="space-y-4 max-w-xs">
+          <p className="text-lg font-semibold">This lineup isn't on this device</p>
+          <p className="text-sm text-white/60">It may have been deleted, or the link is from another phone.</p>
+          <a href="/lineups" className="btn-primary inline-flex" onClick={(e) => { e.preventDefault(); goBack(nav, '/lineups'); }}>
+            <ChevronLeft size={18} /> Back to Lineups
+          </a>
+        </div>
+      </div>
+    );
   if (!folder || !style) return <div className="fixed inset-0 bg-black" />;
   if (view === 'projector' || view === 'stream')
     return <OutputWindow id={id} deck={deck} style={style} kind={view === 'stream' ? 'stream' : 'audience'} look={params.get('look') ?? 'bar'} loopSlides={loopSlides} />;
@@ -264,7 +278,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
         <header className="h-14 px-3 flex items-center gap-2 border-b border-white/10 shrink-0">
           <button className="btn h-10 px-3 bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => setParams({})}><X size={18} /> Close presenter</button>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">{folder.service ? `${folder.service} · ` : ''}{folder.name}</div>
+            <div className="font-semibold truncate">{[folder.service, folder.name].filter(Boolean).join(' · ') || 'Lineup'}</div>
             <div className="text-xs text-white/50">Slide {state.index + 1} / {deck.length} · ← → or clicker · B black</div>
           </div>
           <Clocks />
@@ -303,8 +317,8 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
       <header className="h-14 px-2 flex items-center gap-1.5 border-b border-white/10 shrink-0">
         <button className="btn h-10 px-2.5 bg-transparent hover:bg-white/10 text-white text-sm" onClick={() => goBack(nav, `/lineups/${id}`)}><X size={20} /> Exit</button>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold truncate text-sm sm:text-base">{folder.name}</div>
-          <div className="text-xs text-white/50">{state.loop ? 'Welcome loop' : `Slide ${state.index + 1} of ${deck.length}`}{wide ? ' · swipe, tap or ← →' : ' · swipe to move'}</div>
+          <div className="font-semibold truncate text-sm sm:text-base">{folder.name || folder.service || 'Lineup'}</div>
+          <div className="text-xs text-white/50 truncate">{state.loop ? 'Welcome loop' : `Slide ${state.index + 1} of ${deck.length}`}{wide ? ' · swipe, tap or ← →' : ' · swipe to move'}</div>
         </div>
         <button className={`btn h-10 px-3 text-sm ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={15} /> Black</button>
         {wide && <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setParams({ mode: 'presenter' })}><Presentation size={16} /> Presenter</button>}
@@ -492,6 +506,7 @@ function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [chrome, setChrome] = useState(true);
+  useBackCloses(onExit);
   useSwipe(box, { onNext, onPrev });
   useLongPress(box, () => setChrome(true));
   useEffect(() => {

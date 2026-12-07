@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { Trash2, X } from 'lucide-react';
 import { keyDistance, parseKey, setChordAt, transposeChord, type ParsedSong } from '@psalter/core';
 
@@ -22,6 +23,7 @@ interface Target {
 /** Tap any word to put a chord right above it: chords live on top of the lyrics while you edit. */
 export function TapChordEditor({ song, songKey, onChange }: { song: ParsedSong; songKey: string; onChange: (s: ParsedSong) => void }) {
   const [target, setTarget] = useState<Target | null>(null);
+  useBackCloses(() => setTarget(null), !!target);
   const [custom, setCustom] = useState('');
   const palette = useMemo(() => chordsForKey(songKey), [songKey]);
   const recent = useMemo(() => {

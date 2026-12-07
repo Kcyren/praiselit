@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Minus, Plus, EyeOff, Eye, Users, Guitar, MonitorSpeaker, Tv, Wifi, WifiOff,
@@ -311,7 +312,7 @@ export function LiveLeader({ setId }: { setId: string }) {
   );
 
   return (
-    <div ref={root} className={`min-h-screen ${wide ? 'pb-6' : 'pb-40'}`}>
+    <div ref={root} className={`min-h-screen ${wide ? 'pb-6' : resolved.length > 1 ? 'pb-52' : 'pb-40'}`}>
       <Toasts toasts={toast.toasts} />
       {/* Header */}
       <header className="sticky top-0 z-30 glass border-b border-line/60">
@@ -320,13 +321,14 @@ export function LiveLeader({ setId }: { setId: string }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="pill bg-red-500 text-white gap-1 shrink-0"><span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> LIVE</span>
-              <span className="font-semibold truncate">{folder.service ? `${folder.service} · ` : ''}{folder.name}</span>
+              <span className="font-semibold truncate">{[folder.service, folder.name].filter(Boolean).join(' · ')}</span>
             </div>
             <div className="text-xs text-muted flex items-center gap-1.5 mt-0.5 truncate">
               {online ? <Wifi size={12} className="text-ok shrink-0" /> : <WifiOff size={12} className="text-praise shrink-0" />}
               {online ? 'Online' : status?.online === 'connecting' ? 'Connecting…' : 'No internet'}
               {status?.hub && <> · <Laptop size={12} /> hub</>}
-              {' · '}{others} connected
+              {code && <span className="sm:hidden"> · code <b className="font-mono text-ink tracking-wider">{code}</b></span>}
+              {' · '}{others} joined
             </div>
           </div>
           <button onClick={() => setSheet('connect')} className="btn-primary h-11 px-3 sm:px-4" title="Connect phones, projector, livestream">
@@ -437,6 +439,13 @@ export function LiveLeader({ setId }: { setId: string }) {
             <div className="px-3 pt-2.5">
               <SlideRail items={rail} active={active} onPick={jump} vertical={false} className="pb-1" />
             </div>
+          )}
+          {resolved.length > 1 && (
+            <SongStrip
+              titles={resolved.map((r) => r.song?.title ?? r.item.title ?? 'Item')}
+              active={pos.item}
+              onPick={(i) => go({ item: i, section: 0, black: false, loop: false, title: hasTitle(i) })}
+            />
           )}
           <div className="px-3 py-2 flex gap-2">
             <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[0.6875rem]" onClick={() => step(-1)} aria-label="Previous part"><ChevronLeft size={22} />Back</button>
@@ -608,6 +617,7 @@ export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPr
   const box = useRef<HTMLDivElement>(null);
   const [chrome, setChrome] = useState(true);
   useWakeLock(true);
+  useBackCloses(onExit);
   useSwipe(box, { onNext, onPrev });
   useLongPress(box, () => setChrome(true));
   useEffect(() => {
@@ -650,3 +660,22 @@ export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPr
 }
 
 
+
+/** Phone: every song of the lineup, always one tap away (jump straight to the 2nd song during praise). */
+function SongStrip({ titles, active, onPick }: { titles: string[]; active: number; onPick: (i: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current?.children[active] as HTMLElement | undefined;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [active]);
+  return (
+    <div ref={box} className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pt-2" role="tablist" aria-label="Songs in this lineup">
+      {titles.map((t, i) => (
+        <button key={i} role="tab" aria-selected={i === active} onClick={() => onPick(i)}
+          className={`shrink-0 max-w-[11rem] h-9 px-3 rounded-full text-sm font-semibold truncate border transition active:scale-95 ${i === active ? 'bg-accent text-accent-ink border-accent' : 'bg-surface border-line/60 text-ink'}`}>
+          <span className="opacity-60 mr-1">{i + 1}</span>{t}
+        </button>
+      ))}
+    </div>
+  );
+}

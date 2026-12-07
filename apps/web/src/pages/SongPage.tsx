@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { goBack, useBackCloses } from '../lib/backStack';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Heart, Minus, Plus, Pause, Play, MoreHorizontal, Printer, Pencil, Youtube, Music2,
@@ -101,7 +102,7 @@ export function SongPage() {
       {/* Top bar */}
       <div className="no-print sticky top-0 z-30 glass border-b border-line/40">
         <div className="max-w-4xl mx-auto px-2 md:px-6 h-14 flex items-center gap-1">
-          <button className="icon-btn" aria-label="Back" onClick={() => (history.length > 1 ? nav(-1) : nav('/library'))}>
+          <button className="icon-btn" aria-label="Back" onClick={() => goBack(nav, '/library')}>
             <ArrowLeft size={22} />
           </button>
           <div className="flex-1 min-w-0">
@@ -421,6 +422,7 @@ function Meta({ label, children }: { label: string; children: React.ReactNode })
 }
 
 export function Sheet({ title, onClose, children }: { title?: string; onClose: () => void; children: React.ReactNode }) {
+  useBackCloses(onClose);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-end sm:place-items-center no-print" onClick={onClose}>
       <div className="card w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-2 safe-bottom max-h-[92vh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>

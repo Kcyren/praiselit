@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { goBack } from '../lib/backStack';
 import { ArrowLeft, Heart } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SongRecord } from '@psalter/core';
@@ -23,7 +24,7 @@ export function PageHeader({
         <button
           className="icon-btn -ml-2 shrink-0"
           aria-label="Back"
-          onClick={() => (typeof back === 'function' ? back() : typeof back === 'string' ? nav(back) : nav(-1))}
+          onClick={() => (typeof back === 'function' ? back() : typeof back === 'string' ? nav(back) : goBack(nav, '/'))}
         >
           <ArrowLeft size={22} />
         </button>

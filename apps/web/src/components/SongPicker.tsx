@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { Search, X, Plus, Check, Undo2 } from 'lucide-react';
 import type { SongRecord, SongType } from '@psalter/core';
 import { useLibrary } from '../lib/library';
@@ -65,6 +66,7 @@ export function SongPicker({
     setToast((t) => ({ text: `Removed “${s.title}”`, ok: false, n: (t?.n ?? 0) + 1 }));
   };
 
+  useBackCloses(onClose);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-end sm:place-items-center" onClick={onClose}>
       <div

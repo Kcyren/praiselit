@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { useSearchParams } from 'react-router-dom';
 import { Copy, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { EmptyState, PageHeader, Segmented } from '../components/ui';
@@ -137,6 +138,7 @@ export function PageEditor({ initial, usedIn = 0, onClose, onSave }: {
   const parts = chunkLines(p.text, p.perSlide);
   const lines = p.text.split('\n').filter((l) => l.trim()).length;
 
+  useBackCloses(onClose);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="bg-surface w-full sm:max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-4 safe-bottom" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Edit slide page">

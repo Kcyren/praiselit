@@ -10,6 +10,7 @@ import {
 import { useLibrary } from '../lib/library';
 import { useSettings } from '../lib/settings';
 import { Link } from 'react-router-dom';
+import { goBack } from '../lib/backStack';
 import { ShieldCheck } from 'lucide-react';
 import { uid } from '../lib/db';
 import { PageHeader, Segmented, Toggle } from '../components/ui';
@@ -336,7 +337,7 @@ export function EditSongPage() {
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-3 flex items-center gap-3">
           {error && <p className="text-danger text-sm flex-1 flex items-center gap-1.5"><AlertTriangle size={16} className="shrink-0" /> {error}</p>}
           <div className="flex-1" />
-          <button className="btn-ghost" onClick={() => nav(-1)}>Cancel</button>
+          <button className="btn-ghost" onClick={() => goBack(nav, '/library')}>Cancel</button>
           <button className="btn-primary" onClick={save}><Save size={18} /> Save</button>
         </div>
       </div>

@@ -21,8 +21,13 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void handleOnBackPressed() {
                 WebView web = getBridge() != null ? getBridge().getWebView() : null;
-                if (web != null && web.canGoBack()) web.goBack();
-                else moveTaskToBack(true);
+                if (web == null) { moveTaskToBack(true); return; }
+                // First let the page close an open pop-up (menu, song picker, editor, clean mode).
+                web.evaluateJavascript("(window.__psalterBack && window.__psalterBack()) ? '1' : '0'", (closed) -> {
+                    if ("\"1\"".equals(closed)) return;
+                    if (web.canGoBack()) web.goBack();
+                    else moveTaskToBack(true);
+                });
             }
         });
     }

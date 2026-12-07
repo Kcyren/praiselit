@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { TextSizePicker } from './ui';
@@ -111,6 +112,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 export function Layout() {
   const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
+  useBackCloses(() => setDrawer(false), drawer);
   // Full-screen reading views hide the mobile tab bar to give lyrics the room.
   const immersive = /^\/(song|present|guide)\//.test(pathname);
 

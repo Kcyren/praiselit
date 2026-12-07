@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import {
   X, Upload, Download, ChevronLeft, ChevronRight, Loader2, Palette, Type, Scissors, Merge, Plus, Copy, Trash2,
   ArrowUp, ArrowDown, AlertTriangle, Wand2, RotateCcw, Minus, Presentation, Share2,
@@ -26,6 +27,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
   const byId = useLibrary((s) => s.byId);
   const update = useSets((s) => s.update);
   const nav = useNavigate();
+  useBackCloses(onClose);
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<'design' | 'edit'>('design');

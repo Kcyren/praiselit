@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { goBack } from '../lib/backStack';
 import { ArrowLeft, Minus, Plus, Link2, Printer } from 'lucide-react';
 import { toNashville } from '@psalter/core';
 import { useLibrary } from '../lib/library';
@@ -63,8 +64,8 @@ export function GuidePage() {
     <div className="min-h-screen pb-24">
       <div className="no-print sticky top-0 z-30 glass border-b border-line/50">
         <div className="max-w-4xl mx-auto px-2 h-14 flex items-center gap-1">
-          <button className="icon-btn" onClick={() => nav(-1)} aria-label="Back"><ArrowLeft size={22} /></button>
-          <div className="flex-1 font-semibold truncate">{folder.name}</div>
+          <button className="icon-btn" onClick={() => goBack(nav, `/lineups/${id}`)} aria-label="Back"><ArrowLeft size={22} /></button>
+          <div className="flex-1 font-semibold truncate">{folder.name || folder.service || 'Lineup'}</div>
           <button className="h-10 px-3 rounded-xl bg-raised text-sm font-semibold" onClick={() => setMode(mode === 'chords' ? 'nashville' : mode === 'nashville' ? 'lyrics' : 'chords')}>
             {mode === 'chords' ? 'Chords' : mode === 'nashville' ? '1·4·5' : 'Lyrics'}
           </button>

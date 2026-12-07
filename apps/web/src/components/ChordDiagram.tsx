@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import { X, ChevronLeft, ChevronRight, Minus, Plus, Info } from 'lucide-react';
 import {
   GUITAR_STRINGS, bassPositions, guitarVoicings, noteName, spellChord, transposeChord, type NamedVoicing,
@@ -151,6 +152,7 @@ export function ChordDiagramPopover({ chord, onClose, capo: songCapo = 0 }: { ch
     localStorage.setItem('psalter-diagram-inst', i);
   };
 
+  useBackCloses(onClose);
   return (
     <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-black/50 no-print" onClick={onClose}>
       <div className="card w-full sm:w-[400px] rounded-b-none sm:rounded-2xl p-5 safe-bottom max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Chord ${chord}`}>

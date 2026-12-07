@@ -7,7 +7,7 @@ import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
 import { WelcomeLoop } from '../components/WelcomeLoop';
-import { closeFullPage, openFullPage } from '../lib/backStack';
+import { closeFullPage, openFullPage, useBackCloses } from '../lib/backStack';
 import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -159,6 +159,7 @@ function SlideEditor({ initial, isNew, onClose, onSave, onDelete }: {
       setErr(String((e as Error).message ?? e));
     }
   };
+  useBackCloses(onClose);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="bg-surface w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-4 safe-bottom" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Edit slide">

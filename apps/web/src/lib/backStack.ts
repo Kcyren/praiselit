@@ -6,6 +6,7 @@
  * would close the app or the tab. This puts the screen's parent behind it in the history before the
  * router starts: /live/1234 → /live, /song/abc/edit → /song/abc, /lineups/x → /lineups, /library → /.
  */
+import { useEffect, useRef } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { IS_APP, IS_DESKTOP_APP } from './platform';
 
@@ -77,4 +78,36 @@ export function closeFullPage(nav: NavigateFunction, fallback: string) {
       if (!window.closed) goBack(nav, fallback);
     }, 250);
   } else goBack(nav, fallback);
+}
+
+// ------------------------------------------------------------------ back closes the open pop-up first
+
+/** Close handlers of the open pop-ups (sheets, pickers, editors, clean mode), newest last. */
+const closers: { current: () => void }[] = [];
+
+/**
+ * Android back button / back swipe: close the top pop-up instead of leaving the screen.
+ * The Android app calls this before going back; it returns true when it closed something.
+ */
+export function closeTopPopup(): boolean {
+  const top = closers.pop();
+  if (!top) return false;
+  top.current();
+  return true;
+}
+if (typeof window !== 'undefined') (window as unknown as { __psalterBack?: () => boolean }).__psalterBack = closeTopPopup;
+
+/** While `active`, the phone's back closes this pop-up (calls `onClose`) before it leaves the screen. */
+export function useBackCloses(onClose: () => void, active = true) {
+  const ref = useRef(onClose);
+  ref.current = onClose;
+  useEffect(() => {
+    if (!active) return;
+    const entry = { current: () => ref.current() };
+    closers.push(entry);
+    return () => {
+      const i = closers.indexOf(entry);
+      if (i >= 0) closers.splice(i, 1);
+    };
+  }, [active]);
 }

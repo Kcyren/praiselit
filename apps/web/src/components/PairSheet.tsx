@@ -1,5 +1,6 @@
 import { webOrigin } from '../lib/platform';
 import { useEffect, useRef, useState } from 'react';
+import { useBackCloses } from '../lib/backStack';
 import QRCode from 'qrcode';
 import { Check, Loader2, ScanLine, UserPlus, AlertTriangle, ArrowRight, Send, Maximize2, X, Copy } from 'lucide-react';
 import type { Role, Transport } from '../lib/live';
@@ -79,6 +80,7 @@ function BigQr({ src, title, sub, onClose, action }: {
   onClose: () => void;
   action?: { label: string; onClick: () => void };
 }) {
+  useBackCloses(onClose);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
