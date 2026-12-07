@@ -1,4 +1,4 @@
-# Codemagic (codemagic.io): builds the Android app on every push to main (GitHub Actions is unavailable).
+# Codemagic (codemagic.io): builds the Android app when "Start new build" is clicked (GitHub Actions is unavailable).
 # Same steps as .github/workflows/apps.yml → "Android app". Output: Psalter-android.apk (download from the build page).
 #
 # Optional environment variables (Codemagic → app → Environment variables), for online features:
@@ -19,13 +19,7 @@ workflows:
       android_signing:
         - psalter_key
     triggering:
-      events:
-        - push     # every push to main builds a new APK (and "Start new build" still works)
-      branch_patterns:
-        - pattern: main
-          include: true
-          source: true
-      cancel_previous_builds: true
+      events: []   # build only when "Start new build" is clicked
     scripts:
       - name: Install
         script: npm ci
