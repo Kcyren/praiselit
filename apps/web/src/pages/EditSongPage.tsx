@@ -93,6 +93,8 @@ export function EditSongPage() {
   const [reading, setReading] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const empty = !form.body.trim() && !above.trim();
+  /** New songs lead with importing; kept steady so the page doesn't jump once words arrive. */
+  const importFirst = isNew;
 
   /** Use pasted / read text as this song's lyrics (title and key filled in when found). */
   const useText = (text: string, from: string) => {
@@ -132,6 +134,17 @@ export function EditSongPage() {
     }
   };
 
+  const importButtons = (big: boolean) =>
+    reading ? (
+      <div className="card p-5 flex items-center gap-3"><Loader2 className="animate-spin text-accent" size={22} /> <span className="text-sm">{reading}</span></div>
+    ) : (
+      <div className={`grid gap-2 ${big ? 'grid-cols-1 sm:grid-cols-3 gap-3' : 'grid-cols-3'}`}>
+        <StartButton icon={<ClipboardPaste size={20} />} label="Paste lyrics" sub="From a website, Docs or PowerPoint" big={big} onClick={() => setPaste('')} />
+        <StartButton icon={<FileUp size={20} />} label="Upload a file" sub="Picture, PDF, Word or PowerPoint" big={big} onClick={() => fileRef.current?.click()} />
+        <StartButton icon={<Camera size={20} />} label="Take a photo" sub="Of a printed song sheet" big={big} onClick={() => photoRef.current?.click()} />
+      </div>
+    );
+
   return (
     <div className="max-w-6xl mx-auto pb-28">
       <PageHeader
@@ -146,11 +159,33 @@ export function EditSongPage() {
         }
       />
 
+      <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+
+      {/* New song: bringing the words in is the quickest start, so it comes first. */}
+      {importFirst && (
+        <section className="px-4 md:px-8 mb-6 space-y-3">
+          <div>
+            <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">1</span> Bring in the lyrics</h2>
+            <p className="text-sm text-muted mt-1 ml-8">The fastest way to start. The title and key are filled in for you when found.</p>
+          </div>
+          {importButtons(empty)}
+          <p className="text-sm text-muted flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Presentation size={16} className="shrink-0" /> Many songs in one file?
+            <Link to="/library/import/ppt" className="underline text-accent">Import a PowerPoint</Link>
+            <span aria-hidden>·</span>
+            <Link to="/library/import" className="underline text-accent">Import PDFs or other files</Link>
+            <span aria-hidden>·</span>
+            <span>Or just type it in step 3 below.</span>
+          </p>
+        </section>
+      )}
+
       <div className="px-4 md:px-8 grid lg:grid-cols-[minmax(0,420px)_1fr] gap-6">
         {/* Details */}
         <div className="space-y-4">
           <div className="card p-4 space-y-4">
-          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">1</span> Song details</h2>
+          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">{importFirst ? 2 : 1}</span> Song details</h2>
           <Field label="Title">
             <input className="input" value={form.title} onChange={(e) => up('title', e.target.value)} placeholder="e.g. Great Things" />
           </Field>
@@ -162,20 +197,20 @@ export function EditSongPage() {
               <input className="input" value={form.variantName ?? ''} onChange={(e) => up('variantName', e.target.value)} placeholder="e.g. Acoustic in D" />
             </Field>
           )}
-          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
             <Field label="Praise or worship?">
-              <Segmented value={form.type} onChange={(v) => up('type', v)} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
+              <Segmented full value={form.type} onChange={(v) => up('type', v)} options={[{ value: 'praise', label: 'Praise' }, { value: 'worship', label: 'Worship' }]} />
             </Field>
             <Field label="Language">
-              <Segmented value={(form.language ?? guessLanguage(`${form.title} ${form.body}`) ?? 'en') as string} onChange={(v) => up('language', v)} options={[{ value: 'en', label: 'English' }, { value: 'tl', label: 'Tagalog' }]} />
-            </Field>
-            <Field label="Key">
-              <select className="input" value={form.key} onChange={(e) => up('key', e.target.value)}>
-                <optgroup label="Major">{ALL_MAJOR_KEYS.map((k) => <option key={k}>{k}</option>)}</optgroup>
-                <optgroup label="Minor">{ALL_MINOR_KEYS.map((k) => <option key={k}>{k}</option>)}</optgroup>
-              </select>
+              <Segmented full value={(form.language ?? guessLanguage(`${form.title} ${form.body}`) ?? 'en') as string} onChange={(v) => up('language', v)} options={[{ value: 'en', label: 'English' }, { value: 'tl', label: 'Tagalog' }]} />
             </Field>
           </div>
+          <Field label="Key">
+            <select className="input" value={form.key} onChange={(e) => up('key', e.target.value)}>
+              <optgroup label="Major">{ALL_MAJOR_KEYS.map((k) => <option key={k}>{k}</option>)}</optgroup>
+              <optgroup label="Minor">{ALL_MINOR_KEYS.map((k) => <option key={k}>{k}</option>)}</optgroup>
+            </select>
+          </Field>
           </div>
 
           <button
@@ -241,24 +276,8 @@ export function EditSongPage() {
 
         {/* Lyrics & chords */}
         <div className="space-y-3 min-w-0">
-          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">2</span> Lyrics & chords</h2>
-          <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
-          <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
-          {reading ? (
-            <div className="card p-5 flex items-center gap-3"><Loader2 className="animate-spin text-accent" size={22} /> <span className="text-sm">{reading}</span></div>
-          ) : (
-            <div className={`grid gap-2 ${empty ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-3'}`}>
-              <StartButton icon={<ClipboardPaste size={20} />} label="Paste lyrics" sub="From a website, Docs or PowerPoint" big={empty} onClick={() => setPaste('')} />
-              <StartButton icon={<FileUp size={20} />} label="Upload a file" sub="Picture, PDF, Word or PowerPoint" big={empty} onClick={() => fileRef.current?.click()} />
-              <StartButton icon={<Camera size={20} />} label="Take a photo" sub="Of a printed song sheet" big={empty} onClick={() => photoRef.current?.click()} />
-            </div>
-          )}
-          {empty && (
-            <p className="text-sm text-muted flex items-center gap-2">
-              <Presentation size={16} className="shrink-0" /> Many songs in one file? Add them all at once:{' '}
-              <Link to="/library/import/ppt" className="underline text-accent">PowerPoint</Link>{' · '}<Link to="/library/import" className="underline text-accent">PDF or other files</Link>
-            </p>
-          )}
+          <h2 className="font-semibold flex items-center gap-2"><span className="step-dot">{importFirst ? 3 : 2}</span> Lyrics & chords</h2>
+          {!importFirst && importButtons(false)}
           <Tip id="editor-modes" title="How to add chords">
             <b>Type it</b>: chords on the line above the words, like a chord sheet. <b>Tap to add chords</b>: tap a word, pick a chord.
             <b> Advanced</b>: for experts, e.g. A[G]mazing. Then name each part (Verse, Chorus…) with the buttons above the lyrics.
@@ -412,9 +431,9 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 function StartButton({ icon, label, sub, big, onClick }: { icon: React.ReactNode; label: string; sub: string; big: boolean; onClick: () => void }) {
   return big ? (
-    <button type="button" className="card p-4 flex items-center sm:flex-col sm:items-start gap-3 text-left hover:border-accent/50 active:scale-[0.98] transition" onClick={onClick}>
+    <button type="button" className="card p-4 flex items-center gap-3 text-left hover:border-accent/50 active:scale-[0.98] transition" onClick={onClick}>
       <span className="h-10 w-10 icon-tile shrink-0">{icon}</span>
-      <span>
+      <span className="min-w-0">
         <span className="block font-semibold">{label}</span>
         <span className="block text-xs text-muted">{sub}</span>
       </span>

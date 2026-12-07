@@ -1,4 +1,5 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
+import { renderLoopStill } from './loops';
 import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
 import { textOn, type ChurchProfile } from './church';
@@ -36,6 +37,8 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         bg.kind === 'gradient' ? gradientPng(bg)
           : bg.kind === 'image' ? bg.dataUrl
           : bg.kind === 'design' ? renderDesign(bg.id, 1920) // live designs export as a still frame
+          : bg.kind === 'loop' ? renderLoopStill(bg.id, bg.params, 1920) // loops export as a still frame
+          : bg.kind === 'video' ? bg.thumb
           : null);
     }
     return bgCache.get(key)!;
@@ -80,6 +83,8 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
 
   for (const s of deck) {
     const slide = pres.addSlide(s.kind === 'title' ? { masterName: 'PSALTER_SONG_TITLE' } : undefined);
+    if (s.hidden) slide.hidden = true;
+    if (s.notes?.trim()) slide.addNotes(s.notes);
     if (s.kind === 'blank') {
       slide.background = { color: '000000' };
       continue;
@@ -101,6 +106,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     }
     const base = {
       x: 0.8, w: W - 1.6, fontFace: style.font, color: hex(style.color), align: style.align, shadow,
+      italic: !!style.italic, underline: style.underline ? ({ style: 'sng' } as const) : undefined,
     } as const;
 
     if (s.kind === 'title') {
@@ -130,7 +136,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         fontSize: Math.round(style.fontSize * (s.fontScale ?? 1)),
         bold: style.bold,
         fontFace: chordMode ? 'Consolas' : style.font,
-        lineSpacingMultiple: 1.1,
+        lineSpacingMultiple: (style.lineSpacing ?? 1.3) - 0.2,
       });
     }
     if (s.credit) {

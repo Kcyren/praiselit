@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
   Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop, Sun, RotateCcw, Tablet,
+  Pencil,
 } from 'lucide-react';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
@@ -200,14 +201,19 @@ function LiveHome() {
           ) : (
             <div className="space-y-2">
               {sets.map((s) => (
-                <button key={s.id} onClick={() => nav(`/live?set=${s.id}`)} className="w-full card p-4 flex items-center gap-4 hover:border-accent/50 text-left">
-                  <div className="h-11 w-11 icon-tile"><Radio size={20} /></div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{s.name}</div>
-                    <div className="text-sm text-muted">{s.items.filter((i) => i.kind === 'song').length} songs</div>
-                  </div>
-                  <span className="btn-primary h-9 px-3 text-sm">Lead</span>
-                </button>
+                <div key={s.id} className="w-full card p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:border-accent/50">
+                  <button onClick={() => nav(`/live?set=${s.id}`)} className="flex-1 min-w-0 flex items-center gap-3 sm:gap-4 text-left">
+                    <div className="h-11 w-11 icon-tile shrink-0"><Radio size={20} /></div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold truncate">{s.name}</div>
+                      <div className="text-sm text-muted">{s.items.filter((i) => i.kind === 'song').length} songs</div>
+                    </div>
+                  </button>
+                  <button className="btn-soft h-10 px-3 text-sm shrink-0" onClick={() => nav(`/lineups/${s.id}/slides`)} title="Edit the slides, like PowerPoint">
+                    <Pencil size={15} /> Edit
+                  </button>
+                  <button className="btn-primary h-10 px-4 text-sm shrink-0" onClick={() => nav(`/live?set=${s.id}`)}>Lead</button>
+                </div>
               ))}
             </div>
           )}

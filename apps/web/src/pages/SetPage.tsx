@@ -19,7 +19,7 @@ import { useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
 import { PageHeader, TypeBadge, EmptyState } from '../components/ui';
 import { SongPicker } from '../components/SongPicker';
-import { SlideDesigner } from '../components/SlideDesigner';
+import { AddSongByTitle } from '../components/AddSongByTitle';
 import { ShareSetSheet } from '../components/ShareSet';
 import { MenuItem, Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
@@ -37,7 +37,8 @@ export function SetPage() {
   const [notePicker, setNotePicker] = useState(false);
   const pages = usePages((s) => s.pages);
   const [menu, setMenu] = useState(false);
-  const [designer, setDesigner] = useState(false);
+  const [byTitle, setByTitle] = useState(false);
+  const openEditor = () => nav(`/lineups/${id}/slides`);
   const [share, setShare] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
@@ -147,7 +148,7 @@ export function SetPage() {
           <div className="mt-3 card p-3 border-praise/60 flex items-start gap-2 text-sm">
             <AlertTriangle size={18} className="text-praise shrink-0 mt-0.5" />
             <span className="flex-1">You changed the songs after editing the slides by hand. The slides may be out of date.</span>
-            <button className="btn-soft h-9 px-3 text-sm shrink-0" onClick={() => setDesigner(true)}>Check slides</button>
+            <button className="btn-soft h-9 px-3 text-sm shrink-0" onClick={openEditor}>Check slides</button>
           </div>
         )}
       </div>
@@ -191,19 +192,21 @@ export function SetPage() {
           </DndContext>
         )}
 
-        <div className="grid grid-cols-3 gap-2 mt-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           <AddBtn tone="praise" label="Praise song" sub={`${totals.praise} added`} onClick={() => setPicker({ type: 'praise', inLineup: lineupSongIds() })} />
           <AddBtn tone="worship" label="Worship song" sub={`${totals.worship} added`} onClick={() => setPicker({ type: 'worship', inLineup: lineupSongIds() })} />
+          <AddBtn label="Song by title" sub="Not in the Library" onClick={() => setByTitle(true)} />
           <AddBtn label="Other item" sub="Prayer, offering…" onClick={() => setNotePicker(true)} />
         </div>
-        <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. Hold and drag ⋮⋮ to change the order.</p>
+        <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. A song added by title shows as a title slide until you add its words. Hold and drag ⋮⋮ to change the order.</p>
       </div>
 
       {/* Primary actions */}
       {items.length > 0 && (
         <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60">
-          <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-3 gap-2">
+          <div className="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-4 gap-2">
             <ActionBtn icon={<Presentation size={20} />} label="Present" onClick={() => nav(`/present/${folder.id}`)} primary />
+            <ActionBtn icon={<Pencil size={20} />} label="Edit slides" onClick={openEditor} />
             <ActionBtn icon={<Radio size={20} />} label="Lead live" onClick={() => nav(`/live?set=${folder.id}`)} />
             <ActionBtn icon={<MoreHorizontal size={20} />} label="More" onClick={() => setMenu(true)} />
           </div>
@@ -265,7 +268,7 @@ export function SetPage() {
         <Sheet title={lineupTitle(folder).main} onClose={() => setMenu(false)}>
           <MenuItem icon={<MonitorPlay size={18} />} label="Presenter view (laptop + projector, like PowerPoint)" onClick={() => nav(`/present/${folder.id}?mode=presenter`)} />
           <MenuItem icon={<BookOpen size={18} />} label="Guide for musicians (chords, keys, order)" onClick={() => nav(`/guide/${folder.id}`)} />
-          <MenuItem icon={<Download size={18} />} label="Edit slides / download PowerPoint" onClick={() => { setMenu(false); setDesigner(true); }} />
+          <MenuItem icon={<Download size={18} />} label="Edit slides / download PowerPoint" onClick={() => { setMenu(false); openEditor(); }} />
           <MenuItem icon={<CalendarPlus size={18} />} label="Copy for next week (same songs)" onClick={async () => { const c = await duplicate(folder.id, { nextWeek: true }); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
           <MenuItem icon={<QrCode size={18} />} label="Share with the team (QR / file)" onClick={() => { setMenu(false); setShare(true); }} />
           <MenuItem icon={<CheckCheck size={18} />} label="Mark as used today (rotation tracker)" onClick={async () => {
@@ -280,7 +283,7 @@ export function SetPage() {
         </Sheet>
       )}
 
-      {designer && <SlideDesigner folder={folder} onClose={() => setDesigner(false)} />}
+      {byTitle && <AddSongByTitle onClose={() => setByTitle(false)} onAdded={(s) => void updateItems(folder.id, (l) => insertByType(l, songItem(s.id), s.type, new Map([...byId, [s.id, s]])))} />}
       {share && <ShareSetSheet folder={folder} onClose={() => setShare(false)} />}
 
       {toast && (
@@ -349,6 +352,9 @@ function SortableItem({ item, index, onChange, onRemove }: { item: FolderItem; i
               {song.tempo && <span className="shrink-0">· {song.tempo} bpm</span>}
             </div>
           </Link>
+          {!song.body.trim() && (
+            <Link to={`/song/${song.id}/edit`} className="text-xs text-praise font-medium shrink-0 underline">No words yet · add</Link>
+          )}
           <div className="flex items-center gap-2">
           <div className="flex items-center rounded-lg bg-raised">
             <button className="h-9 w-8 grid place-items-center text-muted hover:text-ink" aria-label="Key down" onClick={() => onChange({ transpose: ((t - 1 + 18) % 12) - 6 })}><Minus size={14} /></button>

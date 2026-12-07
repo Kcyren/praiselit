@@ -5,6 +5,7 @@ import {
 } from '@psalter/core';
 import { db, uid, type Folder, type FolderItem } from './db';
 import { renderDesign } from './designs';
+import { renderLoopStill, type LoopParams } from './loops';
 import { chunkLines, usePages } from './pages';
 
 interface SetsState {
@@ -131,7 +132,11 @@ export type SlideBackground =
   | { kind: 'gradient'; from: string; to: string; angle: number }
   | { kind: 'image'; dataUrl: string }
   /** Built-in artistic design drawn on canvas (see designs.ts). */
-  | { kind: 'design'; id: string };
+  | { kind: 'design'; id: string }
+  /** Motion loop drawn live (see loops.ts); its settings travel with it. */
+  | { kind: 'loop'; id: string; params: LoopParams }
+  /** A video from My backgrounds on this device (other devices show the still). */
+  | { kind: 'video'; id: string; name?: string; thumb: string };
 
 export interface SlideStyle {
   background: SlideBackground;
@@ -143,14 +148,15 @@ export interface SlideStyle {
   cover?: Partial<Omit<SlideStyle, 'cover'>>;
   /** Title slides: put the song name in a framed dark box (like a classic presentation cover). */
   titleBox?: boolean;
-  font: 'Inter' | 'Lora' | 'Montserrat' | 'Arial';
+  /** Any font name: the built-in four, a common system font, or one installed on this device. */
+  font: string;
   /** Point size on a 13.33in-wide slide. */
   fontSize: number;
   color: string;
   bold: boolean;
   shadow: boolean;
   uppercase: boolean;
-  align: 'center' | 'left';
+  align: 'center' | 'left' | 'right';
   valign: 'middle' | 'bottom';
   maxLines: number;
   titleSlides: boolean;
@@ -159,18 +165,39 @@ export interface SlideStyle {
   credits: boolean;
   /** How one slide changes to the next (like PowerPoint transitions). */
   transition?: SlideTransition;
+  /** Transition length in ms (unset = the transition's own speed). */
+  transitionMs?: number;
+  italic?: boolean;
+  underline?: boolean;
+  /** Line height multiplier for the words (default 1.3). */
+  lineSpacing?: number;
+  /** How the words come in when a slide appears (Animations). */
+  textAnim?: TextAnim;
+  /** Animate the words all together or one line after another. */
+  textAnimBy?: 'all' | 'line';
+  /** Animation length in ms. */
+  textAnimMs?: number;
+  /** Wait before the words come in, in ms. */
+  textAnimDelay?: number;
 }
 
-export type SlideTransition = 'none' | 'fade' | 'push' | 'wipe' | 'zoom' | 'morph';
-
-export const TRANSITIONS: { value: SlideTransition; label: string; hint: string }[] = [
-  { value: 'none', label: 'None', hint: 'Changes instantly' },
-  { value: 'fade', label: 'Fade', hint: 'Gently fades to the next slide' },
-  { value: 'push', label: 'Push', hint: 'Slides in from the side' },
-  { value: 'wipe', label: 'Wipe', hint: 'Wipes across like a curtain' },
-  { value: 'zoom', label: 'Zoom', hint: 'Grows in softly' },
-  { value: 'morph', label: 'Morph', hint: 'Words blend smoothly into the next slide' },
+/** Fonts offered in the font list. The first four ship with the app; the rest are common on Windows, Mac and phones. */
+export const SLIDE_FONTS: { name: string; group: 'app' | 'sans' | 'serif' | 'display' | 'script' | 'mono' }[] = [
+  ...['Inter', 'Montserrat', 'Lora', 'Arial'].map((name) => ({ name, group: 'app' as const })),
+  ...['Arial Black', 'Arial Narrow', 'Calibri', 'Calibri Light', 'Candara', 'Century Gothic', 'Corbel', 'Franklin Gothic Medium', 'Gill Sans MT', 'Helvetica', 'Helvetica Neue', 'Lucida Sans', 'Microsoft Sans Serif', 'Open Sans', 'Roboto', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Semibold', 'Tahoma', 'Trebuchet MS', 'Verdana', 'Aptos', 'Avenir', 'Avenir Next', 'Futura', 'Optima', 'San Francisco', 'system-ui'].map((name) => ({ name, group: 'sans' as const })),
+  ...['Baskerville', 'Book Antiqua', 'Bookman Old Style', 'Cambria', 'Century', 'Constantia', 'Didot', 'Garamond', 'Georgia', 'Hoefler Text', 'Palatino Linotype', 'Rockwell', 'Sitka', 'Times New Roman'].map((name) => ({ name, group: 'serif' as const })),
+  ...['Bahnschrift', 'Cooper Black', 'Copperplate', 'Impact', 'Showcard Gothic', 'Stencil', 'Algerian', 'Broadway', 'Haettenschweiler'].map((name) => ({ name, group: 'display' as const })),
+  ...['Brush Script MT', 'Comic Sans MS', 'Ink Free', 'Lucida Handwriting', 'Segoe Print', 'Segoe Script', 'Snell Roundhand', 'Bradley Hand', 'Edwardian Script ITC', 'Freestyle Script', 'Kristen ITC', 'Monotype Corsiva'].map((name) => ({ name, group: 'script' as const })),
+  ...['Consolas', 'Courier New', 'Lucida Console', 'Menlo', 'Monaco', 'Cascadia Code'].map((name) => ({ name, group: 'mono' as const })),
 ];
+
+export const FONT_SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96, 120];
+
+/** Word animation id (see lib/fx.ts: TEXT_FX). */
+export type TextAnim = string;
+/** Slide transition id (see lib/fx.ts: TRANSITION_FX). */
+export type SlideTransition = string;
+export { TEXT_ANIMS, TRANSITIONS } from './fx';
 
 export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
   { name: 'Midnight', bg: { kind: 'gradient', from: '#0E1726', to: '#24324D', angle: 135 } },
@@ -183,9 +210,10 @@ export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
   { name: 'White', bg: { kind: 'color', color: '#FFFFFF' } },
 ];
 
-/** The style a given slide should use (title slides can have their own cover theme). */
-export function styleFor(style: SlideStyle, slide?: { kind: string }): SlideStyle {
-  return slide?.kind === 'title' && style.cover ? { ...style, ...style.cover, cover: style.cover } : style;
+/** The style a given slide should use (title slides can have their own cover theme; any slide can have its own formatting). */
+export function styleFor(style: SlideStyle, slide?: { kind: string; style?: Partial<SlideStyle> }): SlideStyle {
+  const base = slide?.kind === 'title' && style.cover ? { ...style, ...style.cover, cover: style.cover } : style;
+  return slide?.style ? { ...base, ...slide.style, cover: style.cover } : base;
 }
 
 export const DEFAULT_STYLE: SlideStyle = {
@@ -228,6 +256,14 @@ export interface DeckSlide {
   sectionCode?: string;
   /** Per-slide text size multiplier (hand edits). */
   fontScale?: number;
+  /** This slide's own formatting (font, colour, background, transition…), on top of the deck's style. */
+  style?: Partial<SlideStyle>;
+  /** Hidden slides stay in the editor but are skipped when presenting and leading. */
+  hidden?: boolean;
+  /** Speaker notes: shown to the presenter only. */
+  notes?: string;
+  /** A title slide typed in the editor as a new song: it and the slides after it (to the next title) are saved to My Songs. */
+  song?: { id: string; type: 'praise' | 'worship'; language: 'en' | 'tl' };
 }
 
 /** Changes when songs/keys/order change, so we can warn that hand-edited slides are out of date. */
@@ -242,8 +278,9 @@ export function itemsSignature(items: FolderItem[]): string {
 }
 
 /** The deck to show/export: hand-edited if present, otherwise automatic. */
-export function effectiveDeck(folder: { deck?: DeckSlide[] }, auto: DeckSlide[]): DeckSlide[] {
-  return folder.deck?.length ? folder.deck : auto;
+export function effectiveDeck(folder: { deck?: DeckSlide[] }, auto: DeckSlide[], opts?: { withHidden?: boolean }): DeckSlide[] {
+  const deck = folder.deck?.length ? folder.deck : auto;
+  return opts?.withHidden ? deck : deck.filter((d) => !d.hidden);
 }
 
 /** Too much text for comfortable reading from the back row. */
@@ -267,7 +304,8 @@ export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (
       return;
     }
     if (!r.song || !r.parsed) return;
-    if (style.titleSlides)
+    // A song added by title only (no words yet) still gets its title slide.
+    if (style.titleSlides || !r.parsed.sections.length)
       deck.push({ kind: 'title', title: r.song.title, subtitle: r.song.artist, credit: style.credits ? credit(r.song) : undefined, lines: [], itemIndex });
     const slides = buildSlides(r.parsed, { maxLines: style.maxLines, followArrangement: !!r.parsed.meta.arrangement, includeChords: style.includeChords && r.item.showChords !== false });
     slides.forEach((s, i) =>
@@ -321,6 +359,8 @@ function cssBackgroundUncached(bg: SlideBackground): string {
   if (bg.kind === 'color') return bg.color;
   if (bg.kind === 'gradient') return `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
   if (bg.kind === 'design') return `center / cover no-repeat url(${renderDesign(bg.id, 1280)})`;
+  if (bg.kind === 'loop') return `center / cover no-repeat url(${renderLoopStill(bg.id, bg.params, 960)})`;
+  if (bg.kind === 'video') return `#000 center / cover no-repeat url(${bg.thumb})`;
   return `center / cover no-repeat url(${bg.dataUrl})`;
 }
 

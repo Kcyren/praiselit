@@ -1,34 +1,89 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { textFxEase } from '../lib/fx';
 import { cssBackground, styleFor, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { isLive, renderDesign } from '../lib/designs';
 import { LiveBackground } from './LiveBackground';
+import { LoopCanvas, VideoBackground } from './LoopCanvas';
 
-const FONT_STACK: Record<SlideStyle['font'], string> = {
+const FONT_STACK: Record<string, string> = {
   Inter: 'Inter, system-ui, sans-serif',
   Lora: 'Lora, Georgia, serif',
   Montserrat: 'Montserrat, Inter, sans-serif',
   Arial: 'Arial, Helvetica, sans-serif',
 };
 
+/** CSS font-family for a slide font (any installed font name works; falls back to a sans-serif). */
+export function fontStack(font: string): string {
+  return FONT_STACK[font] ?? `"${font.replace(/"/g, '')}", Inter, system-ui, sans-serif`;
+}
+
+/** Words animation (Animations tab). Keyframes come from lib/fx.ts (ps-t-*). */
+function textAnimation(style: SlideStyle, order: number): CSSProperties | undefined {
+  const a = style.textAnim ?? 'none';
+  if (a === 'none') return undefined;
+  const ms = style.textAnimMs ?? (a === 'appear' ? 1 : 600);
+  const delay = (style.textAnimDelay ?? 0) + (style.textAnimBy === 'line' ? order * Math.max(180, ms * 0.6) : 0);
+  const ease = textFxEase(a);
+  return { animation: `ps-t-${a} ${ms}ms ${ease} ${delay}ms both` };
+}
+
+/** Text typed on the slide itself (editor). Uncontrolled while typing; saved when the box loses focus. */
+function EditText({ value, onSave, className, style, placeholder }: {
+  value: string; onSave: (v: string) => void; className?: string; style?: CSSProperties; placeholder?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ref.current && document.activeElement !== ref.current && ref.current.innerText !== value) ref.current.innerText = value;
+  }, [value]);
+  return (
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      role="textbox"
+      aria-multiline
+      spellCheck
+      data-placeholder={placeholder}
+      className={`ps-edit outline-none cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
+      style={{ whiteSpace: 'pre-wrap', ...style }}
+      onBlur={(e) => {
+        const v = e.currentTarget.innerText.replace(/\n$/, '');
+        if (v !== value) onSave(v);
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+    />
+  );
+}
+
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style: baseStyle, black, className = '', animate = false }: {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey }: {
   slide?: DeckSlide;
   style: SlideStyle;
   black?: boolean;
   className?: string;
-  /** Play live (moving) backgrounds. Off for thumbnails. */
+  /** Play live (moving) backgrounds and word animations. Off for thumbnails. */
   animate?: boolean;
+  /** Editor: type right on the slide. Called with the changed fields when a text box loses focus. */
+  onEdit?: (patch: Partial<DeckSlide>) => void;
+  /** Change to replay the word animation (editor Preview). */
+  playKey?: number;
+  /** Play moving backgrounds (loops, videos) without animating the words. Defaults to `animate`. */
+  liveBg?: boolean;
 }) {
   const style = styleFor(baseStyle, slide);
   const bg = style.background;
-  const live = animate && bg.kind === 'design' && isLive(bg.id);
+  const moving = (liveBg ?? animate) && !black;
+  const live = moving && bg.kind === 'design' && isLive(bg.id);
   const background = black ? '#000' : live && bg.kind === 'design' ? `center / cover no-repeat url(${renderDesign(bg.id, 1280, true)})` : cssBackground(bg);
   const fade = style.fade === 'white' ? '255,255,255' : '0,0,0';
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(800);
-  useEffect(() => {
-    if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(e!.contentRect.width));
+  const [w, setW] = useState(0);
+  // Measure before the first paint, so a new slide (transitions, thumbnails) never flashes giant words.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.clientWidth) setW(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => e!.contentRect.width && setW(e!.contentRect.width));
     ro.observe(ref.current);
     return () => ro.disconnect();
   }, []);
@@ -36,24 +91,33 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const pt = (size: number) => (size / (13.33 * 72)) * w; // points → px at this width
   const fs = (size: number) => pt(size * scale);
   const shadow = style.shadow ? `0 ${pt(2)}px ${pt(6)}px rgba(0,0,0,.65)` : 'none';
-  const showBg = slide && !black;
+  // Words wait until the slide's size is known (one layout pass, never visible).
+  const showBg = slide && !black && w > 0;
+  const editing = !!onEdit;
+  const anim = (order: number) => (animate && !editing ? textAnimation(style, order) : undefined);
+  const textDeco: CSSProperties = { fontStyle: style.italic ? 'italic' : undefined, textDecoration: style.underline ? 'underline' : undefined };
+  const lh = style.lineSpacing ?? 1.3;
+  const chords = !!slide?.lines.some((l) => l.includes('\n'));
 
   return (
     <div
       ref={ref}
-      className={`relative aspect-video overflow-hidden select-none ${className}`}
+      className={`relative aspect-video overflow-hidden ${editing ? '' : 'select-none'} ${className}`}
       style={{ background }}
     >
       {!black && live && bg.kind === 'design' && <LiveBackground id={bg.id} />}
-      {showBg && style.dim > 0 && (
+      {moving && bg.kind === 'loop' && <LoopCanvas id={bg.id} params={bg.params} />}
+      {moving && bg.kind === 'video' && <VideoBackground id={bg.id} thumb={bg.thumb} />}
+      {slide && !black && style.dim > 0 && (
         <div className="absolute inset-0" style={{ background: `rgba(${fade},${style.dim})` }} />
       )}
       {showBg && (
         <div
+          key={playKey}
           className={`absolute inset-0 flex flex-col px-[6%] ${style.valign === 'bottom' ? 'justify-end pb-[7%]' : 'justify-center'} ${
-            style.align === 'center' ? 'items-center text-center' : 'items-start text-left'
+            style.align === 'center' ? 'items-center text-center' : style.align === 'right' ? 'items-end text-right' : 'items-start text-left'
           }`}
-          style={{ color: style.color, fontFamily: FONT_STACK[style.font], textShadow: shadow }}
+          style={{ color: style.color, fontFamily: fontStack(style.font), textShadow: shadow, ...textDeco }}
         >
           {slide.kind === 'title' ? (
             style.titleBox ? (
@@ -68,47 +132,72 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
                   color: '#FFFFFF',
                   textShadow: 'none',
                   boxShadow: `0 ${pt(10)}px ${pt(40)}px rgba(0,0,0,0.45)`,
+                  ...anim(0),
                 }}
               >
-                <div style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: 600, lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }}>{slide.title}</div>
-                {slide.subtitle && <div style={{ fontSize: fs(style.fontSize * 0.55), opacity: 0.9, marginTop: pt(14) }}>{slide.subtitle}</div>}
+                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v) => onEdit?.({ title: v })}
+                  style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 600 : 400, lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }} />
+                {(slide.subtitle || editing) && (
+                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v) => onEdit?.({ subtitle: v })}
+                    style={{ fontSize: fs(style.fontSize * 0.55), opacity: 0.9, marginTop: pt(14) }} />
+                )}
               </div>
             ) : (
               <>
-                <div style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: 700, lineHeight: 1.15 }}>{slide.title}</div>
-                {slide.subtitle && <div style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10) }}>{slide.subtitle}</div>}
+                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v) => onEdit?.({ title: v })}
+                  style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: style.bold ? 700 : 400, lineHeight: 1.15, ...anim(0) }} />
+                {(slide.subtitle || editing) && (
+                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v) => onEdit?.({ subtitle: v })}
+                    style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10), ...anim(1) }} />
+                )}
               </>
             )
           ) : slide.kind === 'note' ? (
             <>
-              <div style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: 700 }}>{slide.title}</div>
-              {slide.lines.map((l, i) => (
-                <div key={i} style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6) }}>{l}</div>
-              ))}
+              <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v) => onEdit?.({ title: v })}
+                style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 700 : 400, ...anim(0) }} />
+              {editing ? (
+                <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v) => onEdit?.({ lines: v.split('\n') })}
+                  style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6), lineHeight: lh }} />
+              ) : (
+                slide.lines.map((l, i) => (
+                  <div key={i} style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
+                ))
+              )}
             </>
           ) : slide.kind === 'lyrics' ? (
-            slide.lines.map((l, i) => (
-              <div
-                key={i}
-                style={{
-                  fontSize: fs(style.fontSize),
-                  fontWeight: style.bold ? 700 : 500,
-                  lineHeight: 1.3,
-                  whiteSpace: l.includes('\n') ? 'pre' : 'normal',
-                  fontFamily: l.includes('\n') ? '"JetBrains Mono", monospace' : undefined,
-                }}
-              >
-                {l}
-              </div>
-            ))
+            editing && !chords ? (
+              <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v) => onEdit?.({ lines: v.split('\n') })}
+                style={{ fontSize: fs(style.fontSize), fontWeight: style.bold ? 700 : 400, lineHeight: lh }} />
+            ) : (
+              slide.lines.map((l, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: fs(style.fontSize),
+                    fontWeight: style.bold ? 700 : 400,
+                    lineHeight: lh,
+                    whiteSpace: l.includes('\n') ? 'pre' : 'normal',
+                    fontFamily: l.includes('\n') ? '"JetBrains Mono", monospace' : undefined,
+                    ...anim(i),
+                  }}
+                >
+                  {l}
+                </div>
+              ))
+            )
           ) : null}
         </div>
       )}
       {showBg && slide.credit && (
-        <div className="absolute bottom-[3%] inset-x-0 text-center" style={{ color: style.color, opacity: 0.7, fontSize: pt(11), fontFamily: FONT_STACK.Inter }}>
+        <div className="absolute bottom-[3%] inset-x-0 text-center" style={{ color: style.color, opacity: 0.7, fontSize: pt(11), fontFamily: fontStack('Inter') }}>
           {slide.credit}
         </div>
       )}
     </div>
   );
+}
+
+function Txt({ edit, value, onSave, style, placeholder }: { edit: boolean; value: string; onSave: (v: string) => void; style: CSSProperties; placeholder: string }) {
+  return edit ? <EditText value={value} onSave={onSave} style={style} placeholder={placeholder} /> : <div style={style}>{value}</div>;
 }

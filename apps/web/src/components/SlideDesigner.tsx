@@ -47,7 +47,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
 
   const ccli = useChurch((s) => s.profile.ccli);
   const auto = useMemo(() => buildDeck(resolveItems(folder.items, byId), style, (song) => slideCredit(song, ccli)), [folder.items, byId, style, ccli]);
-  const deck = effectiveDeck(folder, auto);
+  const deck = effectiveDeck(folder, auto, { withHidden: true });
   const pendingRef = useRef<DeckSlide[] | null>(null);
   // Once the store has caught up with our latest edit, drop the pending copy.
   if (pendingRef.current && folder.deck === pendingRef.current) pendingRef.current = null;
@@ -189,7 +189,7 @@ export function SlideDesigner({ folder, onClose }: { folder: Folder; onClose: ()
             </div>
             {/* Quick controls: always visible under the preview */}
             <div className="flex items-center gap-2 flex-wrap justify-center mb-2">
-              <select className="h-10 rounded-xl bg-surface border border-line/70 px-2 text-sm font-medium shadow-soft outline-none" value={style.font} onChange={(e) => up('font', e.target.value as SlideStyle['font'])} aria-label="Font"
+              <select className="h-10 rounded-xl bg-surface border border-line/70 px-2 text-sm font-medium shadow-soft outline-none" value={style.font} onChange={(e) => up('font', e.target.value)} aria-label="Font"
                 style={{ fontFamily: style.font === 'Lora' ? 'Lora, serif' : style.font }}>
                 {(['Inter', 'Montserrat', 'Lora', 'Arial'] as const).map((f) => <option key={f} value={f}>{f}</option>)}
               </select>
@@ -545,7 +545,7 @@ function MyThemes({ style, setStyle }: { style: SlideStyle; setStyle: React.Disp
   );
 }
 
-function DesignPanel({ style, up, setStyle, fileRef }: {
+export function DesignPanel({ style, up, setStyle, fileRef }: {
   style: SlideStyle;
   up: <K extends keyof SlideStyle>(k: K, v: SlideStyle[K]) => void;
   setStyle: React.Dispatch<React.SetStateAction<SlideStyle>>;
@@ -595,7 +595,7 @@ function DesignPanel({ style, up, setStyle, fileRef }: {
           </InfoDot>
         </h3>
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2">
-          {DESIGNS.map((d) => {
+          {DESIGNS.filter((d) => !d.cat).map((d) => {
             const on = style.background.kind === 'design' && style.background.id === d.id;
             return (
               <button key={d.id} title={d.name} onClick={() => setStyle((s) => ({ ...s, background: { kind: 'design', id: d.id }, color: d.text, shadow: d.text === '#FFFFFF' }))}

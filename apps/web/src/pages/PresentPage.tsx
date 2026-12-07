@@ -112,10 +112,71 @@ function useSharedState(id: string, isOperator: boolean) {
   return [state, setState] as const;
 }
 
+/** "Verse 1", "Chorus", "Title", … for a slide. */
+export function partName(d?: DeckSlide): string {
+  if (!d) return '';
+  if (d.kind === 'title') return 'Title';
+  if (d.kind === 'blank') return 'Blank';
+  if (d.kind === 'note') return d.title || 'Text';
+  return d.label || d.sectionCode || 'Lyrics';
+}
+
+function PartLabel({ title, slide, song }: { title: string; slide?: DeckSlide; song: string }) {
+  const code = slide?.kind === 'lyrics' ? slide.sectionCode : slide?.kind === 'title' ? 'T' : undefined;
+  return (
+    <div className="flex items-center gap-2 min-w-0 text-xs">
+      <span className="uppercase tracking-wider text-white/50 shrink-0">{title}</span>
+      {code && code !== '+' && !/^P\d/.test(code) && <span className="rounded bg-accent text-accent-ink font-bold px-1.5 py-0.5 shrink-0">{code}</span>}
+      {slide && <span className="text-white/80 font-medium truncate">{partName(slide)}{song ? <span className="text-white/45 font-normal"> · {song}</span> : null}</span>}
+    </div>
+  );
+}
+
+/** The order of the current song (V1 C V2 C…) with where you are, and the song after it. */
+function SongFlow({ deck, index, titleOf, onPick }: { deck: DeckSlide[]; index: number; titleOf: (i?: number) => string; onPick: (i: number) => void }) {
+  const item = deck[index]?.itemIndex;
+  if (item === undefined) return null;
+  const parts: { at: number; code: string; name: string; to: number }[] = [];
+  deck.forEach((d, k) => {
+    if (d.itemIndex !== item || d.kind === 'blank') return;
+    const code = d.kind === 'title' ? 'T' : d.kind === 'note' ? 'Txt' : d.sectionCode && d.sectionCode !== '+' && !/^P\d/.test(d.sectionCode) ? d.sectionCode : '•';
+    const last = parts[parts.length - 1];
+    // A part over several slides shows once (it's "the chorus", not "chorus slide 2").
+    if (last && last.code === code && last.name === partName(d) && last.to === k - 1) last.to = k;
+    else parts.push({ at: k, code, name: partName(d), to: k });
+  });
+  const nextSong = deck.slice(index + 1).find((d) => d.itemIndex !== item);
+  if (parts.length < 2 && !nextSong) return null;
+  return (
+    <div className="hidden sm:block pt-2 space-y-2">
+      <div className="text-xs uppercase tracking-wider text-white/50">Song order <span className="normal-case tracking-normal text-white/35">· tap a part to jump to it</span></div>
+      <div className="flex flex-wrap gap-1.5">
+        {parts.map((p) => {
+          const now = index >= p.at && index <= p.to;
+          const done = index > p.to;
+          return (
+            <button key={p.at} title={p.name} onClick={() => onPick(p.at)} aria-current={now || undefined}
+              className={`h-10 pl-1.5 pr-3 rounded-lg flex items-center gap-2 text-sm transition ${now ? 'bg-accent text-accent-ink' : done ? 'bg-white/5 text-white/40 hover:bg-white/10' : 'bg-white/10 text-white/90 hover:bg-white/20'}`}>
+              <span className={`min-w-7 h-7 px-1 rounded-md grid place-items-center text-xs font-bold ${now ? 'bg-black/15' : 'bg-white/10'}`}>{p.code}</span>
+              <span className="font-medium whitespace-nowrap">{p.code === 'T' ? 'Title' : p.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {nextSong && (
+        <button className="w-full text-left rounded-lg bg-white/5 hover:bg-white/10 px-3 py-2 transition" onClick={() => onPick(deck.indexOf(nextSong))}>
+          <div className="text-[11px] uppercase tracking-wider text-white/45">Next song</div>
+          <div className="text-sm font-medium truncate">{titleOf(nextSong.itemIndex) || partName(nextSong)}</div>
+        </button>
+      )}
+    </div>
+  );
+}
+
 function railItems(deck: DeckSlide[], titles: (i: number) => string): RailItem[] {
   return deck.map((d, i) => ({
     key: `${i}`,
-    badge: d.kind === 'title' ? 'Title' : d.kind === 'note' ? '' : d.kind === 'blank' ? '' : d.sectionCode?.startsWith('P') ? '' : d.sectionCode,
+    badge: d.kind === 'title' ? 'Title' : d.kind === 'note' ? '' : d.kind === 'blank' ? '' : d.sectionCode === '+' || /^P\d/.test(d.sectionCode ?? '') ? '' : d.sectionCode,
     text: d.kind === 'title' ? d.title ?? '' : d.kind === 'blank' ? '(blank)' : d.kind === 'note' ? `${d.title ?? ''} ${d.lines[0] ?? ''}` : d.lines.join(' / '),
     group: titles(d.itemIndex),
     dim: d.kind === 'blank',
@@ -134,6 +195,15 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   const byId = useLibrary((s) => s.byId);
   const church = useChurch();
   const [state, setState] = useSharedState(id, true);
+  // ?start=N (editor: "From Current Slide") opens on that slide.
+  const startAt0 = useRef(Number(new URLSearchParams(window.location.search).get('start')) || 0);
+  useEffect(() => {
+    const n = startAt0.current;
+    if (n > 0 && deck.length) {
+      startAt0.current = 0;
+      setState((s) => ({ ...s, index: Math.min(n, deck.length - 1) }));
+    }
+  }, [deck.length, setState]);
   const [sheet, setSheet] = useState<null | 'more' | 'transition'>(null);
   const [clean, setClean] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -195,6 +265,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
     return (it?.kind === 'note' ? it.title : byId.get(it?.songId ?? '')?.title) ?? '';
   }, [folder.items, byId]);
   const rail = useMemo(() => railItems(deck, titles), [deck, titles]);
+  const titleOf = (i?: number) => (i === undefined ? '' : titles(i));
 
   const stage = useRef<HTMLDivElement>(null);
   useSwipe(stage, { onNext: () => go(1, true), onPrev: () => go(-1, true) });
@@ -251,7 +322,11 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
           <input type="checkbox" className="h-5 w-5" disabled={!startAt} checked={autoStart} onChange={(e) => void update(folder.id, { autoStart: e.target.checked })} />
         </label>
         <MoreItem icon={<Sparkles size={18} />} title="Transition" sub={`Now: ${TRANSITIONS.find((t) => t.value === (style.transition ?? 'fade'))?.label}`} onClick={() => setSheet('transition')} />
-        <MoreItem icon={<Presentation size={18} />} title="Presenter view (like PowerPoint)" sub="Your screen: controls. Projector & livestream: only slides." onClick={() => { setSheet(null); setParams({ mode: 'presenter' }); }} />
+        {presenter ? (
+          <MoreItem icon={<Smartphone size={18} />} title="Simple view" sub="Just the slide, big, with swipe and tap (phones, one screen)" onClick={() => { setSheet(null); setParams({}, { replace: true }); }} />
+        ) : (
+          <MoreItem icon={<Presentation size={18} />} title="Presenter view (like PowerPoint)" sub="Your screen: next slide, song order, notes, timer. Projector & livestream: only slides." onClick={() => { setSheet(null); setParams({ mode: 'presenter' }, { replace: true }); }} />
+        )}
         <MoreItem icon={<Monitor size={18} />} title="Send slides to 2nd screen" sub="Laptop + projector cable or 2nd monitor (Windows + P → Extend)" onClick={() => { void openOutput('projector'); setSheet(null); }} />
         <MoreItem icon={<Maximize size={18} />} title="Full screen" sub="Hide the browser bars" onClick={() => { void document.documentElement.requestFullscreen?.().catch(() => {}); setSheet(null); }} />
       </div>
@@ -259,13 +334,20 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   );
   const transitionSheet = sheet === 'transition' && (
     <Sheet title="Slide transition" onClose={() => setSheet(null)}>
-      <div className="px-2 pb-2 grid grid-cols-2 gap-2">
-        {TRANSITIONS.map((t) => (
-          <button key={t.value} onClick={() => { const next = { ...style, transition: t.value as SlideTransition }; setStyle(next); void saveSlideStyle(next); }}
-            className={`rounded-xl p-3 text-left border-2 ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
-            <div className="font-semibold text-sm">{t.label}</div>
-            <div className="text-xs text-muted">{t.hint}</div>
-          </button>
+      <div className="px-2 pb-2 space-y-3">
+        {[...new Set(TRANSITIONS.map((t) => t.group))].map((g) => (
+          <section key={g}>
+            <h5 className="text-[11px] font-semibold uppercase tracking-wide text-muted px-1 pb-1.5">{g}</h5>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {TRANSITIONS.filter((t) => t.group === g).map((t) => (
+                <button key={t.value} onClick={() => { const next = { ...style, transition: t.value as SlideTransition }; setStyle(next); void saveSlideStyle(next); }}
+                  className={`rounded-xl p-2.5 text-left border-2 min-w-0 ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
+                  <div className="font-semibold text-sm truncate">{t.label}</div>
+                  <div className="text-xs text-muted line-clamp-2">{t.hint}</div>
+                </button>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
     </Sheet>
@@ -275,29 +357,54 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   if (presenter)
     return (
       <div className="fixed inset-0 bg-[#05070c] text-white flex flex-col">
-        <header className="h-14 px-3 flex items-center gap-2 border-b border-white/10 shrink-0">
-          <button className="btn h-10 px-3 bg-white/10 hover:bg-white/20 text-white text-sm" onClick={() => setParams({})}><X size={18} /> Close presenter</button>
+        <header className="h-14 px-2 sm:px-3 flex items-center gap-2 border-b border-white/10 shrink-0">
+          <button className="btn h-10 px-3 bg-white/10 hover:bg-white/20 text-white text-sm shrink-0" onClick={() => goBack(nav, `/lineups/${id}`)} title="Leave the slideshow"><X size={18} /> Exit</button>
           <div className="flex-1 min-w-0">
             <div className="font-semibold truncate">{[folder.service, folder.name].filter(Boolean).join(' · ') || 'Lineup'}</div>
-            <div className="text-xs text-white/50">Slide {state.index + 1} / {deck.length} · ← → or clicker · B black</div>
+            <div className="text-xs text-white/50 truncate">Slide {state.index + 1} / {deck.length}<span className="hidden sm:inline"> · ← → or clicker · B black</span></div>
           </div>
-          <Clocks />
+          <div className="hidden sm:block"><Clocks /></div>
         </header>
-        <div className="flex-1 min-h-0 grid grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_340px] gap-0">
-          <SlideRail items={rail} active={state.index} onPick={jump} vertical dark className="p-2 border-r border-white/10" />
-          <div className="min-w-0 p-4 flex flex-col gap-3 overflow-y-auto">
-            <div className="text-xs uppercase tracking-wider text-white/50">Now showing</div>
-            {main}
-            <div className="flex items-center gap-3">
-              <button className="btn h-12 px-5 bg-white/10 hover:bg-white/20 text-white" onClick={() => go(-1)}><ChevronLeft size={20} /> Back</button>
-              <button className="btn h-12 px-8 bg-accent text-accent-ink flex-1 max-w-xs" onClick={() => go(1)}>Next <ChevronRight size={20} /></button>
-              <button className={`btn h-12 px-4 ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={16} /> Black</button>
-              <button className="btn h-12 px-4 bg-white/10 text-white hover:bg-white/20" onClick={() => setSheet('more')}><MoreHorizontal size={18} /> More</button>
+        <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_320px] gap-0">
+          <SlideRail items={rail} active={state.index} onPick={jump} vertical dark className="hidden md:flex p-2 border-r border-white/10" />
+          <div className="min-w-0 flex-1 min-h-0 p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto">
+            {/* Now and next, side by side (stacked on narrow screens) */}
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3 items-start">
+              <div className="min-w-0 space-y-1.5">
+                <PartLabel title="Now showing" slide={deck[state.index]} song={titleOf(deck[state.index]?.itemIndex)} />
+                {main}
+                <SongFlow deck={deck} index={state.index} titleOf={titleOf} onPick={jump} />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <PartLabel title="Next" slide={deck[state.index + 1]} song={titleOf(deck[state.index + 1]?.itemIndex)} />
+                {deck[state.index + 1] ? (
+                  <button className="block w-full rounded-lg overflow-hidden ring-1 ring-white/15 hover:ring-accent transition" onClick={() => go(1)} aria-label="Go to the next slide">
+                    <SlideView slide={deck[state.index + 1]} style={style} />
+                  </button>
+                ) : (
+                  <div className="aspect-video rounded-lg bg-white/5 grid place-items-center text-sm text-white/50">End of the lineup</div>
+                )}
+                {deck[state.index + 2] && (
+                  <div className="hidden sm:block space-y-1.5 pt-1">
+                    <PartLabel title="Then" slide={deck[state.index + 2]} song={titleOf(deck[state.index + 2]?.itemIndex)} />
+                    <button className="block w-3/4 rounded-md overflow-hidden ring-1 ring-white/10 hover:ring-accent opacity-75 hover:opacity-100 transition" onClick={() => jump(state.index + 2)} aria-label="Go to the slide after next">
+                      <SlideView slide={deck[state.index + 2]} style={style} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-            {deck[state.index + 1] && (
-              <div className="flex items-center gap-3">
-                <span className="text-xs uppercase tracking-wider text-white/50">Next</span>
-                <div className="w-56"><SlideView slide={deck[state.index + 1]} style={style} className="rounded" /></div>
+            <div className="grid grid-cols-4 sm:flex items-center gap-2 sm:gap-3">
+              <button className="btn h-12 px-3 sm:px-5 bg-white/10 hover:bg-white/20 text-white" onClick={() => go(-1)}><ChevronLeft size={20} /> <span className="hidden sm:inline">Back</span></button>
+              <button className="btn h-12 px-3 sm:px-8 bg-accent text-accent-ink sm:flex-1 sm:max-w-xs" onClick={() => go(1)}>Next <ChevronRight size={20} /></button>
+              <button className={`btn h-12 px-3 sm:px-4 ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={16} /> Black</button>
+              <button className="btn h-12 px-3 sm:px-4 bg-white/10 text-white hover:bg-white/20" onClick={() => setSheet('more')}><MoreHorizontal size={18} /> <span className="hidden sm:inline">More</span></button>
+            </div>
+            <SlideRail items={rail} active={state.index} onPick={jump} vertical={false} dark className="md:hidden shrink-0 -mx-1 px-1 pb-1 min-h-[5.5rem]" />
+            {deck[state.index]?.notes && (
+              <div className="rounded-xl bg-white/5 p-3">
+                <div className="text-xs uppercase tracking-wider text-white/50 mb-1">Notes</div>
+                <p className="text-base whitespace-pre-wrap leading-relaxed">{deck[state.index]!.notes}</p>
               </div>
             )}
             <div className="xl:hidden"><Outputs id={id} state={state} setState={setState} openOutput={openOutput} /></div>
@@ -321,7 +428,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
           <div className="text-xs text-white/50 truncate">{state.loop ? 'Welcome loop' : `Slide ${state.index + 1} of ${deck.length}`}{wide ? ' · swipe, tap or ← →' : ' · swipe to move'}</div>
         </div>
         <button className={`btn h-10 px-3 text-sm ${state.black ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`} onClick={toggleBlack}><Square size={15} /> Black</button>
-        {wide && <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setParams({ mode: 'presenter' })}><Presentation size={16} /> Presenter</button>}
+        {wide && <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setParams({ mode: 'presenter' }, { replace: true })} title="Switch to Presenter view: next slide, song order, notes and timer on your screen"><Presentation size={16} /> Presenter view</button>}
         <button className="btn h-10 px-3 text-sm bg-white/10 hover:bg-white/20 text-white" onClick={() => setSheet('more')}><MoreHorizontal size={18} /> More</button>
       </header>
 

@@ -63,6 +63,7 @@ const router = createBrowserRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
+  { path: '/lineups/:id/slides', lazy: lazy(() => import('./pages/DeckEditorPage'), 'DeckEditorPage'), errorElement: <RouteError /> },
   { path: '/present/:id', lazy: lazy(() => import('./pages/PresentPage'), 'PresentPage'), errorElement: <RouteError /> },
   { path: '/live/:code', lazy: lazy(() => import('./pages/LivePage'), 'LiveFollowPage'), errorElement: <RouteError /> },
   { path: '/announcements/play', lazy: lazy(() => import('./pages/AnnouncementsPage'), 'AnnouncementLoop'), errorElement: <RouteError /> },

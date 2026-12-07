@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { DatabaseBackup, Download, Upload, Loader2, CheckCircle2 } from 'lucide-react';
+import { DatabaseBackup, Download, Upload, Loader2, CheckCircle2, Info } from 'lucide-react';
 import { createBackup, readBackup, restoreBackup, type BackupSummary } from '../lib/backup';
 import { InfoDot } from './InfoDot';
 import { Sheet } from '../pages/SongPage';
@@ -9,6 +9,7 @@ export function BackupCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [msgOk, setMsgOk] = useState(true);
   const [pending, setPending] = useState<{ data: Awaited<ReturnType<typeof readBackup>>['data']; summary: BackupSummary } | null>(null);
 
   const backup = async () => {
@@ -16,14 +17,26 @@ export function BackupCard() {
     setMsg('');
     try {
       const { file, summary } = await createBackup();
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Psalter backup' }).catch(() => {});
-      else {
+      // Phones and tablets: the share sheet (save to Files, Drive, Messenger…). Computers: a normal download.
+      const touchFirst = window.matchMedia?.('(pointer: coarse)').matches;
+      let shared: 'yes' | 'cancelled' | 'no' = 'no';
+      if (touchFirst && navigator.canShare?.({ files: [file] })) {
+        shared = await navigator.share({ files: [file], title: 'Psalter backup' }).then(
+          () => 'yes' as const,
+          (e: Error) => (e?.name === 'AbortError' ? 'cancelled' as const : 'no' as const),
+        );
+      }
+      if (shared === 'cancelled') { setMsgOk(false); setMsg('Backup not saved. Tap Back up to try again.'); return; }
+      if (shared === 'no') {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(file);
         a.download = file.name;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(a.href);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       }
+      setMsgOk(true);
       setMsg(`Saved ${summary.songs} songs, ${summary.lineups} lineups, ${summary.favorites} favorites and ${summary.themes} themes.`);
     } finally {
       setBusy(false);
@@ -49,7 +62,7 @@ export function BackupCard() {
         <button className="btn-soft" disabled={busy} onClick={backup}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Back up</button>
         <button className="btn-soft" onClick={() => fileRef.current?.click()}><Upload size={16} /> Restore</button>
       </div>
-      {msg && <p className="text-xs text-ok flex items-center gap-1.5"><CheckCircle2 size={14} /> {msg}</p>}
+      {msg && <p className={`text-xs flex items-center gap-1.5 ${msgOk ? 'text-ok' : 'text-muted'}`}>{msgOk ? <CheckCircle2 size={14} /> : <Info size={14} />} {msg}</p>}
       <input ref={fileRef} type="file" accept=".psalterbackup,application/octet-stream" hidden onChange={async (e) => {
         const f = e.target.files?.[0];
         e.target.value = '';

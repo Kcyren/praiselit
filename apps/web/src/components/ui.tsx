@@ -129,19 +129,23 @@ export function Segmented<T extends string>({
   options,
   onChange,
   size = 'md',
+  full = false,
 }: {
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;
   size?: 'sm' | 'md';
+  /** Stretch to the field's width with equal-width choices (form fields). */
+  full?: boolean;
 }) {
   return (
-    <div className="inline-flex p-1 rounded-xl bg-raised max-w-full overflow-x-auto no-scrollbar">
+    <div className={`${full ? 'flex w-full h-12 items-stretch' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'} p-1 rounded-xl bg-raised`}>
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={`${size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-9 px-3.5'} whitespace-nowrap rounded-lg font-medium transition ${
+          aria-pressed={value === o.value}
+          className={`${full ? 'flex-1 min-w-0 px-2' : size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-9 px-3.5'} whitespace-nowrap rounded-lg font-medium transition ${
             value === o.value ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
           }`}
         >

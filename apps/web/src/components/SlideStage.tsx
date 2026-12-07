@@ -1,28 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DeckSlide, SlideStyle, SlideTransition } from '../lib/sets';
+import { styleFor, type DeckSlide, type SlideStyle, type SlideTransition } from '../lib/sets';
 import { SlideView } from './SlideView';
-
-const DURATION: Record<SlideTransition, number> = { none: 0, fade: 350, push: 320, wipe: 420, zoom: 380, morph: 520 };
-
-function anim(t: SlideTransition, dir: 1 | -1, role: 'in' | 'out'): string | undefined {
-  const d = DURATION[t];
-  const ease = 'cubic-bezier(.2,.8,.2,1)';
-  const side = dir > 0 ? 'next' : 'prev';
-  switch (t) {
-    case 'fade':
-      return `ps-fade-${role} ${d}ms ease both`;
-    case 'push':
-      return `ps-push-${role}-${side} ${d}ms ${ease} both`;
-    case 'wipe':
-      return role === 'in' ? `ps-wipe-in-${side} ${d}ms ease-in-out both` : undefined;
-    case 'zoom':
-      return `ps-zoom-${role} ${d}ms ${ease} both`;
-    case 'morph':
-      return `ps-morph-${role} ${d}ms ${ease} both`;
-    default:
-      return undefined;
-  }
-}
+import { transitionAnim, transitionFx } from '../lib/fx';
 
 interface Layer {
   key: string;
@@ -49,7 +28,11 @@ export function SlideStage({
   className?: string;
   animate?: boolean;
 }) {
-  const t: SlideTransition = style.transition ?? 'fade';
+  // The incoming slide decides the transition (slides can have their own).
+  const own = styleFor(style, slide);
+  const t: SlideTransition = own.transition ?? 'fade';
+  const fx = transitionFx(t);
+  const ms = own.transitionMs ?? fx.ms;
   const key = `${slideKey}|${black ? 'b' : ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, slide, black, role: 'still' }]);
   const last = useRef(key);
@@ -65,7 +48,7 @@ export function SlideStage({
       return;
     }
     setLayers((ls) => [{ ...ls[ls.length - 1]!, role: 'out' }, { key, slide, black, role: 'in' }]);
-    const timer = setTimeout(() => setLayers((ls) => ls.filter((l) => l.key === key).map((l) => ({ ...l, role: 'still' }))), DURATION[t] + 40);
+    const timer = setTimeout(() => setLayers((ls) => ls.filter((l) => l.key === key).map((l) => ({ ...l, role: 'still' }))), ms + 40);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, slide, black]);
@@ -73,7 +56,7 @@ export function SlideStage({
   return (
     <div className={`relative aspect-video overflow-hidden ${className}`}>
       {layers.map((l) => (
-        <div key={l.key} className="ps-layer" style={{ animation: l.role === 'still' ? undefined : anim(t, dir, l.role), zIndex: l.role === 'in' ? 2 : 1 }}>
+        <div key={l.key} className="ps-layer" style={{ animation: l.role === 'still' ? undefined : transitionAnim(t, dir, l.role, ms), zIndex: (l.role === 'in') !== !!fx.outOnTop ? 2 : 1 }}>
           <SlideView slide={l.slide} style={style} black={l.black} animate={animate} />
         </div>
       ))}

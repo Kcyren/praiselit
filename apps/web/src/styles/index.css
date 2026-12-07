@@ -5,26 +5,26 @@
 /* Theme tokens (RGB triplets so Tailwind can apply alpha) + depth tokens (shadows, gradients, glows). */
 :root,
 [data-theme='dark'] {
-  --bg: 22 29 43;          /* deep navy ink */
-  --surface: 30 39 57;
-  --raised: 40 51 72;
-  --line: 60 74 100;
-  --ink: 235 231 222;      /* soft ivory */
-  --muted: 158 168 186;
-  --accent: 219 183 115;    /* warm gold */
-  --accent-hi: 240 208 148;
-  --accent-ink: 28 20 6;
-  --chord: 230 192 120;
+  --bg: 28 28 30;          /* soft charcoal */
+  --surface: 36 36 39;
+  --raised: 48 48 52;
+  --line: 68 68 74;
+  --ink: 236 233 227;      /* soft ivory */
+  --muted: 164 162 158;
+  --accent: 122 162 247;    /* soft blue */
+  --accent-hi: 160 190 250;
+  --accent-ink: 10 18 38;
+  --chord: 140 182 252;
   --praise: 236 160 108;
-  --worship: 150 168 240;
+  --worship: 182 152 246;
   --danger: 228 112 112;
   --ok: 110 196 148;
-  --card-top: 33 43 63;
-  --card-bottom: 28 37 55;
-  --hl: rgba(255, 255, 255, 0.05);
-  --glow-1: 224 177 90;
-  --glow-2: 90 120 220;
-  --glow-a: 0.08;
+  --card-top: 40 40 43;
+  --card-bottom: 35 35 38;
+  --hl: rgba(255, 255, 255, 0.04);
+  --glow-1: 122 162 247;
+  --glow-2: 140 140 150;
+  --glow-a: 0.05;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
   --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.16), 0 10px 26px -12px rgba(0, 0, 0, 0.38);
   --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.16), 0 20px 44px -18px rgba(0, 0, 0, 0.45);
@@ -341,3 +341,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ps-layer { animation: none !important; }
 }
+
+/* ---------- Word animations (Animations tab) ---------- */
+@keyframes ps-t-appear { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ps-t-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ps-t-fly { from { opacity: 0; transform: translate3d(0, 60%, 0) } to { opacity: 1; transform: none } }
+@keyframes ps-t-float { from { opacity: 0; transform: translate3d(0, 18%, 0) } to { opacity: 1; transform: none } }
+@keyframes ps-t-rise { from { opacity: 0; transform: translate3d(0, 40px, 0) } to { opacity: 1; transform: none } }
+@keyframes ps-t-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes ps-t-zoom { from { opacity: 0; transform: scale(0.6) } to { opacity: 1; transform: none } }
+@keyframes ps-t-bounce { 0% { opacity: 0; transform: translate3d(0, -50%, 0) } 60% { opacity: 1 } to { opacity: 1; transform: none } }
+@keyframes ps-t-blur { from { opacity: 0; filter: blur(10px) } to { opacity: 1; filter: none } }
+.ps-edit:empty::before { content: attr(data-placeholder); opacity: 0.55; }
+
+/* Slide editor: a ribbon gallery folded into a pop-up wraps into rows. */
+.ps-folded .ps-gallery { flex-wrap: wrap; }
