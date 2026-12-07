@@ -61,8 +61,9 @@ jobs:
             --splashBackgroundColor '#14233D' --splashBackgroundColorDark '#14233D' || echo "icons: kept defaults"
           # Microphone (tuner), camera (QR pairing), keep screen on, local Wi-Fi (laptop hub).
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
-          # Each build gets a higher version number so Android accepts it as an update.
-          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          # Version = minutes since 2026-01-01 (same rule as Codemagic and scripts/build-apk.ps1), so every build is an update.
+          VC=$(( ($(date +%s) - 1767225600) / 60 ))
+          sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.0.$VC\"/" android/app/build.gradle
           # Psalter's own Android code: the tablet hub (mobile/native), replacing the generated MainActivity.
           mkdir -p android/app/src/main/java/church/psalter/app
           cp native/church/psalter/app/*.java android/app/src/main/java/church/psalter/app/

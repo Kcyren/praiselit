@@ -35,8 +35,14 @@ tick **Private networks** → **Allow** (so phones can join the laptop hub). Kee
 While GitHub Actions is unavailable on this account:
 
 1. Push your changes to GitHub.
-2. **Android:** codemagic.io → praiselit → **Start new build** → *Psalter Android app* → main.
-   Download `Psalter-android.apk` from the build's Artifacts. (Settings: `codemagic.yaml`.)
+2. **Android, on this laptop (fastest, free):** double-click **`Build Android APK.cmd`** in the project folder.
+   About 1–3 minutes later `release\Psalter-android.apk` opens in Explorer, signed with the church key from
+   `Documents\Psalter-signing` (read there, never copied into the project). Needs Java 17 and the Android SDK, already
+   installed on this laptop (on another PC: `winget install Microsoft.OpenJDK.17`, then the Android command-line tools in
+   `%LOCALAPPDATA%\Android\Sdk` with `platforms;android-34`, `build-tools;34.0.0`, `platform-tools`).
+   **Or on Codemagic:** codemagic.io → praiselit → **Start new build** → *Psalter Android app* → main, then download
+   `Psalter-android.apk` from the build's Artifacts (uses free monthly build minutes; settings in `codemagic.yaml`).
+   Both number versions by build time, so the newest APK always installs over the older one.
 3. **Windows:** ask Claude to rebuild `release/Psalter-Windows.zip` (made on this laptop, not in git). Check its date.
    Use the **zip**, not the `release/Psalter-Windows` folder next to it (old leftovers).
 4. GitHub → **Releases → Draft a new release** → new tag (one higher than the last, e.g. `v1.0.4`) → click
