@@ -55,6 +55,11 @@ workflows:
         script: |
           set -e
           chmod +x gradlew
+          # A Gradle left running on the build machine can hold the cache lock ("Timeout waiting to lock
+          # journal cache"): stop every Gradle first, and use this build's own Gradle folder.
+          ./gradlew --stop >/dev/null 2>&1 || true
+          pkill -f 'GradleDaemon|GradleWrapperMain|gradle-launcher' >/dev/null 2>&1 || true
+          export GRADLE_USER_HOME="$CM_BUILD_DIR/.gradle-home"
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
           if [ -n "$CM_KEYSTORE_PATH" ]; then
