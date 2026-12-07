@@ -7,6 +7,7 @@ import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
 import { WelcomeLoop } from '../components/WelcomeLoop';
+import { closeFullPage, openFullPage } from '../lib/backStack';
 import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -40,7 +41,7 @@ export function AnnouncementsPage() {
         title="Welcome loop"
         subtitle="Welcome & announcement slides that play by themselves before the service"
         actions={
-          <button className="btn-primary h-10 px-3" disabled={!visible} onClick={() => window.open('/announcements/play', 'psalter-announcements', 'popup') || nav('/announcements/play')}>
+          <button className="btn-primary h-10 px-3" disabled={!visible} onClick={() => openFullPage(nav, '/announcements/play', 'psalter-announcements')}>
             <Play size={17} /> Play
           </button>
         }
@@ -224,9 +225,9 @@ export function AnnouncementLoop() {
     const onKey = (e: KeyboardEvent) => {
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) setI((x) => (x + 1) % Math.max(1, n));
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) setI((x) => (x - 1 + n) % Math.max(1, n));
-      else if (e.key.toLowerCase() === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+      else if (e.key.toLowerCase() === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => undefined);
       else if (e.key.toLowerCase() === 'p') setPaused((p) => !p);
-      else if (e.key === 'Escape' && !document.fullscreenElement) (window.opener ? window.close() : nav('/announcements'));
+      else if (e.key === 'Escape' && !document.fullscreenElement) closeFullPage(nav, '/announcements');
       setChrome(true);
     };
     window.addEventListener('keydown', onKey);
@@ -258,8 +259,8 @@ export function AnnouncementLoop() {
         <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? <Play size={18} /> : <Pause size={18} />}</button>
         <span className="text-sm tabular-nums px-2">{i + 1} / {n}</span>
         <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Next" onClick={() => setI((x) => (x + 1) % n)}><ChevronRight size={20} /></button>
-        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Full screen" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Maximize size={18} /></button>
-        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Close" onClick={() => (window.opener ? window.close() : nav('/announcements'))}><X size={18} /></button>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Full screen" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => undefined)}><Maximize size={18} /></button>
+        <button className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10" aria-label="Close" onClick={(e) => { e.stopPropagation(); closeFullPage(nav, '/announcements'); }}><X size={18} /></button>
       </div>
     </div>
   );

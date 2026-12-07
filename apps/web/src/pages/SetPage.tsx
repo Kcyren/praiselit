@@ -23,6 +23,7 @@ import { SlideDesigner } from '../components/SlideDesigner';
 import { ShareSetSheet } from '../components/ShareSet';
 import { MenuItem, Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
+import { openFullPage } from '../lib/backStack';
 import { VerseSuggest, withVerses } from '../components/VerseSuggest';
 
 export function SetPage() {
@@ -273,7 +274,7 @@ export function SetPage() {
             setToast('Logged. These songs now show as played today.');
           }} />
           <MenuItem icon={<Printer size={18} />} label="Print chord sheets" onClick={() => nav(`/guide/${folder.id}?print=1`)} />
-          <MenuItem icon={<Megaphone size={18} />} label="Play the welcome loop (before the service)" onClick={() => { setMenu(false); if (!window.open("/announcements/play", "psalter-announcements", "popup")) nav("/announcements/play"); }} />
+          <MenuItem icon={<Megaphone size={18} />} label="Play the welcome loop (before the service)" onClick={() => { setMenu(false); openFullPage(nav, "/announcements/play", "psalter-announcements"); }} />
           <MenuItem icon={<Copy size={18} />} label="Make a copy" onClick={async () => { const c = await duplicate(folder.id); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
           <MenuItem icon={<Trash2 size={18} />} label="Delete lineup" danger onClick={async () => { if (confirm(`Delete “${lineupTitle(folder).main}”?`)) { await remove(folder.id); nav('/lineups', { replace: true }); } }} />
         </Sheet>

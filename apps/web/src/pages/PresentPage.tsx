@@ -21,6 +21,7 @@ import { useMedia, useWakeLock } from '../lib/hooks';
 import { useLongPress, useSwipe } from '../lib/swipe';
 import { openOnSecondScreen } from '../lib/screens';
 import { Sheet } from './SongPage';
+import { goBack } from '../lib/backStack';
 
 /** What one output screen shows. */
 type Show = 'slide' | 'black' | 'logo' | 'clear';
@@ -168,7 +169,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
       else if (e.key.toLowerCase() === 'f') void document.documentElement.requestFullscreen?.().catch(() => {});
       else if (e.key === 'Home') jump(0);
       else if (e.key === 'End') jump(deck.length - 1);
-      else if (e.key === 'Escape' && !document.fullscreenElement) clean ? setClean(false) : nav(-1);
+      else if (e.key === 'Escape' && !document.fullscreenElement) clean ? setClean(false) : goBack(nav, `/lineups/${id}`);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -300,7 +301,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   return (
     <div className="fixed inset-0 bg-[#05070c] text-white flex flex-col">
       <header className="h-14 px-2 flex items-center gap-1.5 border-b border-white/10 shrink-0">
-        <button className="btn h-10 px-2.5 bg-transparent hover:bg-white/10 text-white text-sm" onClick={() => nav(-1)}><X size={20} /> Exit</button>
+        <button className="btn h-10 px-2.5 bg-transparent hover:bg-white/10 text-white text-sm" onClick={() => goBack(nav, `/lineups/${id}`)}><X size={20} /> Exit</button>
         <div className="flex-1 min-w-0">
           <div className="font-semibold truncate text-sm sm:text-base">{folder.name}</div>
           <div className="text-xs text-white/50">{state.loop ? 'Welcome loop' : `Slide ${state.index + 1} of ${deck.length}`}{wide ? ' · swipe, tap or ← →' : ' · swipe to move'}</div>
