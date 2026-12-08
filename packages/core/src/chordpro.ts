@@ -38,6 +38,16 @@ export function normalizeNewlines(text: string): string {
   return text.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n');
 }
 
+/**
+ * ABC music files switch fonts with $0–$9 ("$1D$2 To God the Father": a "D" doxology marker in
+ * another font). Some imported hymns kept them: drop the marker word and any stray font codes.
+ */
+export function stripAbcFontCodes(text: string): string {
+  if (!/\$\d/.test(text)) return text;
+  // Only the paired form: a lone "$5" may be real text.
+  return text.replace(/\$\d[^\s$\[\]]{0,4}\$\d[ \t]*/g, '');
+}
+
 export function sectionLabel(type: SectionType, number?: number): string {
   return SECTION_LABEL[type] + (number ? ` ${number}` : '');
 }

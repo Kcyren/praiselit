@@ -61,8 +61,8 @@ export const ChordChart = memo(function ChordChart({
             key={si}
             id={`sec-${si}`}
             data-section={si}
-            className={`break-inside-avoid mb-[1.2em] scroll-mt-28 rounded-xl transition-colors ${
-              activeSection === si ? 'bg-accent/10 -mx-3 px-3 py-1' : ''
+            className={`break-inside-avoid mb-[1.2em] scroll-mt-28 rounded-xl ${
+              activeSection === si ? 'bg-accent/15 ring-1 ring-accent/40 -mx-3 px-3 py-1' : ''
             }`}
           >
             {showLabels && (

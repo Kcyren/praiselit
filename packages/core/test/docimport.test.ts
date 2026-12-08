@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canonicalHeader, normalizeNewlines, renumberSections, detectTitleLine, findRepeatedPart, fingerprint, formatPastedSong, guessSongType, trainTypeModel, typeFromPath, headerCompletions, isDoubleSpacedText,
   matchAgainstLibrary, parseChordPro, readChordLine, removeTitleLine, sheetToChordPro, splitSongSheet, toChordsAboveText,
-  layoutLines, type PosLine, type SongRecord,
+  layoutLines, stripAbcFontCodes, type PosLine, type SongRecord,
 } from '../src';
 
 const GREAT_THINGS = `GREAT THINGS    Intro: F - (Gm) - Dm - ©
@@ -74,6 +74,10 @@ describe('song sheets', () => {
     expect(songs.map((s) => s.title)).toEqual(['River of Mercy', 'Lamp Unto My Path', 'Morning Song']);
     expect(songs[0]!.body).not.toMatch(/Key: G/);
     expect(formatPastedSong(book).otherSongs).toBe(2);
+  });
+  it('drops ABC font codes from imported hymns', () => {
+    expect(stripAbcFontCodes('{verse 6}\n[Gm][Cm]$1D$2 To [Ab]God the Father')).toBe('{verse 6}\n[Gm][Cm]To [Ab]God the Father');
+    expect(stripAbcFontCodes('Costs $5 a copy')).toBe('Costs $5 a copy');
   });
   it('does not split a song at a lone line before Verse 2 or Chorus', () => {
     const song = ['Verse 1', 'G      C', 'Holy holy holy', 'G      D', 'Lord God Almighty', '', 'Jesus Jesus', '', 'Chorus', 'C      G', 'Worthy is the Lamb', '', 'Verse 2', 'G      C', 'Early in the morning'].join('\n');

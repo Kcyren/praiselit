@@ -3,7 +3,7 @@
  * hymn pack (built-in starter hymns, then synced from Supabase). New installs start empty.
  */
 import { create } from 'zustand';
-import { SEED_SONGS, SongIndex, type SongRecord } from '@psalter/core';
+import { SEED_SONGS, SongIndex, stripAbcFontCodes, type SongRecord } from '@psalter/core';
 import { db } from './db';
 import { syncOfficialSongs } from './supabase';
 
@@ -28,7 +28,8 @@ interface LibraryState {
 }
 
 function build(songs: SongRecord[]) {
-  const sorted = [...songs].sort((a, b) => a.title.localeCompare(b.title));
+  // Hymns synced before the font-code fix still carry "$1D$2": clean them on the way in.
+  const sorted = songs.map((s) => (s.source === 'official' && s.body.includes('$') ? { ...s, body: stripAbcFontCodes(s.body) } : s)).sort((a, b) => a.title.localeCompare(b.title));
   return { songs: sorted, byId: new Map(sorted.map((s) => [s.id, s])), index: new SongIndex(sorted) };
 }
 

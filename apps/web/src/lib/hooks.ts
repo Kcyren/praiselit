@@ -75,8 +75,9 @@ export function useActiveSection(count: number, offset = 140): number {
   return active;
 }
 
-export function scrollToSection(index: number): void {
-  document.getElementById(`sec-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/** `instant`: jump straight there (band phones following a leader must not lag behind). */
+export function scrollToSection(index: number, instant = false): void {
+  document.getElementById(`sec-${index}`)?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'start' });
 }
 
 /**

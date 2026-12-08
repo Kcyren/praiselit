@@ -364,7 +364,7 @@ the [C]angels [F]ever sing,
 [C]Alleluia!
 
 {verse 4}
-[C]$1D$2 Sing we to our [F]God a[C]bove,
+[C]Sing we to our [F]God a[C]bove,
 Al[Dm]le[G]lu[C]ia! [Am]Praise
 e[F]ternal [D7]as His [G]love,
 Al[Dm]le[G]lu[C]ia! [G]Praise Him,
@@ -523,7 +523,7 @@ A[A]llelu[D]ia! A[C#7]llelu[D]ia! And,
 Alle[A]luia!
 
 {verse 6}
-[D]$1D$2 O risen Christ [Bm]ascended Lord. [A]
+[D]O risen Christ [Bm]ascended Lord. [A]
 [D]All praise [Bm]to Thee let earth accord, Alleluia!
 Alleluia! [A7]
 
@@ -701,7 +701,7 @@ man with [A]God is [E]on the throne;
 [C#m]Mighty Lord,
 in [A]Thine as[E]cension [A]we by
 [D]faith be[E]hold our [A]own.
-[A]$1D$2 Glory be to [E]God the [F#m]Father,
+[A]Glory be to [E]God the [F#m]Father,
 [A]Glory [E]be to [A]God the [E]Son, [A]Dying,
 ris''n, as[C#m]cending [F#m]for us,
 [C#m]who the [E]heav''nly [Bm]realm has [E]won;
@@ -1071,7 +1071,7 @@ And from [Gm]morn to [F]set of [C]sun,
 [Bb]Through the [C]Church the [Bb]song goes [F]on.
 
 {verse 4}
-[F]$1D$2 Holy Father, [C7]Holy [F]Son,
+[F]Holy Father, [C7]Holy [F]Son,
 Holy Spirit, [C]Three we name Thee;
 [F]While in essence [C7]only [F]One,
 [F]Undivided [Am]God we [C]claim Thee;
@@ -1649,7 +1649,7 @@ Christ in hearts of all that love me,
 Christ in mouth of friend and stranger.
 
 {verse 9}
-$1D$2 I bind unto myself the Name,
+I bind unto myself the Name,
 The strong Name of the Trinity,
 By invocation of the same,
 The Three in One and One in Three.
@@ -1765,7 +1765,7 @@ when [Fm]the flood is past, [Ab] [Eb] [Ab]
 see [C7]And share [Fm]Thy joy at last.
 
 {verse 7}
-[Fm]$1D$2 [Db]Lord Jesus,
+[Fm][Db]Lord Jesus,
 think [Fm]on me That I [Ab]may [Eb]sing [Ab]above To Father,
 [Ab]Spirit, [Eb]and to Thee [Cm]The strains of praise and love.
 ', 'https://openhymnal.org/Mp3/Lord_Jesus_Think_On_Me-Southwell.mp3', 'published', 'public_domain', 'Words: Synesius of Cyrene, circa 430.  Translated by Allen W. Chatfield, 1876. | Music: ''Southwell'' William Daman''s Psalter, 1579.  Setting: "Common Service Book" (ULCA), 1917. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -1987,7 +1987,7 @@ This alone can sin destroy;
 [C]O [F]Lord, in [B7]Thee. [Em]
 
 {verse 8}
-$1D$2 Hymns of glory and of praise, Father,
+Hymns of glory and of praise, Father,
 to Thee we raise; Risen Lord,
 [C]all praise to [Dm]Thee, Ever with the Spirit be.
 ', 'https://openhymnal.org/Mp3/At_The_Lambs_High_Feast-Sonne_Der_Gerechtigkeit.mp3', 'published', 'public_domain', 'Words: Latin, circa 6th Century. Translated by Robert Campbell, 1849. | Music: ''Sonne der Gerechtigkeit'' Czech, Kirchengeseng, 1566.  Setting: Brian J. Dumont, 31 Dec 2009. | copyright: Words and Music, public domain.  Setting: Copyright 2009 Brian J. Dumont. This setting | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -3525,7 +3525,7 @@ This [Em]world''s [Am][C]ransom to uphold;
 [F]anointed From [Am]the wounded [C]Lamb that rolled.
 
 {verse 11}
-[Em]$1D$2 Laud [C]and honor to the Father,
+[Em]Laud [C]and honor to the Father,
 Laud [Em]and [Am][C]honor to the Son,
 [G]Laud [Em]and [G]honor to the Spirit,
 [G7]Ever [Em]Three and [Am]ever [C][Am]One: Consubstantial,
@@ -3937,7 +3937,7 @@ For [E]us He [A]sent [C#m]His Spirit here, To guide,
 to strengthen, [E]and to [F#m]cheer.
 
 {verse 8}
-[C#m]$1D$2 All [A]honor, laud, [G#m]and glory be, O Jesus,
+[C#m]All [A]honor, laud, [G#m]and glory be, O Jesus,
 virginborn [A]to Thee! All glory,
 as [E]is ever [A]meet [C#m]To Father and to Paraclete.
 ', null, 'published', 'public_domain', 'Words: Unknown, 15th Century; Translated by Benjamin Webb, 1852, alt. | Music: ''Deo Gracias'' or ''Agincourt'' traditional English, circa 1415.  Setting: Charles Winfred Douglas, 1918, alt. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2011 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;

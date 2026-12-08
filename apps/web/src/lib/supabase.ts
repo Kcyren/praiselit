@@ -3,7 +3,7 @@
  * Configure with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in apps/web/.env.local.
  * Without them, the app runs fully on the bundled public-domain hymns.
  */
-import type { SongRecord } from '@psalter/core';
+import { stripAbcFontCodes, type SongRecord } from '@psalter/core';
 
 /**
  * Built-in fallback: the church's public Supabase project. The anon key is public by design (it ships inside
@@ -81,7 +81,7 @@ export function rowToSong(r: SongRow): SongRecord {
     year: u(r.year),
     arrangement: u(r.arrangement),
     strumming: u(r.strumming),
-    body: r.body,
+    body: stripAbcFontCodes(r.body),
     youtubeUrl: u(r.youtube_url),
     audioUrl: r.audio_url ?? undefined,
     syncPoints: r.sync_points,

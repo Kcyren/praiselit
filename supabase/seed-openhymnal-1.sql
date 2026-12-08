@@ -530,7 +530,7 @@ judge [Fm]and doom [Cm]the quick [Bb]and dead,
 [Cm]From e[Ab]very insult of [Bb]the foe.
 
 {verse 6}
-[Gm][Cm]$1D$2 To [Ab]God the Father, God the Son,
+[Gm][Cm]To [Ab]God the Father, God the Son,
 [Eb]And [Fm]God [Cm][Bb]the Spirit, Three in One, Laud, honor,
 [Eb]might, [Bb][Ab]and glory [Bb]be, From age to age eternally.
 ', 'https://openhymnal.org/Mp3/Creator_of_the_Stars_of_Night-Conditor_Alme_Siderum.mp3', 'published', 'public_domain', 'Words: anonymous, 7th Century.  Translated by John Mason Neale, 1852. | Music: ''Conditor Alme Siderum'' Proper Sarum Melody. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -570,7 +570,7 @@ Bride[Ab]groom of [Bb7]the bride,
 [Cm]From e[Ab]very insult of [Gm]the foe.
 
 {verse 6}
-[Cm][C7]$1D$2 To [Ab]God the [Bb7]Father, God the Son,
+[Cm][C7]To [Ab]God the [Bb7]Father, God the Son,
 [Cm]And [Bb7]God [Cm][Eb]the Spirit, Three in One, Laud, honor,
 [Ab]might, [Eb][Ab]and glory [C7]be, From age to age eternally.
 ', 'https://openhymnal.org/Mp3/Creator_of_the_Stars_of_Night-Conditor_Alme_Siderum.mp3', 'published', 'public_domain', 'Words: anonymous, 7th Century.  Translated by John Mason Neale, 1852. | Music: ''Conditor Alme Siderum (stylized)'' Proper Sarum Melody. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2026 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -813,7 +813,7 @@ redemption, [A]joy, sal[E]vation,
 [A]Now from [D]Heav''n to [E]earth are [A]come.
 
 {verse 3}
-[A]$1D$2 See the [F#m]Lamb of [A]God ap[E]pearing,
+[A]See the [F#m]Lamb of [A]God ap[E]pearing,
 [A]God of [D]God, from [E]Heav''n a[A]bove;
 [A]See the Heav''nly [F#m]Bridegroom [Bm]cheering
 [B7]His dear [C#m]Bride with [Bm]words of [E]love!
@@ -886,7 +886,7 @@ Once more [A]upon [G]Thy peo[Bm]ple shine,
 [Em]And fill [D]the world [Bm]with love [D]divine.
 
 {verse 5}
-[Bm]$1D$2 To Him [A]Who left [Bm]the throne
+[Bm]To Him [A]Who left [Bm]the throne
 [D]of Heav''n [G]To save [D]mankind,
 all praise [A]be [G]giv''n; Like praise
 [A]be to [G]the Fa[Bm]ther done,
@@ -981,7 +981,7 @@ Glorious [Cm]is its [F]light divine. [Bb]
 [Eb]Ever be [Dm]our faith [D]thus bright. [Gm]
 
 {verse 7}
-[Gm]$1D$2 [Dm]Praise to [D7]God [Gm]the Father sing,
+[Gm][Dm]Praise to [D7]God [Gm]the Father sing,
 Praise [Cm]to God [F]the Son, [Bb]our King,
 [Bb]Praise to God [Cm]the Spirit [Gm]be Ever and eternally.
 ', 'https://openhymnal.org/Mp3/Savior_Of_The_Nations_Come-Nun_Komm_Der_Heiden_Heiland.mp3', 'published', 'public_domain', 'Words: Ambrose of Milan, c. 397.  Translated to German by Martin Luther, 1524. | Music: ''Nun Komm, Der Heiden Heiland'' from Walter''s Geistliche Gesangbüchlein, 1524. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2007 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -1016,7 +1016,7 @@ sin [Am]be put [G]to [D]flight;
 [D7]But walk [G]in free[D]dom''s [G]light.
 
 {verse 6}
-[G]$1D$2 All glory [D]to the [G]Son Who comes to set us free,
+[G]All glory [D]to the [G]Son Who comes to set us free,
 [Am]With Father, [G]Spirit, [D]ever One,
 Through [Bm]all eternity. [D] [Em]
 ', 'https://openhymnal.org/Mp3/The_Advent_of_Our_God-St_Thomas.mp3', 'published', 'public_domain', 'Words: Charles Coffin, 1736.  translated by John Chandler, 1837, alt. | Music: ''St. Thomas'' Aaron Williams, 1770. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2008 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -1258,7 +1258,7 @@ insert into public.songs (id, title, artist_id, type, key, tempo, time_sig, them
 [Am]Every knee [Dm]shall [G]then bow down:
 
 {verse 7}
-[C]$1D$2 All creation, join in praising God,
+[C]All creation, join in praising God,
 [F]the Father, [C]Spirit, Son, [G] [C]
 [C]Evermore your [Em]voices [C]raising [Em]
 [Am]To th''eternal [Dm]Three [G]in One.
@@ -1897,7 +1897,7 @@ and [Am]leapt with joy,
 [G]Shepherd [F]who the [C]world hath framed.
 
 {verse 8}
-[Dm]$1D$2 Honor to Thee, O [Em]Christ, [A]be paid,
+[Dm]Honor to Thee, O [Em]Christ, [A]be paid,
 [Em]Pure [Dm]offspring [C]of [Dm]a [C]holy maid,
 [C]With [Am]Father and [C]with [Am]Holy Ghost,
 [G]Till [F]time in [C]time''s abyss be lost.
@@ -2063,7 +2063,7 @@ And [F]the [Bb]heart its music bring,
 [F]Evermore and evermore! [Gm] [Dm]
 
 {verse 9}
-[F]$1D$2 Christ, to [C]Thee [F]with God the Father, And,
+[F]Christ, to [C]Thee [F]with God the Father, And,
 O Holy Ghost, to Thee, [C]
 Hymn [Gm]and [F]chant with [Bb][Dm]high thanksgiving,
 And unwearied praises [Gm]be: [Dm]Honor, [F]glory,
@@ -2143,7 +2143,7 @@ Let their [Ab]guileless songs reecho, [Eb]
 [Fm]Evermore [F7]and [Cm][Bb7][Eb]evermore!
 
 {verse 9}
-[Eb]$1D$2 Christ, to [Ab]Thee [Eb]with God the Father, And,
+[Eb]Christ, to [Ab]Thee [Eb]with God the Father, And,
 [Cm]O Holy [Eb]Ghost, to Thee, [Bb]
 [Eb]Hymn and [Bb]chant [Eb]with [Bb]high thanksgiving,
 [D]And unwearied [Gm]praises be: [Fm]Honor, [Bb]glory,
@@ -2332,7 +2332,7 @@ with [D]heavenly love; [Dm] [G]
 and [D]with Thee; [Dm] [G]
 
 {verse 11}
-[C]$1D$2 Sing, O sing [F]this [C]blessed Morn,
+[C]Sing, O sing [F]this [C]blessed Morn,
 [F]Jesus [C]Christ today [G]is born; [C]
 [Am]Glory [B7]to the [E]Father give, [Am]
 Praise [D]the Son [Dm]in whom [G]we live;
@@ -2635,7 +2635,7 @@ And last, [A]prophe[G]tic sign,
 [Em]They sha[D]dow forth [Bm]His se[D]pulcher.
 
 {verse 5}
-[Bm]$1D$2 O Je[A]sus, whom [Bm]the Gen[D]tiles see,
+[Bm]O Je[A]sus, whom [Bm]the Gen[D]tiles see,
 [G]With Fa[D]ther, Spirit, One in Three:
 To You, [A]O God, [G]be glo[Bm]ry giv''n [Em]By
 saints [D]on earth [Bm]and saints [D]in Heav''n.
@@ -2731,7 +2731,7 @@ On judgment and on [F]justice based, [Bb]
 His [C]reign shall [F]have no end.
 
 {verse 7}
-[F]$1D$2 [C]Lord Jesus, [F]reign [C7]in us, we pray,
+[F][C]Lord Jesus, [F]reign [C7]in us, we pray,
 And [F]make [C]us Thine alone,
 Who with the Father [F]ever art [Bb]And Holy Spirit,
 one. [C] [F]
@@ -2765,7 +2765,7 @@ His [Eb]might the [Fm]blushing
 Flow [Gm]wine, o[Eb]bedient [Fm]to their [Eb]Lord.
 
 {verse 5}
-[Eb]$1D$2 All glory, Jesus,
+[Eb]All glory, Jesus,
 be to [Bb]Thee For [Eb]this
 Thy [Fm]glad e[Eb]piphany;
 [Eb]Whom [Ab]with the [Eb]Father [Fm]we a[Cm]dore
@@ -2870,7 +2870,7 @@ The [Gm]cloud shall [Eb]pass [Bb]away,
 [Eb]burst The everlasting day.
 
 {verse 7}
-[Eb]$1D$2 Till we behold Thy face, And know,
+[Eb]Till we behold Thy face, And know,
 as [Gm]we are [Eb]known, [Bb]Thee, Father, Son,
 [Bb]and Holy Ghost, [Gm]Coequal [Bb]Three in One.
 ', 'https://openhymnal.org/Mp3/Within_The_Fathers_House-Franconia.mp3', 'published', 'public_domain', 'Words: James Russell Woodford, 1863. | Music: ''Franconia'' Johann Balthasar König, 1738.  Setting: William Henry Havergal, 1847. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2013 Revision. | Source: The Open Hymnal Project (openhymnal.org) | Chords: worked out from the hymn''s four-part harmony; please check before performing', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;
@@ -2910,7 +2910,7 @@ we [E]raise the voice [C#m]of prayer,
 the [C#m]hymn of praise.
 
 {verse 6}
-[C#m]$1D$2 [A]O Father, with th''Eternal Son,
+[C#m][A]O Father, with th''Eternal Son,
 [G#m]and Holy [A]Spirit, ever [E]One,
 [E]Vouchsafe [A]to bring us [C#m]by Thy grace
 to see [E]Thy [F#m]glory face to face.

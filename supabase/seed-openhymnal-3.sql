@@ -1157,7 +1157,7 @@ the [D7]warfare [G]long,
 and [G]arms are [D]strong.
 
 {verse 6}
-[D]$1D$2 [Am]From earth''s [Em]wide bounds,
+[D][Am]From earth''s [Em]wide bounds,
 [C]from ocean''s farthest [G]coast,
 [F#m]Through [Em]gates of [D]pearl streams
 in the countless host,
@@ -1191,7 +1191,7 @@ walk[Am]ing in [C]their footsteps,
 [F]would serve [Gm]Thee more [F]and [Dm]more.
 
 {verse 4}
-[Dm]$1D$2 Then praise we God [Bb]the Fa[C]ther,
+[Dm]Then praise we God [Bb]the Fa[C]ther,
 [F]and praise [Gm]we God [F]the [Dm]Son,
 [Dm]And God [C]the Ho[Am]ly Spir[Dm]it,
 [C]eter[F]nal Three [C]in [F]One;
@@ -1255,7 +1255,7 @@ and all [A]Truth and [G]Knowledge [A]see In the
 the [Em]Blessèd [D]Trinity.
 
 {verse 6}
-[D]$1D$2 God of God, the [A]Onebegotten,
+[D]God of God, the [A]Onebegotten,
 [D]Light [A]of Light, Emmanuel,
 [C#m]In [A]whose [D]Body joined together
 [A]all [D][A]the saints forever dwell,
@@ -2471,7 +2471,7 @@ Ye [A]who long [F#m]pain and sor[E7]row bear,
 And [A]Christ [F#m]our Lord [E7]the way hath trod.
 
 {verse 7}
-[D]$1D$2 Let all things [Bm]their Creator [A]bless,
+[D]Let all things [Bm]their Creator [A]bless,
 [D]And worship [Bm]Him in humbleness, [A7]O praise Him!
 [A][D]Alleluia! [C#7][D]Praise, praise the Father,
 praise [A]the [F#m]Son, And [E7]praise the Spirit,
@@ -2550,7 +2550,7 @@ Shed up[Am]on us [G]heav''nly [D]grace,
 [G]and be [D]ever, [D7]Lord, with [G]Thee.
 
 {verse 5}
-[G]$1D$2 Alleluia, [D]alle[G]luia!
+[G]Alleluia, [D]alle[G]luia!
 Glory [Am]be to [G]God on [D]high;
 [G]Alle[C]luia! to the Savior [G]who
 has [D]gained the [D7]victo[G]ry;
@@ -2594,7 +2594,7 @@ and [Dm]hands and [G]voices,
 [C]in our [F]choicest [G]melo[C]dy.
 
 {verse 5}
-[C]$1D$2 Honor, glory, [F]might and [G]merit,
+[C]Honor, glory, [F]might and [G]merit,
 [Am]Thine shall [G7]ever [G]be, [C]Father,
 [Am]Son, and [D]Holy [G]Spirit,
 [Am]blessed Trini[G]ty;
@@ -3414,7 +3414,7 @@ Blest communion with our God forever sweet.
 [D]Giv''n to heal [C]our wounds and restore our soul.
 
 {verse 10}
-[D]$1D$2 It''s His [G]Gift of eternal
+[D]It''s His [G]Gift of eternal
 [D7]life spent [D]in His embrace,
 To be with the Father and to sing His praise And so with God the Son
 [G]who redeemed our [C]souls With the
@@ -3444,7 +3444,7 @@ And free us from all ills,
 in this world and the next!
 
 {verse 3}
-$1D$2 All praise and thanks to
+All praise and thanks to
 God the Father now be given;
 The Son and Him Who reigns
 with Them in highest Heaven;
@@ -3505,7 +3505,7 @@ sil[G]ver trum[D7]pet [G]calls,
 with soul [G]refresh[D7]ing [G]streams.
 
 {verse 6}
-[G]$1D$2 New [Bm]graces ever gaining [D]
+[G]New [Bm]graces ever gaining [D]
 [Bm]from this [A7]our day [D]of [G]rest,
 [G]We reach the rest [Em]remaining [G]
 [D]to [G]spirits [D7]of [G]the blessed.

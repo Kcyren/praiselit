@@ -835,7 +835,7 @@ And in earth''s darkest place
 [D7]Let there be [G]light!
 
 {verse 4}
-[G]$1D$2 Holy and [D7]blessed [G]three,
+[G]Holy and [D7]blessed [G]three,
 Glorious [D]Trinity, [G]Wisdom, love, [D]might!
 Boundless as [G]ocean''s tide,
 [D]Rolling in [G]fullest pride,
@@ -1016,7 +1016,7 @@ O [C]Lord, [G]Nor [C]suffer
 In [Em]righteous [C]paths to [Am]keep [C]them.
 
 {verse 3}
-[E]$1D$2 Oh,
+[E]Oh,
 [Am]let the [F]people [Dm]praise [G]Thy [E]worth,
 [G]In [C]all good [Am]works in[C]crea[E]sing;
 [E]The [Am]land shall [F]plenteous
@@ -1101,7 +1101,7 @@ Nor [D]think til [C]death to [Em]lay it [G]down;
 May [G]hope to wear the [Em]glorious [G]crown.
 
 {verse 6}
-[G]$1D$2 [D]To Thee, great Lord, [Am]the [C]One in Three,
+[G][D]To Thee, great Lord, [Am]the [C]One in Three,
 All [D]praise forevermore [C]ascend: [Em] [G]
 [D]O [G]grant us [Bm]in [C]our home to see The
 heavenly [G]life that [Em]knows [G]no end.
@@ -1308,7 +1308,7 @@ May [G]they at Thine own [A]marriage
 [D7][G]feast Be blest eternally!
 
 {verse 10}
-[G]$1D$2 To Father,
+[G]To Father,
 whose paternal [D]Love Sends [C]benedictions from above,
 Eternal praises [G]be; [Em]And God the Son,
 [D]Incarnate [G]Word, [D]With Holy Spirit be adored;
@@ -1400,7 +1400,7 @@ guarded by [G]Thy presence,
 Their hearts [Em]be rul''d [D]by Thee.
 
 {verse 4}
-[D]$1D$2 Except Thou build it, Fa[A]ther,
+[D]Except Thou build it, Fa[A]ther,
 [D]The house [G]is built [D]in vain;
 [A]Except [D]Thou, Sa[F#7]vior, bless [G]it,
 [A7]The joy [A]will turn [Bm]to [A]pain;
@@ -1773,7 +1773,7 @@ glo[D]rious at [Bm]the judg[D]ment day.
 [G]All praise [D]to thee, [G]eternal King? [D]
 
 {verse 7}
-[G]$1D$2 Praise [D]God, from [G]Whom all blessings flow;
+[G]Praise [D]God, from [G]Whom all blessings flow;
 [D]Praise Him, all creatures here below;
 [Em]Praise Him [Am]above, [G]ye heavenly [D]host;
 [G]Praise Father, [D]Son, and [G]Holy Ghost. [D]
@@ -1920,7 +1920,7 @@ O grant us with Thy saints on high
 To praise Thee through eternity.
 
 {verse 3}
-$1D$2 All laud to God the Father be, All praise,
+All laud to God the Father be, All praise,
 eternal Son, to Thee, All glory,
 as is ever meet, To God the holy Paraclete.
 ', null, 'published', 'public_domain', 'Words: Ambrose of Milan, 4th Century.  German version by M. Luther, 1543. | Music: ''O Lux Beata Trinitas'' ancient Latin.  Setting: "A Hymnal" (Episcopal), 1916. | copyright: public domain.  This score is a part of the Open Hymnal Project, 2009 Revision. | Source: The Open Hymnal Project (openhymnal.org)', 'Open Hymnal import', now()) on conflict (id) do update set body = excluded.body, key = excluded.key, artist_id = excluded.artist_id, rights_note = excluded.rights_note, arrangement = excluded.arrangement, audio_url = excluded.audio_url;

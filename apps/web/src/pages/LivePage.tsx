@@ -737,8 +737,9 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
 
   useEffect(() => {
     if (!follow) return;
-    if (pos.section === 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else scrollToSection(pos.section);
+    // Jump at once: musicians need the new part the moment the leader taps, not after an animation.
+    if (pos.section === 0) window.scrollTo({ top: 0, behavior: 'auto' });
+    else scrollToSection(pos.section, true);
   }, [pos.item, pos.section, follow]);
 
   return (

@@ -66,6 +66,8 @@ function joinSyllables(line, notes = null, chordOf = null, chordAt = null) {
   // A word split across two music lines ("fall-" … "ing"): mark it so the lines are joined without a space.
   if (/\S$/.test(out) && /-\s*$/.test(line.replace(/[*_|\s]+$/, ''))) out += '\u0001';
   return out
+    // ABC font switches: "$1D$2 To God…" is a "D" (doxology) marker in another font; drop it and stray codes.
+    .replace(/\$\d[^\s$[\]]{0,4}\$\d[ \t]*/g, '')
     .replace(/\*/g, '')
     .replace(/\s+/g, ' ')
     // Suffix fragments are never words on their own: re-join source typos like "believ ing".
