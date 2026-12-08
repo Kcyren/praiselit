@@ -259,6 +259,8 @@ function cycle(t: number, n: number, period: number) {
   const u = (t + period * 0.3) / period;
   return { i: Math.floor(u) % n, k: u - Math.floor(u) };
 }
+/** Like cycle, timed so the still frame (at 4 s) shows a phrase fully in. */
+const cycleMid = (t: number, n: number, period: number) => cycle(t + 1.2 * period - 4, n, period);
 const fadeInOut = (k: number, n: number, edge = 0.12) => (n < 2 ? 1 : Math.max(0, Math.min(1, k / edge, (1 - k) / edge)));
 const easeOut = (x: number) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
 /** Points inside the letters (sampled from a small drawing), for sparks and embers. */
@@ -1253,6 +1255,658 @@ const LOOP_LIST: LoopDef[] = [
     },
   },
 
+  // ---------------- Typography: concerts, fire, events, worship and praise
+  {
+    id: 'concert-stage', name: 'Concert Stage', cat: 'Typography', desc: 'Moving stage beams, haze and a crowd with hands raised',
+    defaults: { main: '#7B5CFF', accent: '#2EF2FF', bg: '#05030C', text: 'WORSHIP NIGHT / LIFT YOUR HANDS' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'WORSHIP').map((ph) => fitText(ph, w * 0.8, h * 0.32, 900, FONT.block)),
+      crowd: Array.from({ length: 36 }, (_, j) => ({ x: (j + rnd() * 0.8) / 36, s: 0.8 + rnd() * 0.5, up: rnd() < 0.6, both: rnd() < 0.3, side: rnd() < 0.5 ? -1 : 1, ph: rnd() * 6.28, row: j % 2 })),
+      beams: Array.from({ length: 6 }, (_, j) => ({ x: 0.08 + (0.84 * j) / 5, ph: rnd() * 6.28, sp: 0.4 + rnd() * 0.5 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.main, 0.75));
+      const inten = Math.min(1.6, p.intensity + 0.2), beat = Math.exp(-((t % 0.6) / 0.6) * 5);
+      ctx.globalCompositeOperation = 'lighter';
+      s.beams.forEach((b: { x: number; ph: number; sp: number }, j: number) => {
+        const col = j % 2 ? p.accent : p.main;
+        const ox = b.x * w, oy = -h * 0.04, ang = Math.PI / 2 + Math.sin(t * b.sp + b.ph) * 0.5, len = h * 1.3, sp = 0.07;
+        const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len);
+        g.addColorStop(0, rgba(lighten(col, 0.4), 0.38 * inten));
+        g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + Math.cos(ang - sp) * len, oy + Math.sin(ang - sp) * len);
+        ctx.lineTo(ox + Math.cos(ang + sp) * len, oy + Math.sin(ang + sp) * len);
+        ctx.closePath();
+        ctx.fill();
+        glow(ctx, ox, oy + h * 0.02, h * 0.06, lighten(col, 0.6), 0.8);
+      });
+      glow(ctx, w / 2, h * 0.42, w * 0.5, p.main, (0.16 + 0.12 * beat) * inten);
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.save();
+      ctx.translate(w / 2, h * 0.4);
+      ctx.scale(1 + 0.025 * beat, 1 + 0.025 * beat);
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.35;
+      ctx.fillStyle = rgba(lighten(p.main, 0.85), a);
+      drawLines(ctx, f, 0, 0);
+      ctx.restore();
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, h * 1.02, w * 0.6, p.accent, 0.25 * inten);
+      ctx.globalCompositeOperation = 'source-over';
+      // The crowd: silhouettes only, some with hands raised.
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(0,0,0,0.93)';
+      ctx.lineCap = 'round';
+      for (const c of s.crowd) {
+        const sz = h * 0.05 * c.s, x = c.x * w + Math.sin(t * 0.8 + c.ph) * sz * 0.15, y = h * (c.row ? 1.0 : 0.965) - sz * (c.row ? 0.5 : 1.1);
+        ctx.beginPath();
+        ctx.arc(x, y, sz * 0.42, 0, 6.283);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x, y + sz * 1.3, sz * 0.95, sz * 0.9, 0, 0, 6.283);
+        ctx.fill();
+        if (!c.up) continue;
+        ctx.lineWidth = sz * 0.28;
+        for (const side of c.both ? [-1, 1] : [c.side]) {
+          const ang = side * (0.22 + 0.12 * Math.sin(t * 1.6 + c.ph)), L = sz * 2.5, sx = x + side * sz * 0.6, sy = y + sz * 0.8;
+          const ex = sx + Math.sin(ang) * L, ey = sy - Math.cos(ang) * L;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ex, ey, sz * 0.24, 0, 6.283);
+          ctx.fill();
+        }
+      }
+    },
+  },
+  {
+    id: 'wall-of-fire', name: 'Wall of Fire', cat: 'Typography', desc: 'A wall of flames rising behind blazing words',
+    defaults: { main: '#FF3D00', accent: '#FFD23F', bg: '#0A0200', text: 'CONSUMING FIRE / FIRE FALL DOWN' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'ON FIRE').map((ph) => fitText(ph, w * 0.82, h * 0.38, 900, FONT.block)),
+      tongues: Array.from({ length: 56 }, (_, j) => ({ x: (j + rnd()) / 56, ph: rnd() * 6.28, sp: 1.6 + rnd() * 2.2, hg: 0.55 + rnd() * 0.75, wd: 0.7 + rnd() * 0.8 })),
+      em: Array.from({ length: 170 }, () => ({ x: rnd(), off: rnd(), sp: 0.5 + rnd() * 0.8, r: 0.5 + rnd(), ph: rnd() * 6.28 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.main, 0.45));
+      const inten = Math.min(1.6, p.intensity + 0.2);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let layer = 0; layer < 2; layer++) {
+        for (const c of s.tongues) {
+          const x = c.x * w, wd = (w / 56) * 2.4 * c.wd * (layer ? 0.6 : 1);
+          const H = h * (0.3 + 0.18 * inten) * c.hg * (0.7 + 0.3 * Math.sin(t * c.sp + c.ph)) * (layer ? 0.7 : 1);
+          const sw = Math.sin(t * c.sp * 0.7 + c.ph) * wd * 0.7;
+          const g = ctx.createLinearGradient(0, h, 0, h - H);
+          g.addColorStop(0, rgba(lighten(p.accent, layer ? 0.5 : 0.2), layer ? 0.5 : 0.4));
+          g.addColorStop(0.45, rgba(layer ? p.accent : p.main, 0.3));
+          g.addColorStop(1, rgba(p.main, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x - wd, h);
+          ctx.quadraticCurveTo(x - wd * 0.6 + sw * 0.4, h - H * 0.55, x + sw, h - H);
+          ctx.quadraticCurveTo(x + wd * 0.6 + sw * 0.4, h - H * 0.55, x + wd, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      glow(ctx, w / 2, h, w * 0.7, p.main, 0.35 * inten);
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 4.5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length), y = h * 0.42;
+      const g = ctx.createLinearGradient(0, y - f.size, 0, y + f.size * 0.7);
+      g.addColorStop(0, rgba(lighten(p.accent, 0.75), a));
+      g.addColorStop(0.5, rgba(p.accent, a));
+      g.addColorStop(1, rgba(p.main, a));
+      ctx.shadowColor = rgba(p.main, a);
+      ctx.shadowBlur = f.size * (0.3 + 0.08 * Math.sin(t * 9));
+      ctx.fillStyle = g;
+      drawLines(ctx, f, w / 2, y);
+      ctx.shadowBlur = 0;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const e of s.em) {
+        const age = wrap(t * e.sp * 0.22 + e.off, 1);
+        ctx.fillStyle = rgba(mix(p.accent, p.main, age), (1 - age) * 0.85);
+        ctx.beginPath();
+        ctx.arc(e.x * w + Math.sin(age * 7 + e.ph + t) * h * 0.03, h * (1 - age * 1.05), Math.max(0.6, h * 0.0045 * e.r * (1 - age * 0.6)), 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    },
+  },
+  {
+    id: 'laser-show', name: 'Laser Show', cat: 'Typography', desc: 'Sweeping laser fans and chrome letters (concerts)',
+    defaults: { main: '#00F5A0', accent: '#FF2E97', bg: '#020208', text: 'MAKE SOME NOISE / FOR JESUS' },
+    init: (w, h, rnd, p) => ({ fits: phrasesOf(p.text, 'PRAISE').map((ph) => fitText(ph, w * 0.8, h * 0.36, 900, FONT.block)) }),
+    frame: (ctx, w, h, t, p, s) => {
+      fill(ctx, w, h, p.bg);
+      const inten = Math.min(1.6, p.intensity + 0.2);
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, h / 2, w * 0.55, p.main, 0.08 * inten);
+      const srcs = [{ x: w / 2, y: h * 1.02, a: -Math.PI / 2 }, { x: 0, y: 0, a: Math.PI / 4 }, { x: w, y: 0, a: (3 * Math.PI) / 4 }];
+      srcs.forEach((o, si) => {
+        if (hash(Math.floor(t * 1.5), si) < 0.18) return; // strobe
+        const col = si % 2 ? p.accent : p.main, n = 9, spread = 0.9 + 0.5 * Math.sin(t * 0.7 + si * 2);
+        const wide = new Path2D(), L = Math.hypot(w, h);
+        for (let l = 0; l < n; l++) {
+          const ang = o.a + (l / (n - 1) - 0.5) * spread + Math.sin(t * 0.9 + si) * 0.35;
+          wide.moveTo(o.x, o.y);
+          wide.lineTo(o.x + Math.cos(ang) * L, o.y + Math.sin(ang) * L);
+        }
+        ctx.strokeStyle = rgba(col, 0.12 * inten);
+        ctx.lineWidth = Math.max(3, h * 0.012);
+        ctx.stroke(wide);
+        ctx.strokeStyle = rgba(col, 0.55 * inten);
+        ctx.lineWidth = Math.max(1, h * 0.0028);
+        ctx.stroke(wide);
+        glow(ctx, o.x, o.y, h * 0.08, col, 0.6);
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 4.5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      const g = ctx.createLinearGradient(0, h / 2 - f.size * 0.6, 0, h / 2 + f.size * 0.6);
+      g.addColorStop(0, rgba('#FFFFFF', a));
+      g.addColorStop(0.48, rgba(lighten(p.main, 0.7), a));
+      g.addColorStop(0.52, rgba(darken(p.main, 0.15), a));
+      g.addColorStop(1, rgba(lighten(p.accent, 0.5), a));
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.25;
+      ctx.fillStyle = g;
+      drawLines(ctx, f, w / 2, h / 2);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = rgba('#FFFFFF', 0.6 * a);
+      ctx.lineWidth = Math.max(1, f.size * 0.012);
+      drawLines(ctx, f, w / 2, h / 2, 'stroke');
+    },
+  },
+  {
+    id: 'led-wall', name: 'LED Screen', cat: 'Typography', desc: 'Words lit up on a big LED wall, like a concert screen',
+    defaults: { main: '#FF2E97', accent: '#FFD23F', bg: '#050507', text: 'PRAISE PARTY / GOD IS HERE' },
+    init: (w, h, rnd, p) => {
+      const cols = 112, rows = 63;
+      const masks = phrasesOf(p.text, 'PRAISE').map((ph) => {
+        const c = document.createElement('canvas');
+        c.width = cols;
+        c.height = rows;
+        const x = c.getContext('2d')!;
+        x.fillStyle = '#fff';
+        drawLines(x, fitText(ph, cols * 0.9, rows * 0.66, 900, FONT.block), cols / 2, rows / 2);
+        const d = x.getImageData(0, 0, cols, rows).data, m = new Uint8Array(cols * rows);
+        for (let j = 0; j < m.length; j++) m[j] = d[j * 4 + 3]! > 110 ? 1 : 0;
+        return m;
+      });
+      return { cols, rows, masks };
+    },
+    frame: (ctx, w, h, t, p, s) => {
+      fill(ctx, w, h, p.bg);
+      const { cols, rows } = s, cw = w / cols, chh = h / rows, d = Math.min(cw, chh) * 0.72;
+      const { i, k } = cycleMid(t, s.masks.length, 5);
+      const m: Uint8Array = s.masks[i], reveal = Math.min(1, k / 0.1), out = s.masks.length > 1 && k > 0.9 ? (k - 0.9) / 0.1 : 0;
+      const B = 8, paths = Array.from({ length: B }, () => new Path2D()), halos = Array.from({ length: B }, () => new Path2D()), dim = new Path2D(), hd = d * 1.9;
+      for (let y = 0; y < rows; y++)
+        for (let x = 0; x < cols; x++) {
+          const px = x * cw + (cw - d) / 2, py = y * chh + (chh - d) / 2;
+          const on = m[y * cols + x] && x / cols <= reveal && x / cols >= out;
+          if (!on) { dim.rect(px, py, d, d); continue; }
+          const u = 0.5 + 0.5 * Math.sin(x * 0.12 + y * 0.08 - t * 2.2);
+          const bi = Math.min(B - 1, Math.floor(u * B));
+          paths[bi]!.rect(px, py, d, d);
+          halos[bi]!.rect(px - (hd - d) / 2, py - (hd - d) / 2, hd, hd);
+        }
+      ctx.fillStyle = rgba(p.main, 0.06);
+      ctx.fill(dim);
+      ctx.globalCompositeOperation = 'lighter';
+      halos.forEach((path, b) => {
+        ctx.fillStyle = rgba(mix(p.main, p.accent, b / (B - 1)), 0.16 * Math.min(1.5, p.intensity + 0.2));
+        ctx.fill(path);
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      paths.forEach((path, b) => {
+        ctx.fillStyle = rgba(mix(p.main, p.accent, b / (B - 1)));
+        ctx.fill(path);
+      });
+      ctx.globalCompositeOperation = 'lighter';
+      const sy = wrap(t * 0.35, 1.4) * h - h * 0.2;
+      const g = ctx.createLinearGradient(0, sy - h * 0.12, 0, sy + h * 0.12);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, sy - h * 0.12, w, h * 0.24);
+      ctx.globalCompositeOperation = 'source-over';
+    },
+  },
+  {
+    id: 'fireworks-word', name: 'Fireworks', cat: 'Typography', desc: 'Fireworks bursting behind the words (celebrations, New Year)',
+    defaults: { main: '#FFD66B', accent: '#FF5C8A', bg: '#03051A', text: 'HAPPY NEW YEAR / CELEBRATE' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'CELEBRATE').map((ph) => fitText(ph, w * 0.8, h * 0.32, 900, FONT.block)),
+      slots: Array.from({ length: 7 }, () => ({ ph: rnd(), parts: Array.from({ length: 90 }, () => ({ a: rnd() * 6.283, v: 0.55 + rnd() * 0.45 })) })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.main, 0.85));
+      const inten = Math.min(1.6, p.intensity + 0.2), cols = [p.main, p.accent, '#FFFFFF', lighten(p.accent, 0.4)];
+      ctx.globalCompositeOperation = 'lighter';
+      s.slots.forEach((sl: { ph: number; parts: { a: number; v: number }[] }, j: number) => {
+        const u = t / 2.8 + sl.ph, cy = Math.floor(u), age = u - cy;
+        const cx = (0.08 + 0.84 * hash(cy, j)) * w, cyy = (0.1 + 0.4 * hash(cy, j + 9)) * h, col = cols[Math.floor(hash(cy, j + 3) * cols.length)]!;
+        const R = h * (0.22 + 0.14 * hash(cy, j + 5)) * inten;
+        if (age < 0.12) glow(ctx, cx, cyy, R * 0.6, col, (0.12 - age) * 4);
+        const al = (1 - age) ** 1.6;
+        ctx.fillStyle = rgba(col, al);
+        for (const q of sl.parts) {
+          const r = Math.sqrt(age) * R * q.v;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(q.a) * r, cyy + Math.sin(q.a) * r + age * age * h * 0.12, Math.max(0.9, h * 0.0065 * (1 - age * 0.5)), 0, 6.283);
+          ctx.fill();
+        }
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.shadowColor = rgba(p.main, a);
+      ctx.shadowBlur = f.size * 0.3;
+      ctx.fillStyle = rgba('#FFFFFF', a);
+      drawLines(ctx, f, w / 2, h * 0.62);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = rgba(p.main, 0.8 * a);
+      ctx.lineWidth = Math.max(1, f.size * 0.02);
+      drawLines(ctx, f, w / 2, h * 0.62, 'stroke');
+    },
+  },
+  {
+    id: 'glory-rays', name: 'Glory Rays', cat: 'Typography', desc: 'Words in a burst of heavenly light (worship)',
+    defaults: { main: '#FFF1C1', accent: '#E8A33D', bg: '#120A02', text: 'HOLY GROUND / HOLY HOLY HOLY' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'GLORY').map((ph) => fitText(ph, w * 0.8, h * 0.36, 700, FONT.serif)),
+      motes: Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: 0.5 + rnd() * 1.6, ph: rnd() * 6.28 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, darken(p.accent, 0.55), p.bg);
+      const cx = w / 2, cy = h * 0.46, R = Math.hypot(w, h), inten = Math.min(1.6, p.intensity + 0.2);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let r = 0; r < 28; r++) {
+        const a0 = (r / 28) * 6.283 + t * 0.05, a1 = a0 + (6.283 / 28) * 0.45;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.75);
+        g.addColorStop(0, rgba(p.main, (r % 2 ? 0.1 : 0.17) * inten));
+        g.addColorStop(1, rgba(p.main, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      glow(ctx, cx, cy, h * 0.6, p.accent, 0.35);
+      glow(ctx, cx, cy, h * 0.22, p.main, 0.22 + 0.08 * Math.sin(t * 0.8));
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 6);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = f.size * 0.5;
+      ctx.fillStyle = rgba(darken(p.accent, 0.7), 0.6 * a);
+      drawLines(ctx, f, cx, cy);
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.35;
+      ctx.fillStyle = rgba(lighten(p.main, 0.6), a);
+      drawLines(ctx, f, cx, cy);
+      ctx.shadowBlur = 0;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const m of s.motes) {
+        ctx.fillStyle = rgba(p.main, 0.2 + 0.4 * Math.sin(t * 0.8 + m.ph) ** 2);
+        ctx.beginPath();
+        ctx.arc(wrap(m.x * w + Math.sin(t * 0.3 + m.ph) * 18, w), wrap(m.y * h - t * 10, h), m.r * (w / 1280), 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    },
+  },
+  {
+    id: 'split-reveal', name: 'Split Reveal', cat: 'Typography', desc: 'Two halves slide in and lock together (event titles)',
+    defaults: { main: '#FFFFFF', accent: '#FFC400', bg: '#0B0B0F', text: 'YOUTH CONFERENCE / WELCOME' },
+    init: (w, h, rnd, p) => ({ fits: phrasesOf(p.text, 'WELCOME').map((ph) => fitText(ph, w * 0.84, h * 0.4, 900, FONT.block)) }),
+    frame: (ctx, w, h, t, p, s) => {
+      fill(ctx, w, h, p.bg);
+      ctx.strokeStyle = rgba(p.main, 0.045);
+      ctx.lineWidth = h * 0.03;
+      const step = h * 0.09, off = wrap(t * h * 0.04, step);
+      for (let x = -h - step + off; x < w + h; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.lineTo(x + h, 0);
+        ctx.stroke();
+      }
+      const { i, k } = cycleMid(t, s.fits.length, 5);
+      const f: Fit = s.fits[i], e = easeOut(k / 0.22), out = k > 0.86 ? easeOut((k - 0.86) / 0.14) : 0;
+      const dx = (1 - e) * w * 0.7 + out * w * 0.7;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h / 2);
+      ctx.clip();
+      ctx.fillStyle = rgba(p.main);
+      drawLines(ctx, f, w / 2 - dx, h / 2);
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, h / 2, w, h / 2);
+      ctx.clip();
+      ctx.fillStyle = rgba(p.accent);
+      drawLines(ctx, f, w / 2 + dx, h / 2);
+      ctx.restore();
+      const lw = w * 0.86 * e * (1 - out);
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, h / 2, lw * 0.5, p.accent, 0.18 * Math.min(1.5, p.intensity + 0.3));
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = rgba(p.accent);
+      ctx.fillRect(w / 2 - lw / 2, h / 2 - h * 0.003, lw, h * 0.006);
+    },
+  },
+  {
+    id: 'raised-hands', name: 'Raised Hands', cat: 'Typography', desc: 'Hands lifted in worship against a glowing sky',
+    defaults: { main: '#FFFFFF', accent: '#8EC5FF', bg: '#06102A', text: 'LIFT YOUR HANDS / SURRENDER' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'WORSHIP').map((ph) => fitText(ph, w * 0.76, h * 0.28, 700, FONT.serif)),
+      arms: Array.from({ length: 26 }, (_, j) => ({ x: (j + 0.2 + rnd() * 0.6) / 26, len: rnd(), ang: (rnd() - 0.5) * 0.5, ph: rnd() * 6.28 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.accent, 0.45));
+      const cx = w / 2, cy = h * 0.3, inten = Math.min(1.6, p.intensity + 0.2);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let r = 0; r < 18; r++) {
+        const a0 = (r / 18) * 6.283 + t * 0.04;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, h);
+        g.addColorStop(0, rgba(p.accent, 0.14 * inten));
+        g.addColorStop(1, rgba(p.accent, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, h * 1.4, a0, a0 + 0.14);
+        ctx.closePath();
+        ctx.fill();
+      }
+      glow(ctx, cx, cy, h * 0.75, p.accent, 0.4);
+      glow(ctx, cx, cy, h * 0.22, p.main, 0.18 + 0.06 * Math.sin(t * 0.7));
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 6);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = f.size * 0.5;
+      ctx.fillStyle = rgba(darken(p.accent, 0.7), 0.6 * a);
+      drawLines(ctx, f, cx, cy);
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.3;
+      ctx.fillStyle = rgba(lighten(p.main, 0.6), a);
+      drawLines(ctx, f, cx, cy);
+      ctx.shadowBlur = 0;
+      const ink = rgba(darken(p.bg, 0.6), 0.96);
+      ctx.fillStyle = ctx.strokeStyle = ink;
+      ctx.lineCap = 'round';
+      for (const m of s.arms) {
+        const ang = m.ang + Math.sin(t * 0.6 + m.ph) * 0.07, L = h * (0.3 + 0.2 * m.len);
+        const bx = m.x * w, by = h * 1.04, ex = bx + Math.sin(ang) * L, ey = by - Math.cos(ang) * L;
+        ctx.lineWidth = h * 0.032;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.02, h * 0.024, h * 0.034, 0, 0, 6.283);
+        ctx.fill();
+        ctx.lineWidth = h * 0.011;
+        for (let q = 0; q < 4; q++) {
+          const fx = (q - 1.5) * h * 0.0115;
+          ctx.beginPath();
+          ctx.moveTo(fx, -h * 0.04);
+          ctx.lineTo(fx * 1.15, -h * (0.068 + (q === 1 || q === 2 ? 0.008 : 0)));
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(h * 0.02, -h * 0.02);
+        ctx.lineTo(h * 0.04, -h * 0.045);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+  },
+  {
+    id: 'event-title', name: 'Event Title', cat: 'Typography', desc: 'Wide letters closing in, with rings and a light sweep',
+    defaults: { main: '#FFFFFF', accent: '#D4A64A', bg: '#0A0F1E', text: 'CHURCH ANNIVERSARY / WELCOME HOME' },
+    init: (w, h, rnd, p) => ({ fits: phrasesOf(p.text, 'WELCOME').map((ph) => fitText(ph, w * 0.7, h * 0.32, 900, FONT.block)) }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.accent, 0.75));
+      const cx = w / 2, cy = h / 2;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = h * 0.006;
+      ctx.strokeStyle = rgba(p.accent, 0.3);
+      ctx.beginPath();
+      ctx.arc(cx, cy, h * 0.42, t * 0.3, t * 0.3 + 4.4);
+      ctx.stroke();
+      ctx.strokeStyle = rgba(p.main, 0.14);
+      ctx.beginPath();
+      ctx.arc(cx, cy, h * 0.47, -t * 0.22, -t * 0.22 + 3.6);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      const sx = wrap(t * 0.25, 1.6) * w * 1.6 - w * 0.3;
+      const g = ctx.createLinearGradient(sx - w * 0.15, 0, sx + w * 0.15, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, rgba(p.accent, 0.12 * Math.min(1.5, p.intensity + 0.3)));
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+      const c = h * 0.06, m = h * 0.07;
+      ctx.strokeStyle = rgba(p.accent, 0.8);
+      ctx.lineWidth = h * 0.004;
+      for (const [x, y, sx2, sy2] of [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + c * sy2);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + c * sx2, y);
+        ctx.stroke();
+      }
+      const { i, k } = cycleMid(t, s.fits.length, 5.5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length), e = easeOut(k / 0.35);
+      const cc = ctx as Ctx & { letterSpacing?: string };
+      if ('letterSpacing' in cc) cc.letterSpacing = `${(1 - e) * f.size * 0.5}px`;
+      ctx.fillStyle = rgba(p.main, a * (0.3 + 0.7 * e));
+      drawLines(ctx, f, cx, cy);
+      if ('letterSpacing' in cc) cc.letterSpacing = '0px';
+      const lw = w * 0.5 * e, ly = f.size * f.lines.length * 0.62;
+      ctx.fillStyle = rgba(p.accent, a);
+      ctx.fillRect(cx - lw / 2, cy - ly - h * 0.002, lw, h * 0.004);
+      ctx.fillRect(cx - lw / 2, cy + ly - h * 0.002, lw, h * 0.004);
+    },
+  },
+  {
+    id: 'smoke-word', name: 'Smoke Rise', cat: 'Typography', desc: 'Words come into focus through drifting stage smoke',
+    defaults: { main: '#E3F6FF', accent: '#5AC8FA', bg: '#04080F', text: 'BE STILL / AND KNOW' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'BE STILL').map((ph) => fitText(ph, w * 0.8, h * 0.36, 800, FONT.sans)),
+      puffs: Array.from({ length: 36 }, () => ({ x: rnd(), y: rnd(), r: 0.18 + rnd() * 0.3, sp: 0.02 + rnd() * 0.04, ph: rnd() * 6.28 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      fill(ctx, w, h, p.bg);
+      const smoke = mix(p.bg, p.accent, 0.5);
+      for (const q of s.puffs) glow(ctx, wrap(q.x * w + Math.sin(t * 0.2 + q.ph) * w * 0.05, w), wrap(q.y - t * q.sp, 1.3) * h - h * 0.15, q.r * h, smoke, 0.16 * Math.min(1.5, p.intensity + 0.3));
+      const { i, k } = cycleMid(t, s.fits.length, 6);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length, 0.2), e = easeOut(k / 0.4);
+      ctx.filter = `blur(${((1 - e) * f.size * 0.18).toFixed(1)}px)`;
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.3;
+      ctx.fillStyle = rgba(p.main, a);
+      drawLines(ctx, f, w / 2, h / 2);
+      ctx.filter = 'none';
+      ctx.shadowBlur = 0;
+    },
+  },
+  {
+    id: 'beat-drop', name: 'Beat Drop', cat: 'Typography', desc: 'Words pulsing to the beat with equaliser bars (praise)',
+    defaults: { main: '#FF2E97', accent: '#2EF2FF', bg: '#06020E', text: 'SHOUT TO THE LORD / CLAP YOUR HANDS' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'PRAISE').map((ph) => fitText(ph, w * 0.78, h * 0.34, 900, FONT.block)),
+      bars: Array.from({ length: 48 }, () => ({ ph: rnd() * 6.28, f: 2 + rnd() * 5 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      fill(ctx, w, h, p.bg);
+      const per = 0.55, fr = (t % per) / per, beat = Math.exp(-fr * 6), inten = Math.min(1.6, p.intensity + 0.2);
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, h / 2, w * 0.5, p.main, (0.1 + 0.15 * beat) * inten);
+      ctx.strokeStyle = rgba(p.accent, (1 - fr) * 0.45);
+      ctx.lineWidth = h * 0.006;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, fr * w * 0.6, 0, 6.283);
+      ctx.stroke();
+      const n = s.bars.length, bw = w / n;
+      s.bars.forEach((b: { ph: number; f: number }, j: number) => {
+        const v = Math.abs(Math.sin(t * b.f * 0.5 + b.ph)) * (0.45 + 0.55 * beat);
+        const bh = h * (0.03 + 0.2 * v) * inten;
+        const g = ctx.createLinearGradient(0, h, 0, h - bh);
+        g.addColorStop(0, rgba(p.main, 0.85));
+        g.addColorStop(1, rgba(p.accent, 0.85));
+        ctx.fillStyle = g;
+        ctx.fillRect(j * bw + bw * 0.15, h - bh, bw * 0.7, bh);
+        ctx.fillStyle = rgba(p.accent, 0.25);
+        ctx.fillRect(j * bw + bw * 0.15, 0, bw * 0.7, bh * 0.45);
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 4.4);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(1 + 0.06 * beat, 1 + 0.06 * beat);
+      ctx.globalCompositeOperation = 'lighter';
+      const o = f.size * 0.035 * beat;
+      ctx.fillStyle = rgba(p.main, 0.7 * a);
+      drawLines(ctx, f, -o, 0);
+      ctx.fillStyle = rgba(p.accent, 0.7 * a);
+      drawLines(ctx, f, o, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = rgba('#FFFFFF', a);
+      drawLines(ctx, f, 0, 0);
+      ctx.restore();
+    },
+  },
+  {
+    id: 'block-3d', name: 'Block 3D', cat: 'Typography', desc: 'Big 3D letters over a glowing grid floor (concerts)',
+    defaults: { main: '#7B5CFF', accent: '#FF7A59', bg: '#0A0418', text: 'WE ARE ONE / ONE VOICE' },
+    init: (w, h, rnd, p) => ({ fits: phrasesOf(p.text, 'PRAISE').map((ph) => fitText(ph, w * 0.72, h * 0.36, 900, FONT.block)) }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.accent, 0.55));
+      const hz = h * 0.64;
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, hz, w * 0.5, p.accent, 0.3 * Math.min(1.5, p.intensity + 0.3));
+      ctx.strokeStyle = rgba(p.main, 0.45);
+      ctx.lineWidth = Math.max(1, h * 0.002);
+      for (let j = -12; j <= 12; j++) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + j * w * 0.012, hz);
+        ctx.lineTo(w / 2 + j * w * 0.16, h);
+        ctx.stroke();
+      }
+      for (let j = 0; j < 12; j++) {
+        const z = wrap(j / 12 + t * 0.12, 1), y = hz + (h - hz) * z * z;
+        ctx.strokeStyle = rgba(p.main, 0.5 * z);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length), y = h * 0.4;
+      const dx = Math.cos(t * 0.5) * f.size * 0.012, dy = f.size * 0.012, L = 16;
+      for (let l = L; l >= 1; l--) {
+        ctx.fillStyle = rgba(darken(p.main, 0.25 + (0.45 * l) / L), a);
+        drawLines(ctx, f, w / 2 + dx * l, y + dy * l);
+      }
+      const g = ctx.createLinearGradient(0, y - f.size * 0.6, 0, y + f.size * 0.6);
+      g.addColorStop(0, rgba('#FFFFFF', a));
+      g.addColorStop(1, rgba(lighten(p.accent, 0.35), a));
+      ctx.fillStyle = g;
+      drawLines(ctx, f, w / 2, y);
+    },
+  },
+  {
+    id: 'confetti-word', name: 'Confetti Pop', cat: 'Typography', desc: 'Words pop in under falling confetti (praise, birthdays)',
+    defaults: { main: '#FFD66B', accent: '#FF5C8A', bg: '#140A24', text: 'PRAISE PARTY / CELEBRATE' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'CELEBRATE').map((ph) => fitText(ph, w * 0.8, h * 0.38, 900, FONT.block)),
+      bits: Array.from({ length: 150 }, () => ({ x: rnd(), off: rnd(), sp: 0.6 + rnd() * 0.8, ph: rnd() * 6.28, rs: (rnd() - 0.5) * 6, s: 0.6 + rnd() * 0.8, c: Math.floor(rnd() * 4) })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.main, 0.7));
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, w / 2, h / 2, w * 0.45, p.accent, 0.18);
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 4.5);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      const pop = k < 0.2 ? 1 + 0.18 * Math.sin((k / 0.2) * Math.PI) * (1 - k / 0.2) : 1;
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(pop, pop);
+      ctx.fillStyle = rgba(p.accent, a);
+      drawLines(ctx, f, f.size * 0.05, f.size * 0.06);
+      ctx.fillStyle = rgba('#FFFFFF', a);
+      drawLines(ctx, f, 0, 0);
+      ctx.restore();
+      const cols = [p.main, p.accent, '#FFFFFF', '#5AC8FA'];
+      const n = Math.round(s.bits.length * Math.min(1, 0.4 + p.intensity * 0.45));
+      for (let j = 0; j < n; j++) {
+        const b = s.bits[j], y = wrap(b.off + t * b.sp * 0.12, 1) * h * 1.1 - h * 0.05;
+        ctx.save();
+        ctx.translate(b.x * w + Math.sin(t * 1.3 + b.ph) * h * 0.03, y);
+        ctx.rotate(t * b.rs * 0.3 + b.ph);
+        ctx.scale(1, Math.cos(t * 3 + b.ph));
+        ctx.fillStyle = cols[b.c]!;
+        ctx.fillRect(-h * 0.008 * b.s, -h * 0.004 * b.s, h * 0.016 * b.s, h * 0.008 * b.s);
+        ctx.restore();
+      }
+    },
+  },
+  {
+    id: 'candle-word', name: 'Candlelight', cat: 'Typography', desc: 'Rows of candles glowing under the words (vigils, Christmas)',
+    defaults: { main: '#FFE3A3', accent: '#FF9F1C', bg: '#0A0603', text: 'SILENT NIGHT / O COME LET US ADORE HIM' },
+    init: (w, h, rnd, p) => ({
+      fits: phrasesOf(p.text, 'PEACE').map((ph) => fitText(ph, w * 0.78, h * 0.3, 600, FONT.serif)),
+      candles: Array.from({ length: 44 }, () => ({ x: rnd(), d: rnd(), ph: rnd() * 6.28 })).sort((a, b) => a.d - b.d),
+      bokeh: Array.from({ length: 16 }, () => ({ x: rnd(), y: rnd() * 0.6, r: 0.04 + rnd() * 0.08, ph: rnd() * 6.28 })),
+    }),
+    frame: (ctx, w, h, t, p, s) => {
+      vgrad(ctx, w, h, p.bg, darken(p.accent, 0.75));
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of s.bokeh) glow(ctx, b.x * w, b.y * h, b.r * h, p.accent, 0.08 + 0.05 * Math.sin(t * 0.5 + b.ph));
+      ctx.globalCompositeOperation = 'source-over';
+      const { i, k } = cycleMid(t, s.fits.length, 6);
+      const f: Fit = s.fits[i], a = fadeInOut(k, s.fits.length);
+      ctx.shadowColor = rgba(p.accent, a);
+      ctx.shadowBlur = f.size * 0.3;
+      ctx.fillStyle = rgba(p.main, a);
+      drawLines(ctx, f, w / 2, h * 0.34);
+      ctx.shadowBlur = 0;
+      for (const c of s.candles) {
+        const sz = h * (0.018 + 0.03 * c.d), x = c.x * w, y = h * (0.7 + 0.27 * c.d);
+        const fl = 1 + 0.12 * Math.sin(t * 9 + c.ph) + 0.06 * Math.sin(t * 23 + c.ph * 2);
+        ctx.fillStyle = rgba(mix('#F5E6C8', p.bg, 0.35 - 0.25 * c.d));
+        ctx.fillRect(x - sz * 0.32, y, sz * 0.64, sz * 2.2);
+        ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, x, y - sz * 0.6, sz * 3.2, p.accent, 0.22 * Math.min(1.5, p.intensity + 0.3));
+        ctx.fillStyle = rgba(lighten(p.main, 0.4), 0.95);
+        ctx.beginPath();
+        ctx.ellipse(x + Math.sin(t * 3 + c.ph) * sz * 0.05, y - sz * 0.55 * fl, sz * 0.2, sz * 0.5 * fl, 0, 0, 6.283);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    },
+  },
+
   // ---------------- Glass
   ...(['warm', 'cool'] as const).map((v): LoopDef => ({
     id: v === 'warm' ? 'stained-glass' : 'stained-glass-cool',
@@ -2201,6 +2855,32 @@ export const LOOP_PHRASES: string[] = [
   'MALIGAYANG PASKO', 'MANIGONG BAGONG TAON', 'MABUHAY', 'DAKILA KA', 'GIVE THANKS', 'JOY TO THE WORLD',
   'PEACE BE WITH YOU', 'LOVE ONE ANOTHER', 'SHINE', 'RISE UP', 'ON FIRE FOR GOD', 'GO AND MAKE DISCIPLES',
 ];
+/** More words for the concert, fire, event, worship and praise styles. */
+export const LOOP_PHRASES_MORE: string[] = [
+  'LIFT YOUR HANDS', 'MAKE SOME NOISE / FOR JESUS', 'SHOUT TO THE LORD', 'CLAP YOUR HANDS', 'DANCE BEFORE THE LORD', 'SING A NEW SONG',
+  'LET EVERYTHING THAT HAS BREATH / PRAISE THE LORD', 'PRAISE PARTY', 'WORSHIP CONCERT', 'NIGHT OF WORSHIP', 'ONE VOICE / ONE HEART', 'WE ARE ONE',
+  'GOD IS HERE', 'HERE AS IN HEAVEN', 'OPEN HEAVEN', 'FREEDOM', 'VICTORY', 'UNSTOPPABLE GOD',
+  'FIRE FALL DOWN', 'CONSUMING FIRE', "REFINER'S FIRE", 'PENTECOST', 'IGNITE', 'BURN FOR YOU',
+  'HOLY GROUND', 'SURRENDER', 'I SURRENDER ALL', 'POUR IT OUT', 'ALL FOR JESUS', 'JESUS IS LORD',
+  'CROWN HIM', 'MAJESTY', 'AWESOME GOD', 'MIGHTY TO SAVE', 'SPIRIT LEAD ME', 'WELCOME TO CHURCH',
+  'YOUTH CAMP', 'YOUTH CONFERENCE', 'KIDS CHURCH', "WOMEN'S CONFERENCE", "MEN'S NIGHT", 'BAPTISM SUNDAY',
+  'CHURCH ANNIVERSARY', 'GRADUATION / GOD IS FAITHFUL', "HAPPY MOTHER'S DAY", "HAPPY FATHER'S DAY", 'HAPPY ANNIVERSARY', 'WEDDING CELEBRATION',
+  'GOOD FRIDAY', 'PALM SUNDAY', 'ADVENT', 'SILENT NIGHT', 'O COME LET US ADORE HIM', 'GLORIA',
+  'MARANATHA', 'ITAAS ANG KAMAY', 'SAMBAHIN SIYA', 'PURIHIN SIYA', 'MAHAL KA NG DIYOS', 'SIYA AY BUHAY',
+  'PAGSAMBA', 'PAPURI SA DIYOS', 'GOD OF REVIVAL', 'THIS IS OUR ANTHEM', 'NO LONGER SLAVES', 'GREATER THINGS',
+];
+/** Colour sets that suit each newer typography style (fire stays fiery, concerts stay neon…). */
+const FIRE = ['Ember', 'Blaze', 'Flame', 'Gold', 'Crimson', 'Harvest', 'Copper', 'Sunrise', 'Ruby', 'Coral'];
+const STAGE = ['Neon', 'Dusk', 'Midnight', 'Royal', 'Aurora', 'Cobalt', 'Amethyst', 'Teal', 'Lime', 'Sapphire', 'Indigo', 'Ocean'];
+const HOLY = ['Glory', 'Gold', 'Heaven', 'Ivory', 'Mercy', 'Grace', 'Frost', 'Celeste', 'Sunrise', 'Lavender', 'Sky', 'Lily'];
+const PARTY = ['Gold', 'Rose', 'Neon', 'Sunrise', 'Coral', 'Peach', 'Lime', 'Sky', 'Amethyst', 'Mint', 'Ruby', 'Dusk'];
+const TYPO_PALETTES: Record<string, string[]> = {
+  'concert-stage': STAGE, 'wall-of-fire': FIRE, 'laser-show': STAGE, 'led-wall': [...STAGE, ...PARTY], 'fireworks-word': PARTY,
+  'glory-rays': HOLY, 'raised-hands': HOLY, 'candle-word': ['Gold', 'Ember', 'Ivory', 'Glory', 'Copper', 'Harvest', 'Sand', 'Peach', 'Crimson', 'Pine'],
+  'beat-drop': STAGE, 'block-3d': [...STAGE, ...FIRE], 'confetti-word': PARTY, 'smoke-word': [...HOLY, ...STAGE],
+};
+/** Pace and strength per version (with the seed, it changes where the beams, flames and sparks fall). */
+const TYPO_MOODS: Partial<LoopParams>[] = [{}, { speed: 0.6 }, { intensity: 1.5, speed: 1.15 }, { intensity: 0.65, vignette: 0.7 }, { speed: 1.4, intensity: 1.25 }, { brightness: 1.15 }];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s/])(\S)/g, (_m, a: string, b: string) => a + b.toUpperCase());
 
@@ -2208,13 +2888,33 @@ function makeVariants(perCat = 210): LoopDef[] {
   const out: LoopDef[] = [];
   const P = LOOP_PALETTES.length;
   // Typography: each engine with a phrase and colours (16 engines × 60 phrases gives 240 different pairs).
-  const engines = LOOP_LIST.filter((l) => l.cat === 'Typography');
+  // (Only the first 16 styles here, so these ids never change.)
+  const allEngines = LOOP_LIST.filter((l) => l.cat === 'Typography');
+  const engines = allEngines.slice(0, 16);
   const n = Math.min(240, engines.length * LOOP_PHRASES.length);
   for (let i = 0; i < n; i++) {
     const e = engines[i % engines.length]!;
     const phrase = LOOP_PHRASES[(i * 7) % LOOP_PHRASES.length]!;
     const [, main, accent, bg] = LOOP_PALETTES[(i * 5 + Math.floor(i / engines.length)) % P]!;
     out.push({ ...e, id: `${e.id}~${slug(phrase)}`, base: e.id, name: `${e.name} · ${titleCase(phrase)}`, defaults: { main, accent, bg, text: phrase } });
+  }
+  // The newer styles (concerts, fire, events, worship, praise): each version has its own phrase,
+  // a colour set that suits the style, and its own pace, so no two look the same. 500 typography in all.
+  const fresh = allEngines.slice(16);
+  const phrases = [...LOOP_PHRASES_MORE, ...LOOP_PHRASES];
+  const room = 500 - allEngines.length - n;
+  const seen = new Set(out.map((l) => l.id));
+  for (let i = 0; fresh.length && out.length - n < room && i < room * 4; i++) {
+    const e = fresh[i % fresh.length]!, r = Math.floor(i / fresh.length), j = fresh.indexOf(e);
+    const phrase = phrases[(r * 17 + j * 29) % phrases.length]!;
+    const pals = TYPO_PALETTES[e.id] ?? LOOP_PALETTES.map((x) => x[0]);
+    const pn = pals[(r * 3 + j) % pals.length]!;
+    const [, main, accent, bg] = LOOP_PALETTES.find((x) => x[0] === pn) ?? LOOP_PALETTES[0]!;
+    const mood = TYPO_MOODS[(r + j) % TYPO_MOODS.length]!;
+    const id = `${e.id}~${slug(phrase)}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ ...e, id, base: e.id, name: `${e.name} · ${titleCase(phrase)}`, defaults: { main, accent, bg, text: phrase }, tune: { ...mood, seed: 1 + ((r * 7 + j) % 9) } });
   }
   // Everything else: colours × moods.
   for (const cat of LOOP_CATEGORIES) {

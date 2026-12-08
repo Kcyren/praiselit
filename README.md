@@ -19,6 +19,12 @@ The full app, with everything inside. It works offline, even without the website
 All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
 Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#update-apps-already-installed) (Android: back up first).
 
+### What's new in 1.1.2
+
+- **500 typography backgrounds** (Loops → Typography), with 14 new styles for concerts, fire, events, worship and praise: Concert Stage, Wall of Fire, Laser Show, LED Screen, Fireworks, Glory Rays, Split Reveal, Raised Hands, Event Title, Smoke Rise, Beat Drop, Block 3D, Confetti Pop and Candlelight. Each one has its own words, colours and pace, and you can type your own words.
+- **Loading screen:** fits every phone, with its own wide layout on Windows and laptops.
+- **Settings → About** shows the app version, with a link to the newest download.
+
 ### What's new in 1.1.1
 
 - **Following the lead:** when the leader taps a slide, every follower jumps to it instantly (no scrolling animation), so the lyrics, song and chords are there right away. The current part is highlighted more clearly.
