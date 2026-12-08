@@ -8,6 +8,8 @@ Worship & praise songs with lyrics, chords, lineups, slides and live team sync. 
 
 The full app, with everything inside. It works offline, even without the website.
 
+**Latest version: [1.1.0](https://github.com/Kcyren/praiselit/releases/tag/v1.1.0)**. The links below always download the newest version.
+
 | | Download | How to install |
 | --- | --- | --- |
 | **Android** | [**Psalter-android.apk**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-android.apk) | Open the file, allow *Install unknown apps*, tap **Install**. If Play Protect warns: *More details → Install anyway*. |
@@ -16,6 +18,15 @@ The full app, with everything inside. It works offline, even without the website
 
 All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
 Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#update-apps-already-installed) (Android: back up first).
+
+### What's new in 1.1.0
+
+- **Song books:** a PDF, Word file or PowerPoint with many songs is split into every song. Review them all, fix any words or chords, then add them in one tap.
+- **Backgrounds:** 2,800+ moving backgrounds (loops) and 1,295 still designs (looks), with Christian symbols only. All of them work offline.
+- **Slides:** 61 transitions and 54 word animations, PowerPoint-style, each with a preview.
+- **Light mode:** a cleaner look with layered whites, navy text and royal blue.
+- **Phones:** the menu (☰) is now at the top left; the bottom bar keeps Home, Library, Lineups, Lead and Studio.
+- **Backup:** computers save a file; phones open the share sheet.
 
 ## What it does
 

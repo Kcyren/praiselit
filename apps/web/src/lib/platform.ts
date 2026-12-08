@@ -36,7 +36,8 @@ export const IS_APP = APP_SHELL !== null;
 export const PUBLIC_URL = ((import.meta.env.VITE_PUBLIC_URL as string | undefined) || 'https://psalter-eosin.vercel.app').replace(/\/$/, '');
 
 /** Where the downloadable apps live. GitHub keeps them even if the website stops working. */
-export const DOWNLOADS_URL = 'https://github.com/Kcyren/praiselit/releases/latest';
+/** The README's Download section: newest Android + Windows files, with how to install them. */
+export const DOWNLOADS_URL = 'https://github.com/Kcyren/praiselit#download';
 
 /**
  * Base address for links that someone else will open. Inside the apps the page address is

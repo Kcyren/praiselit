@@ -62,7 +62,7 @@ export function InstallPage() {
               <Smartphone size={18} /> Android (.apk)
             </a>
             <a className="btn-soft" href={DOWNLOADS_URL} target="_blank" rel="noreferrer">
-              <Laptop size={18} /> Windows (.exe)
+              <Laptop size={18} /> Windows (.zip)
             </a>
           </div>
           <details className="mt-3 text-sm text-muted">
