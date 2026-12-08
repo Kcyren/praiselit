@@ -42,6 +42,7 @@ if ($signed) {
 } else { Write-Warning "No signing key in $keyDir : making a test-signed APK (phones must uninstall the old app first)." }
 
 # Version: minutes since 2026-01-01, so every build is newer than the last (here, Codemagic or GitHub).
+$ver = (Get-Content "$root\package.json" -Raw | ConvertFrom-Json).version
 $code = [int][math]::Floor(([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1767225600) / 60)
 
 Say 'Building the app files'
@@ -80,7 +81,7 @@ $m = $m -replace '(<uses-permission android:name="android.permission.INTERNET" /
 
 $gradle = 'android\app\build.gradle'
 $gtxt = Get-Content $gradle -Raw
-$gtxt = $gtxt -replace 'versionCode 1(\r?\n)', "versionCode $code`$1" -replace 'versionName "1.0"', "versionName `"1.0.$code`""
+$gtxt = $gtxt -replace 'versionCode 1(\r?\n)', "versionCode $code`$1" -replace 'versionName "1.0"', "versionName `"$ver`""
 $gtxt += "`nandroid { lint { checkReleaseBuilds false; abortOnError false } }`n"
 [IO.File]::WriteAllText((Resolve-Path $gradle), $gtxt)
 
@@ -107,6 +108,6 @@ Remove-Item Env:PS_KS_PASS, Env:PS_KEY_PASS -ErrorAction SilentlyContinue
 Set-Location $root
 
 $mb = [math]::Round((Get-Item $out).Length / 1MB, 1)
-Write-Host "`nDone: $out ($mb MB, version 1.0.$code$(if ($signed) { ', signed with the church key' } else { ', test-signed' }))" -ForegroundColor Green
+Write-Host "`nDone: $out ($mb MB, version $ver, build $code$(if ($signed) { ', signed with the church key' } else { ', test-signed' }))" -ForegroundColor Green
 Write-Host 'Send it to the phone (USB, Messenger, Drive...) and tap it to install.'
 if (-not $env:PSALTER_NO_OPEN) { Start-Process explorer.exe "/select,`"$out`"" }

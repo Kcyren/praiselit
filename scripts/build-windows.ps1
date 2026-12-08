@@ -33,7 +33,8 @@ Copy-Item "$root\tools\psalter-hub\hub.mjs" "$app\hub.mjs" -Force
 Copy-Item "$root\apps\web\public\icon-512.png" "$app\icon.png" -Force
 $stamp = [int][math]::Floor(([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1767225600) / 60)
 $pkg = Get-Content "$root\desktop\package.json" -Raw | ConvertFrom-Json
-$pkg.version = "1.0.$stamp"
+$ver = (Get-Content "$root\package.json" -Raw | ConvertFrom-Json).version
+$pkg.version = $ver
 [IO.File]::WriteAllText("$app\package.json", ($pkg | ConvertTo-Json -Depth 10))
 
 Say 'Zipping'
@@ -53,7 +54,7 @@ elseif (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
 Move-Item $work $dest
 
 $mb = [math]::Round((Get-Item $zip).Length / 1MB)
-Write-Host "`nDone: $zip ($mb MB, version 1.0.$stamp)" -ForegroundColor Green
+Write-Host "`nDone: $zip ($mb MB, version $ver, build $stamp)" -ForegroundColor Green
 if ($open) {
   Write-Host "Psalter is open, so the new version is in $dest\Psalter. Save your work, close Psalter, then run Psalter.exe from there (or run this again with Psalter closed to replace the old folder)." -ForegroundColor Yellow
 } else {

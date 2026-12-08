@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1C1C1E" />
+    <meta name="theme-color" content="#14233D" />
     <meta name="description" content="Psalter: songs of worship, for the whole church. Lyrics, chords, lineups, slides and live sync. Works offline." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -12,38 +12,50 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
     <title>Psalter</title>
     <style>
-      /* Loading screen: shown instantly by the browser, removed by the app when ready (see main.tsx). */
-      #splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #1c1c1e; transition: opacity .45s ease; }
+      /* Loading screen: shown instantly by the browser, removed by the app when ready (see App.tsx).
+         Phones: songbook above the name. Laptops/Windows/landscape: songbook beside the name. */
+      #splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); background: radial-gradient(ellipse at 50% 40%, #1d3157 0%, #14233D 60%, #0f1b31 100%); color: #F6F4ED; transition: opacity .45s ease; overflow: hidden; }
       #splash.hide { opacity: 0; pointer-events: none; }
-      #splash svg { display: block; height: min(100dvh, 720px); width: min(100vw, 480px); }
+      #splash .sp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(18px, 4vh, 32px); max-width: 100%; }
+      #splash .sp-mark { width: clamp(96px, 34vw, 150px); height: auto; flex: none; }
+      #splash .sp-name { font: 400 clamp(28px, 9vw, 40px)/1 Georgia, 'Times New Roman', serif; letter-spacing: .14em; margin-right: -.14em; }
+      #splash .sp-tag { font: 400 clamp(12px, 3.6vw, 15px)/1.4 Arial, sans-serif; color: #D9DDE4; margin-top: 12px; }
+      #splash .sp-load { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: clamp(22px, 6vh, 48px); font: 400 11px/1 Arial, sans-serif; letter-spacing: .12em; color: #D7B56F; }
+      #splash .sp-track { width: 120px; height: 2px; border-radius: 2px; background: rgba(215,181,111,.2); overflow: hidden; }
+      #splash .sp-track i { display: block; height: 100%; width: 40%; border-radius: 2px; background: #D7B56F; animation: sp-slide 1.3s ease-in-out infinite; }
+      #splash .sp-text { animation: sp-appear .7s ease .35s both; }
+      #splash .book { animation: sp-appear .7s cubic-bezier(.2,.7,.2,1) both; }
+      #splash .bar { transform-box: fill-box; transform-origin: center bottom; animation: sp-rise .65s cubic-bezier(.2,.7,.2,1) both, sp-breathe 2.4s ease-in-out 1.4s infinite; }
+      #splash .bar2 { animation-delay: .12s, 1.56s; } #splash .bar3 { animation-delay: .24s, 1.72s; }
+      @keyframes sp-appear { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes sp-rise { from { opacity: 0; transform: scaleY(.15); } to { opacity: 1; transform: scaleY(1); } }
+      @keyframes sp-breathe { 0%, 100% { opacity: .8; transform: scaleY(1); } 50% { opacity: 1; transform: scaleY(.78); } }
+      @keyframes sp-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      /* Wide screens (Windows app, laptops, tablets and phones held sideways). */
+      @media (min-aspect-ratio: 5/4) and (min-width: 560px) {
+        #splash .sp { flex-direction: row; text-align: left; gap: clamp(28px, 4vw, 56px); }
+        #splash .sp-mark { width: clamp(110px, 16vw, 200px); }
+        #splash .sp-text { border-left: 1px solid rgba(215,181,111,.45); padding-left: clamp(28px, 4vw, 56px); }
+        #splash .sp-name { font-size: clamp(34px, 5.2vw, 64px); }
+        #splash .sp-tag { font-size: clamp(13px, 1.5vw, 18px); }
+        #splash .sp-load { justify-content: flex-start; }
+      }
+      @media (prefers-reduced-motion: reduce) { #splash .book, #splash .bar, #splash .sp-text, #splash .sp-track i { animation: none; } }
     </style>
   </head>
   <body>
     <div id="splash" role="status" aria-label="Psalter is loading">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Psalter loading screen">
-        <title>Psalter loading animation</title>
-        <desc>An open songbook appears and three musical bars gently rise and fall.</desc>
-        <style>
-          .book {animation:appear .7s cubic-bezier(.2,.7,.2,1) both}
-          .bar {transform-box:fill-box;transform-origin:center bottom;animation:rise .65s cubic-bezier(.2,.7,.2,1) both, breathe 2.4s ease-in-out 1.4s infinite}
-          .bar2 {animation-delay:.12s, 1.56s} .bar3 {animation-delay:.24s, 1.72s}
-          .brand {animation:appear .7s ease .35s both}
-          @keyframes appear {from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:translateY(0)}}
-          @keyframes rise {from {opacity:0;transform:scaleY(.15)} to {opacity:1;transform:scaleY(1)}}
-          @keyframes breathe {0%,100% {opacity:.8;transform:scaleY(1)} 50% {opacity:1;transform:scaleY(.78)}}
-          @media (prefers-reduced-motion:reduce) {.book,.bar,.brand {animation:none}}
-        </style>
-        <rect width="400" height="600" fill="#14233D" />
-        <g transform="translate(72 125)" fill="#D7B56F">
+      <div class="sp">
+        <svg class="sp-mark" xmlns="http://www.w3.org/2000/svg" viewBox="56 48 144 144" aria-hidden="true" fill="#D7B56F">
           <g class="book"><path d="M64 123c21-7 41-6 59 3v57c-18-9-38-10-59-3z" /><path d="M133 126c18-9 38-10 59-3v57c-21-7-41-6-59 3z" /></g>
           <rect class="bar" x="100" y="83" width="8" height="33" rx="4" /><rect class="bar bar2" x="124" y="57" width="8" height="59" rx="4" /><rect class="bar bar3" x="148" y="73" width="8" height="43" rx="4" />
-        </g>
-        <g class="brand" text-anchor="middle">
-          <text x="200" y="355" font-family="Georgia, 'Times New Roman', serif" font-size="33" letter-spacing="4" fill="#F6F4ED">PSALTER</text>
-          <text x="200" y="387" font-family="Arial, sans-serif" font-size="12" fill="#D9DDE4">Songs of worship, for the whole church.</text>
-          <text x="200" y="457" font-family="Arial, sans-serif" font-size="11" letter-spacing="1" fill="#D7B56F">PREPARING PSALTER</text>
-        </g>
-      </svg>
+        </svg>
+        <div class="sp-text">
+          <div class="sp-name">PSALTER</div>
+          <div class="sp-tag">Songs of worship, for the whole church.</div>
+          <div class="sp-load"><span>PREPARING</span><span class="sp-track"><i></i></span></div>
+        </div>
+      </div>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

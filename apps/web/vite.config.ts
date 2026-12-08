@@ -57,7 +57,10 @@ function copyToRepoRoot(): Plugin {
   };
 }
 
+const APP_VERSION: string = JSON.parse(readFileSync(`${here}../../package.json`, 'utf8')).version;
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   // Read .env.local from the repo root (one settings file for the whole project).
   envDir: '../..',
   plugins: [
@@ -71,7 +74,7 @@ export default defineConfig({
         short_name: 'Psalter',
         description: 'Worship & praise lyrics, chords, set lists, slides and live sync. Works offline.',
         theme_color: '#1C1C1E',
-        background_color: '#1C1C1E',
+        background_color: '#14233D',
         display: 'standalone',
         orientation: 'any',
         id: '/',

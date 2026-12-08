@@ -45,7 +45,7 @@ workflows:
           # Version = minutes since 2026-01-01: the same rule as scripts/build-apk.ps1 and GitHub,
           # so whichever builds last is always accepted as an update.
           VC=$(( ($(date +%s) - 1767225600) / 60 ))
-          perl -pi -e "s/versionCode 1\$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.0.$VC\"/" android/app/build.gradle
+          perl -pi -e "s/versionCode 1\$/versionCode $VC/; s/versionName \"1.0\"/versionName \"$(node -p "require('../package.json').version")\"/" android/app/build.gradle
           # Psalter's own Android code: the tablet hub (mobile/native), replacing the generated MainActivity.
           mkdir -p android/app/src/main/java/church/psalter/app
           cp native/church/psalter/app/*.java android/app/src/main/java/church/psalter/app/

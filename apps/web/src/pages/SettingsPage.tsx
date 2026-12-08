@@ -5,6 +5,7 @@ import { useUserData } from '../lib/userdata';
 import { PageHeader, Segmented, Toggle, TextSizePicker } from '../components/ui';
 import { BackupCard } from '../components/BackupCard';
 import { HymnPackSetting } from '../components/HymnPack';
+import { DOWNLOADS_URL } from '../lib/platform';
 
 const THEMES: { value: Theme; label: string; swatch: string }[] = [
   { value: 'system', label: 'Auto', swatch: 'linear-gradient(135deg,#0E1726 50%,#EDF1F7 50%)' },
@@ -154,6 +155,9 @@ export function SettingsPage() {
           <Link to="/terms" className="flex items-center gap-3 p-4 hover:bg-raised">
             <ScrollText size={18} className="text-muted" /> <span className="flex-1">Terms of Use & privacy</span> <ChevronRight size={18} className="text-muted" />
           </Link>
+          <a href={DOWNLOADS_URL} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-4 hover:bg-raised">
+            <Info size={18} className="text-muted" /> <span className="flex-1">Version {__APP_VERSION__}</span> <span className="text-sm text-muted">Get the latest</span> <ChevronRight size={18} className="text-muted" />
+          </a>
         </Group>
       </div>
     </div>

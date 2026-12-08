@@ -8,7 +8,7 @@ Worship & praise songs with lyrics, chords, lineups, slides and live team sync. 
 
 The full app, with everything inside. It works offline, even without the website.
 
-**Latest version: [1.1.0](https://github.com/Kcyren/praiselit/releases/tag/v1.1.0)**. The links below always download the newest version.
+**Latest version: [1.1.1](https://github.com/Kcyren/praiselit/releases/tag/v1.1.1)**. The links below always download the newest version.
 
 | | Download | How to install |
 | --- | --- | --- |
@@ -18,6 +18,13 @@ The full app, with everything inside. It works offline, even without the website
 
 All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
 Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#update-apps-already-installed) (Android: back up first).
+
+### What's new in 1.1.1
+
+- **Following the lead:** when the leader taps a slide, every follower jumps to it instantly (no scrolling animation), so the lyrics, song and chords are there right away. The current part is highlighted more clearly.
+- **Hymns:** removed the stray "$1D$2" text that showed at the start of some hymn verses.
+- **Song books:** a file with many songs opens straight into the review list, with **Review all N songs** to check and edit every one.
+- **Scrollbars:** slim and rounded instead of the wide grey bar.
 
 ### What's new in 1.1.0
 
@@ -118,9 +125,9 @@ Free projects pause after about a week of inactivity. `.github/workflows/supabas
 ## Building the apps
 
 - **Website:** pushing `main` deploys to Vercel (project root `apps/web`; its settings live in `apps/web/vercel.json`).
-- **Android:** Codemagic (`codemagic.yaml`) → *Start new build* → `Psalter-android.apk`. Signed with the `psalter_key`
+- **Android:** double-click **`Build Android APK.cmd`** on the church laptop (output: `releasePsalter-android.apk`), or Codemagic (`codemagic.yaml`) → *Start new build* → `Psalter-android.apk`. Signed with the `psalter_key`
   keystore from Codemagic's secret store, so new versions install over old ones. GitHub Actions (`.github/workflows/apps.yml`) does the same when available.
-- **Windows:** `.github/workflows/apps.yml`, or by hand: Electron's `dist` with `electron.exe` renamed to `Psalter.exe`,
+- **Windows:** double-click **`Build Windows app.cmd`** (output: `releasePsalter-Windows.zip`), `.github/workflows/apps.yml`, or by hand: Electron's `dist` with `electron.exe` renamed to `Psalter.exe`,
   and `resources/app` = `desktop/main.cjs` + `tools/psalter-hub/hub.mjs` + `apps/web/dist` (as `app/`).
   Zip it with Windows' own `tar.exe -a` so paths use forward slashes.
 
