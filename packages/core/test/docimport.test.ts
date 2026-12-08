@@ -62,6 +62,23 @@ describe('song sheets', () => {
     expect(splitSongSheet(sheet).map((s) => s.title)).toEqual(['Lord, You Are Good', 'Forever']);
   });
 
+  it('finds every song in a song book with ordinary (not CAPS) titles', () => {
+    const book = [
+      'River of Mercy', '', 'Key: G', '', 'Verse 1', 'G          C        D', 'River of mercy flowing down', 'G          Em       D', 'Washing my heart in grace profound', '',
+      'Chorus', 'C        G', 'Flow, flow, river of life', 'C        D        G', 'Carry me home tonight', '',
+      'Lamp Unto My Path', '', 'Key: D', '', 'Verse 1', 'D          G', 'Your word is a lamp unto my path', 'Bm         A', 'A light that will forever last', '',
+      'Morning Song', 'Verse 1', 'C          F', 'Every morning new mercies rise', 'Am         G', 'Painting glory across the skies', '',
+      'Chorus', 'F      C', 'Hallelujah, sing it again', 'F      G', 'Morning has come',
+    ].join('\n');
+    const songs = splitSongSheet(book);
+    expect(songs.map((s) => s.title)).toEqual(['River of Mercy', 'Lamp Unto My Path', 'Morning Song']);
+    expect(songs[0]!.body).not.toMatch(/Key: G/);
+    expect(formatPastedSong(book).otherSongs).toBe(2);
+  });
+  it('does not split a song at a lone line before Verse 2 or Chorus', () => {
+    const song = ['Verse 1', 'G      C', 'Holy holy holy', 'G      D', 'Lord God Almighty', '', 'Jesus Jesus', '', 'Chorus', 'C      G', 'Worthy is the Lamb', '', 'Verse 2', 'G      C', 'Early in the morning'].join('\n');
+    expect(splitSongSheet(song)).toHaveLength(1);
+  });
   it('paste & auto-format pulls out the title and key', () => {
     const r = formatPastedSong(doubleSpaced(GREAT_THINGS));
     expect(r.title).toBe('Great Things');

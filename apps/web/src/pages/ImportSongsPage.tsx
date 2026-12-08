@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FileUp, Camera, ClipboardPaste, Loader2, Check, CopyCheck, GitBranch, Sparkles, ChevronDown, Pencil, Merge,
@@ -8,6 +8,7 @@ import { parseChordPro, sheetToChordPro, toChordsAboveText, type SongRecord } fr
 import { useLibrary } from '../lib/library';
 import { useSettings } from '../lib/settings';
 import { ACCEPT } from '../lib/docread';
+import { takeHandedOffFiles } from '../lib/importHandoff';
 import {
   check, expandFiles, fromText, libraryTypeModel, mergeIntoPrevious, readFiles, saveChecked,
   type Candidate, type Checked, type FileReport, type TypeChoice,
@@ -171,6 +172,12 @@ export function ImportSongsPage() {
   const cameraRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const adding = imp.checked.filter((c) => c.included).length;
+  // A file handed over by the song editor (it had many songs): read it straight away.
+  useEffect(() => {
+    const files = takeHandedOffFiles();
+    if (files) void imp.addFiles(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = async () => {
     useSettings.getState().set({ rightsAcknowledged: true });

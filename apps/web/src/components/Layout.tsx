@@ -113,8 +113,9 @@ export function Layout() {
   const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
   useBackCloses(() => setDrawer(false), drawer);
-  // Full-screen reading views hide the mobile tab bar to give lyrics the room.
-  const immersive = /^\/(song|present|guide)\//.test(pathname);
+  // Full-screen reading views hide the mobile tab bar to give lyrics the room. Import screens too:
+  // their "Add songs" bar sits at the bottom, where the tab bar would cover it.
+  const immersive = /^\/(song|present|guide)\//.test(pathname) || /^\/library\/import(\/|$)/.test(pathname);
 
   // Close the drawer after navigating, and with the Escape key.
   useEffect(() => setDrawer(false), [pathname]);

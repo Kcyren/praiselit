@@ -250,8 +250,32 @@ interface Block {
 }
 
 /** Lines that start a song: a CAPS title after a gap (or the first text line of the file). */
+/** "Key: G", "Original key - D", "Capo 2", "Tempo: 72", "BPM 120", "Time: 4/4": song info, not lyrics. */
+const META_LINE_RE = /^(?:original\s+)?(?:key|capo|tempo|bpm|time(?:\s+signature)?)\s*[:=\-–]?\s*[A-G0-9][\w#♯♭/ ]{0,14}$/i;
+const isMetaLine = (t: string) => META_LINE_RE.test(t.trim());
+
+/** "Lamp Unto My Path": most words start with a capital (short words like "of", "my" may not). */
+function isTitleCase(s: string): boolean {
+  const words = s.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  if (!words.length || words.length > 9 || !/^\p{Lu}/u.test(words[0]!)) return false;
+  const long = words.filter((w) => w.replace(/[^\p{L}]/gu, '').length >= 4);
+  return long.every((w) => /^\p{Lu}/u.test(w.replace(/^[^\p{L}]+/u, '')));
+}
+
 function findBlocks(lines: string[]): Block[] {
   const textLines = lines.filter((l) => l.trim() && !readChordLine(l) && !isNoiseLine(l));
+  /** The next line with something on it, after `i`. */
+  const nextFilled = (i: number) => {
+    for (let j = i + 1; j < lines.length; j++) if (lines[j]!.trim() && !isNoiseLine(lines[j]!)) return lines[j]!.trim();
+    return '';
+  };
+  /** A heading that opens a song (Intro, Verse, Verse 1): not Verse 2 or Chorus, which come mid-song. */
+  const opensSong = (t: string) => {
+    const m = INLINE_HEADER_RE.exec(t);
+    if (!m || t.slice(m[0].length).trim()) return false;
+    const sec = sectionOf(m[1]!, m[2]);
+    return !!sec && (sec.type === 'intro' || (sec.type === 'verse' && (sec.number ?? 1) === 1));
+  };
   const capsShare = textLines.filter((l) => isCapsText(splitTitleLine(l).title)).length / Math.max(1, textLines.length);
   // Whole sheet typed in CAPS: titles can't be told from lyrics, so the file is one song.
   const capsTitles = capsShare < 0.5;
@@ -271,19 +295,24 @@ function findBlocks(lines: string[]): Block[] {
       gap = true;
       continue;
     }
+    if (isMetaLine(t)) continue; // "Key: G" under a title: keep looking at the title's gap
     const chordLine = readChordLine(line);
     const { title, intro } = splitTitleLine(t);
+    const headingLike = !chordLine && title.length <= 60 && !INLINE_HEADER_RE.test(t) && !directionLine(t);
     const looksTitle =
-      !chordLine &&
-      capsTitles &&
-      isCapsText(title) &&
-      title.length <= 60 &&
-      !INLINE_HEADER_RE.test(t) &&
-      !directionLine(t) &&
-      // A title opens a song: after a gap, or with "Intro:" on the same line.
-      (gap || intro !== undefined || !cur) &&
-      // …and is followed by song content, not by another heading.
-      lines.slice(i + 1).some((l) => l.trim() && !isNoiseLine(l));
+      (headingLike &&
+        capsTitles &&
+        isCapsText(title) &&
+        // A title opens a song: after a gap, or with "Intro:" on the same line.
+        (gap || intro !== undefined || !cur) &&
+        // …and is followed by song content, not by another heading.
+        lines.slice(i + 1).some((l) => l.trim() && !isNoiseLine(l))) ||
+      // Song books with ordinary titles ("Lamp Unto My Path"): a title is a line on its own, right
+      // above "Key: D", or a Title Case line right above the song's first part (Intro / Verse 1).
+      (headingLike &&
+        (gap || !cur) &&
+        !/[,;:.!?]$/.test(t) &&
+        (isMetaLine(nextFilled(i)) || (isTitleCase(title) && opensSong(nextFilled(i)))));
     if (looksTitle) {
       cur = { title, intro, lines: [] };
       blocks.push(cur);

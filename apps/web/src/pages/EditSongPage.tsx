@@ -18,6 +18,7 @@ import { ChordChart } from '../components/ChordChart';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
 import { ACCEPT, readSongFile } from '../lib/docread';
+import { handOffFiles } from '../lib/importHandoff';
 
 export function EditSongPage() {
   const { id = 'new' } = useParams();
@@ -126,6 +127,12 @@ export function EditSongPage() {
     try {
       const r = await readSongFile(file, (label) => setReading(label));
       if (!r.text.trim()) throw new Error('No words were found. If it’s a picture, try a clearer photo, or paste the text.');
+      // A song book (many songs in one PDF / PowerPoint): list them all, ready to add in one tap.
+      if (isNew && empty && formatPastedSong(r.text).otherSongs > 0) {
+        handOffFiles([file]);
+        nav('/library/import', { replace: true });
+        return;
+      }
       useText(r.text, r.via === 'ocr' ? 'the picture (a best guess: please check it)' : file.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -439,8 +446,8 @@ function StartButton({ icon, label, sub, big, onClick }: { icon: React.ReactNode
       </span>
     </button>
   ) : (
-    <button type="button" className="btn-soft h-10 text-sm justify-center px-2" onClick={onClick} title={sub}>
-      {icon} <span className="truncate">{label}</span>
+    <button type="button" className="btn-soft h-auto min-h-10 py-2 sm:py-0 sm:h-10 flex-col sm:flex-row gap-1 sm:gap-2 text-xs sm:text-sm justify-center px-1.5 sm:px-2 leading-tight" onClick={onClick} title={sub}>
+      {icon} <span className="text-center">{label}</span>
     </button>
   );
 }
