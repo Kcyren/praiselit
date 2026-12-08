@@ -7,9 +7,9 @@ import { BackupCard } from '../components/BackupCard';
 import { HymnPackSetting } from '../components/HymnPack';
 
 const THEMES: { value: Theme; label: string; swatch: string }[] = [
-  { value: 'system', label: 'Auto', swatch: 'linear-gradient(135deg,#0E1726 50%,#FAF6EE 50%)' },
+  { value: 'system', label: 'Auto', swatch: 'linear-gradient(135deg,#0E1726 50%,#EDF1F7 50%)' },
   { value: 'dark', label: 'Dark', swatch: '#0E1726' },
-  { value: 'light', label: 'Light', swatch: '#FAF6EE' },
+  { value: 'light', label: 'Light', swatch: '#EDF1F7' },
   { value: 'stage', label: 'Stage (OLED)', swatch: '#000' },
   { value: 'bonfire', label: 'Bonfire', swatch: 'linear-gradient(135deg,#fff 50%,#ffe600 50%)' },
 ];

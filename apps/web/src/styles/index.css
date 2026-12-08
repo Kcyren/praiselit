@@ -33,30 +33,31 @@
 }
 
 [data-theme='light'] {
-  --bg: 247 245 241;       /* warm white */
-  --surface: 255 255 255;
-  --raised: 242 239 233;
-  --line: 232 226 216;
-  --ink: 44 50 64;
-  --muted: 114 120 132;
-  --accent: 178 136 60;    /* rich gold */
-  --accent-hi: 222 182 106;
+  /* Layered whites: cool pearl page, pure white cards, soft blue-white panels; navy-blue accent, gold chords. */
+  --bg: 237 241 247;       /* pearl white (cool) */
+  --surface: 255 255 255;  /* pure white */
+  --raised: 243 246 251;   /* blue-white */
+  --line: 220 227 238;
+  --ink: 22 33 56;         /* deep navy text */
+  --muted: 98 110 132;
+  --accent: 44 82 168;     /* royal blue (from the brand navy) */
+  --accent-hi: 92 132 222;
   --accent-ink: 255 255 255;
-  --chord: 176 104 34;
-  --praise: 200 116 56;
-  --worship: 92 110 200;
-  --danger: 196 74 74;
-  --ok: 48 140 92;
+  --chord: 168 110 22;     /* brand gold for chords */
+  --praise: 205 110 50;
+  --worship: 92 96 210;
+  --danger: 196 64 72;
+  --ok: 32 138 96;
   --card-top: 255 255 255;
-  --card-bottom: 253 252 249;
-  --hl: rgba(255, 255, 255, 0.95);
-  --glow-1: 236 196 112;
-  --glow-2: 160 180 240;
-  --glow-a: 0.22;
-  --shadow-sm: 0 1px 2px rgba(70, 55, 30, 0.05), 0 2px 6px -1px rgba(70, 55, 30, 0.04);
-  --shadow-md: 0 1px 2px rgba(70, 55, 30, 0.04), 0 8px 22px -10px rgba(70, 55, 30, 0.12);
-  --shadow-lg: 0 2px 4px rgba(70, 55, 30, 0.05), 0 18px 40px -16px rgba(70, 55, 30, 0.18);
-  --shadow-dock: 0 -6px 24px -12px rgba(70, 55, 30, 0.14);
+  --card-bottom: 250 252 255;
+  --hl: rgba(255, 255, 255, 1);
+  --glow-1: 140 172 245;
+  --glow-2: 238 206 140;
+  --glow-a: 0.2;
+  --shadow-sm: 0 1px 2px rgba(20, 35, 70, 0.06), 0 2px 6px -1px rgba(20, 35, 70, 0.05);
+  --shadow-md: 0 1px 2px rgba(20, 35, 70, 0.05), 0 8px 22px -10px rgba(20, 35, 70, 0.16);
+  --shadow-lg: 0 2px 4px rgba(20, 35, 70, 0.06), 0 18px 40px -16px rgba(20, 35, 70, 0.22);
+  --shadow-dock: 0 -6px 24px -12px rgba(20, 35, 70, 0.16);
   color-scheme: light;
 }
 

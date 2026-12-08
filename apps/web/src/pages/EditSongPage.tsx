@@ -98,6 +98,8 @@ export function EditSongPage() {
   const importFirst = isNew;
 
   /** Use pasted / read text as this song's lyrics (title and key filled in when found). */
+  /** The last file read, so "Review all N songs" can hand it to the import list. */
+  const lastFile = useRef<File | null>(null);
   const useText = (text: string, from: string) => {
     const r = formatPastedSong(text);
     setBody(r.body);
@@ -114,7 +116,19 @@ export function EditSongPage() {
     setNotice(
       <>
         Added {n} part{n === 1 ? '' : 's'} from {from}{filled.length ? ` and filled in the ${filled.join(' and ')}` : ''}. Check the words below, then name each part (Verse, Chorus…) by tapping its first line.
-        {r.otherSongs > 0 && <> It had {r.otherSongs} more song{r.otherSongs === 1 ? '' : 's'}: use <Link to="/library/import" className="underline text-accent">Add songs from files</Link> to add them all at once.</>}
+        {r.otherSongs > 0 && (
+          <>
+            {' '}It had {r.otherSongs} more song{r.otherSongs === 1 ? '' : 's'}:{' '}
+            <Link
+              to="/library/import"
+              className="underline text-accent font-semibold"
+              onClick={() => lastFile.current && handOffFiles([lastFile.current])}
+            >
+              Review all {r.otherSongs + 1} songs
+            </Link>{' '}
+            (check, fix and add them in one go).
+          </>
+        )}
       </>,
     );
     setTab('above');
@@ -122,6 +136,7 @@ export function EditSongPage() {
 
   const readFile = async (file: File | undefined) => {
     if (!file) return;
+    lastFile.current = file;
     setError(null);
     setReading(`Reading ${file.name}…`);
     try {

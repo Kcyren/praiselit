@@ -75,7 +75,7 @@ export function WelcomeTour() {
             <h2 className="font-serif text-xl sm:text-2xl font-semibold">Look &amp; text size</h2>
             <p className="text-muted text-sm mt-1">Dark is easy on the eyes on stage. Light is great in daylight. Switch anytime with the ☀/☾ button.</p>
             <div className="grid grid-cols-2 gap-3 mt-4">
-              {([['dark', 'Dark', <Moon key="m" size={18} />, '#1C1C1E', '#F4EEE2'], ['light', 'Light', <Sun key="s" size={18} />, '#FAF6EE', '#1C2230']] as const).map(([v, label, icon, bg, fg]) => (
+              {([['dark', 'Dark', <Moon key="m" size={18} />, '#1C1C1E', '#F4EEE2'], ['light', 'Light', <Sun key="s" size={18} />, '#EDF1F7', '#1C2230']] as const).map(([v, label, icon, bg, fg]) => (
                 <button key={v} onClick={() => set({ theme: v })} className={`rounded-2xl p-2 border-2 transition ${(v === 'light') === isLight ? 'border-accent' : 'border-line/60'}`}>
                   <div className="rounded-xl h-20 sm:h-24 p-3 text-left" style={{ background: bg, color: fg }}>
                     <div className="text-[0.625rem] font-bold" style={{ color: v === 'dark' ? '#ECBE64' : '#B0600A' }}>G &nbsp;&nbsp;&nbsp;&nbsp; C</div>
