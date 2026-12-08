@@ -290,6 +290,38 @@ body {
   background: rgb(var(--chord) / 0.15);
 }
 
+/* Slim rounded scrollbars in the theme colours (no arrows). */
+@supports not selector(::-webkit-scrollbar) {
+  /* Firefox (Chrome/Edge/Android use the styles below, which these would switch off). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--muted) / 0.35) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--muted) / 0.3);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--accent) / 0.6);
+  border-width: 2px;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

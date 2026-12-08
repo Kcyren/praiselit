@@ -1,8 +1,8 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useBackCloses } from '../lib/backStack';
-import { Logo } from './Logo';
+import { Logo, LogoMark } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { TextSizePicker } from './ui';
 import { IS_APP } from '../lib/platform';
@@ -116,6 +116,13 @@ export function Layout() {
   // Full-screen reading views hide the mobile tab bar to give lyrics the room. Import screens too:
   // their "Add songs" bar sits at the bottom, where the tab bar would cover it.
   const immersive = /^\/(song|present|guide)\//.test(pathname) || /^\/library\/import(\/|$)/.test(pathname);
+  // Home has its own header with the logo (and its own ☰), so the top bar would repeat it.
+  const topBar = !immersive && pathname !== '/';
+  useEffect(() => {
+    const open = () => setDrawer(true);
+    window.addEventListener('psalter:open-menu', open);
+    return () => window.removeEventListener('psalter:open-menu', open);
+  }, []);
 
   // Close the drawer after navigating, and with the Escape key.
   useEffect(() => setDrawer(false), [pathname]);
@@ -156,14 +163,26 @@ export function Layout() {
       </div>
 
       <main className={`flex-1 min-w-0 overflow-x-clip ${immersive ? '' : 'pb-24 md:pb-0'}`}>
+        {/* Phone & tablet top bar: ☰ opens the menu (sidebar). Scrolls away with the page. */}
+        {topBar && (
+          <div className="no-print md:hidden flex items-center gap-1 h-12 px-2 border-b border-line/40 bg-surface/60">
+            <button className="icon-btn h-10 w-10" onClick={() => setDrawer(true)} aria-label="Open menu" title="Menu">
+              <Menu size={22} />
+            </button>
+            <Link to="/" className="flex items-center gap-2 min-w-0" aria-label="Psalter home">
+              <LogoMark size={26} />
+              <span className="font-serif text-[1.05rem] font-semibold tracking-[0.18em]">PSALTER</span>
+            </Link>
+          </div>
+        )}
         <Outlet />
       </main>
       <WelcomeTour />
 
-      {/* Phone & tablet bottom tabs (+ Menu opens the sidebar) */}
+      {/* Phone & tablet bottom tabs (the menu is the ☰ at the top left) */}
       {!immersive && (
         <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 glass-bar border-t border-line/60 safe-bottom">
-          <div className="grid grid-cols-6">
+          <div className="grid grid-cols-5">
             {NAV.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -179,14 +198,6 @@ export function Layout() {
                 {label}
               </NavLink>
             ))}
-            <button
-              onClick={() => setDrawer(true)}
-              className="flex flex-col items-center justify-center gap-0.5 h-16 text-[0.6875rem] font-medium text-muted"
-              aria-label="Open menu"
-            >
-              <Menu size={22} />
-              Menu
-            </button>
           </div>
         </nav>
       )}

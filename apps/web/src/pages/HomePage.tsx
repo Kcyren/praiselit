@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download, FileUp, BookOpen } from 'lucide-react';
+import { Search, ListMusic, Radio, AudioWaveform, Heart, Clock, Sparkles, Settings, LifeBuoy, Download, FileUp, BookOpen, Menu } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useInstall } from '../lib/install';
 import { Tip } from '../components/Tip';
@@ -38,7 +38,12 @@ export function HomePage() {
   return (
     <div className="max-w-4xl xl:max-w-6xl 2xl:max-w-7xl mx-auto px-4 md:px-8 xl:px-12 pt-6 md:pt-10 xl:pt-14 pb-8 space-y-8">
       <div className="flex items-center justify-between gap-1 md:hidden">
-        <div className="min-w-0"><Logo /></div>
+        <div className="min-w-0 flex items-center gap-1">
+          <button className="icon-btn h-10 w-10 -ml-2 shrink-0" onClick={() => window.dispatchEvent(new Event('psalter:open-menu'))} aria-label="Open menu" title="Menu">
+            <Menu size={22} />
+          </button>
+          <Logo />
+        </div>
         <div className="flex items-center shrink-0">
           <Link to="/help" className="flex flex-col items-center justify-center gap-0.5 min-w-[2.5rem] h-12 px-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition" aria-label="Help and guide"><LifeBuoy size={20} /><span className="text-[0.625rem] font-medium leading-none">Help</span></Link>
           <ThemeToggle />
