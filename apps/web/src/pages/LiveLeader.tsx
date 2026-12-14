@@ -3,17 +3,21 @@ import { useBackCloses } from '../lib/backStack';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Minus, Plus, EyeOff, Eye, Users, Guitar, MonitorSpeaker, Tv, Wifi, WifiOff,
-  KeyRound, Radio, MoreHorizontal, MessageSquare, GalleryHorizontal, Link2, Smartphone, Play, Clock, Laptop, ListPlus, Square,
+  KeyRound, ListMusic, Pencil, Presentation, Radio, MoreHorizontal, MessageSquare, GalleryHorizontal, Link2, Smartphone, Play, Clock, Laptop, ListPlus, Square,
 } from 'lucide-react';
 import { transposeKey } from '@psalter/core';
-import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
+import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
+import { editedDeck, liveParts, moveTo, repeatParts, slideAt, slideWords, type RepeatPart } from '../lib/liveDeck';
+import { slidePartName } from '../lib/songSlides';
+import { onOthers } from '../lib/sync';
 import {
   INITIAL_POS, ROLE_NAME, connect, controlKeyFor, endSession, liveSnapshot, sessionCodeFor,
   type LiveMsg, type LivePos, type LiveStatus, type PeerCounts, type Role, type Transport,
 } from '../lib/live';
-import { parseLocalDateTime } from '../lib/church';
+import { parseLocalDateTime, useChurch } from '../lib/church';
 import { uid } from '../lib/db';
+import { KeyButton, KeySheet } from '../components/KeySheet';
 import { SongPicker } from '../components/SongPicker';
 import { SlideView } from '../components/SlideView';
 import { SlideRail, type RailItem } from '../components/SlideRail';
@@ -34,6 +38,18 @@ interface Part {
   title: string;
 }
 
+/** Where the leader was, so leaving to edit the slides (or a refresh) doesn't jump everyone back to the first song. */
+const posKey = (code: string) => `psalter-live-pos-${code}`;
+function savedPos(code: string): LivePos | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(posKey(code)) ?? '') as LivePos;
+    return typeof p?.item === 'number' ? { ...INITIAL_POS, ...p, flash: null, band: null } : null;
+  } catch {
+    return null;
+  }
+}
+const PREVIEW_KEY = 'psalter-lead-preview';
+
 /**
  * The worship leader's console.
  * Phone: preview on top (swipe it), song + parts, a bottom bar (Back · Next · Slides · More).
@@ -46,16 +62,26 @@ export function LiveLeader({ setId }: { setId: string }) {
   const folder = sets.find((s) => s.id === setId);
   const [code] = useState(() => sessionCodeFor(setId));
   const [ctlKey] = useState(() => controlKeyFor(setId));
-  const [pos, setPos] = useState<LivePos>({ ...INITIAL_POS, title: true });
+  const [back] = useState(() => savedPos(code));
+  const [pos, setPos] = useState<LivePos>(back ?? { ...INITIAL_POS, title: true });
+  useEffect(() => sessionStorage.setItem(posKey(code), JSON.stringify(pos)), [code, pos]);
+  // The leader can hide the slide on their own phone (more room for the parts). Everyone else still sees it.
+  const [showSlide, setShowSlide] = useState(() => localStorage.getItem(PREVIEW_KEY) !== 'off');
+  const toggleSlide = () => {
+    localStorage.setItem(PREVIEW_KEY, showSlide ? 'off' : 'on');
+    setShowSlide(!showSlide);
+  };
   const [peers, setPeers] = useState<PeerCounts>({ total: 0 });
   const [transport, setTransport] = useState<Transport | null>(null);
   const [status, setStatus] = useState<LiveStatus | null>(null);
   // Started with Sunday mode: open the all-in-one setup right away.
   const [params] = useSearchParams();
   const [sunday, setSunday] = useState(params.get('sunday') === '1');
-  const [sheet, setSheet] = useState<null | 'connect' | 'more' | 'picker' | 'slides' | 'band'>(sunday ? 'connect' : null);
+  const [sheet, setSheet] = useState<null | 'connect' | 'more' | 'picker' | 'slides' | 'band' | 'songs'>(sunday ? 'connect' : null);
   const [clean, setClean] = useState(false);
   const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
+  const [styleReady, setStyleReady] = useState(false);
+  const church = useChurch();
   const wide = useMedia('(min-width: 1024px), (orientation: landscape) and (min-width: 640px)');
   // Three columns only when this page itself has the room (the app menu takes ~290px on a
   // tablet in landscape). Otherwise slides + one column, with the controls under the song.
@@ -71,7 +97,10 @@ export function LiveLeader({ setId }: { setId: string }) {
   const three = wide && roomy;
   const posRef = useRef(pos);
   posRef.current = pos;
-  const snapshot = useMemo(() => (folder ? liveSnapshot(folder, byId) : null), [folder, byId]);
+  // Slides edited by hand: everyone sees exactly those slides.
+  const ccli = church.profile.ccli;
+  const deck = useMemo(() => (folder && styleReady ? editedDeck(folder, byId, style, ccli) : undefined), [folder, byId, style, styleReady, ccli]);
+  const snapshot = useMemo(() => (folder && styleReady ? liveSnapshot(folder, byId, { style, deck }) : null), [folder, byId, style, styleReady, deck]);
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
   useWakeLock(true);
@@ -116,7 +145,11 @@ export function LiveLeader({ setId }: { setId: string }) {
 
   useEffect(() => {
     if (!loaded) void load();
-    void loadSlideStyle().then(setStyle);
+    if (!useChurch.getState().loaded) void useChurch.getState().load();
+    const read = () => void loadSlideStyle().then((s) => { setStyle(s); setStyleReady(true); });
+    read();
+    // The slide editor in another window changed the look.
+    return onOthers((m) => m.what === 'style' && read());
   }, [loaded, load]);
 
   // Before the service starts (auto-start on), projector screens show the welcome loop.
@@ -126,8 +159,9 @@ export function LiveLeader({ setId }: { setId: string }) {
   useEffect(() => {
     if (startedLoop.current || !folder) return;
     startedLoop.current = true;
-    if (autoStart && startAt && startAt.getTime() > Date.now() && startAt.getTime() - Date.now() < 12 * 3600_000) setPos((p) => ({ ...p, loop: true }));
-  }, [folder, autoStart, startAt]);
+    if (!back && autoStart && startAt && startAt.getTime() > Date.now() && startAt.getTime() - Date.now() < 12 * 3600_000) setPos((p) => ({ ...p, loop: true }));
+  }, [folder, autoStart, startAt, back]);
+  const [keyOpen, setKeyOpen] = useState(false);
   const [startedBanner, setStartedBanner] = useState(false);
   useEffect(() => {
     if (!pos.loop || !autoStart || !startAt) return;
@@ -190,13 +224,25 @@ export function LiveLeader({ setId }: { setId: string }) {
   const resolved = useResolved(snapshot);
   const go = useCallback((patch: Partial<LivePos>) => setPos((p) => ({
     ...p,
-    ...(patch.item !== undefined || patch.section !== undefined ? { loop: false, title: false } : {}),
+    ...(patch.item !== undefined || patch.section !== undefined ? { loop: false, title: false, slide: undefined } : {}),
     ...patch,
   })), []);
 
   // Every part of every song, in order (the slide strip).
+  const deckParts = useMemo(() => liveParts(deck, resolved), [deck, resolved]);
+  const onDeck = deckParts.length > 0;
+  const at = onDeck ? slideAt(deckParts, pos) : -1;
   const parts = useMemo<Part[]>(() => {
     const out: Part[] = [];
+    if (deckParts.length) {
+      const all = deckParts.map((p) => p.slide);
+      return deckParts.map((p, i) => {
+        const r = resolved[p.item], words = slideWords(p.slide);
+        const label = p.title ? 'Title' : p.slide.kind === 'blank' ? 'Blank' : p.slide.kind === 'note' ? p.slide.title || 'Text' : slidePartName(all, i) || `Slide ${i + 1}`;
+        const code = p.slide.sectionCode;
+        return { item: p.item, section: p.section, badge: p.title ? 'T' : code && code !== '+' ? code : '', label, text: words[0] ?? '', title: r?.song?.title ?? r?.item.title ?? p.slide.title ?? `Item ${p.item + 1}` };
+      });
+    }
     resolved.forEach((r, item) => {
       const title = r.song?.title ?? r.item.title ?? `Item ${item + 1}`;
       const secs = r.parsed?.sections ?? [];
@@ -207,17 +253,24 @@ export function LiveLeader({ setId }: { setId: string }) {
       });
     });
     return out;
-  }, [resolved]);
-  const active = Math.max(0, parts.findIndex((p) => p.item === pos.item && p.section === pos.section));
+  }, [resolved, deckParts]);
+  const active = onDeck ? Math.max(0, at) : Math.max(0, parts.findIndex((p) => p.item === pos.item && p.section === pos.section));
   const rail = useMemo<RailItem[]>(() => parts.map((p, i) => ({ key: `${i}`, badge: p.badge, text: p.text || p.label, group: p.title })), [parts]);
   const jump = useCallback((i: number) => {
+    if (deckParts.length) {
+      const m = moveTo(deckParts, i);
+      if (m) go(m);
+      return;
+    }
     const p = parts[i];
     if (p) go({ item: p.item, section: p.section, black: false });
-  }, [parts, go]);
+  }, [parts, deckParts, go]);
   /** Songs (not notes) open on their title slide. */
   const hasTitle = useCallback((item: number) => !!resolved[item]?.song, [resolved]);
   // Next / Back like PowerPoint: title → parts → next song's title …
   const step = useCallback((d: 1 | -1) => {
+    // Edited slides: one slide at a time, in the order they were put.
+    if (onDeck) return jump(Math.max(0, Math.min(parts.length - 1, active + d)));
     if (d === 1) {
       if (pos.title && hasTitle(pos.item)) return go({ item: pos.item, section: pos.section, black: false, title: false });
       const p = parts[active + 1];
@@ -227,7 +280,7 @@ export function LiveLeader({ setId }: { setId: string }) {
     }
     if (pos.title || !hasTitle(pos.item) || pos.section !== 0) return jump(Math.max(0, active - 1));
     go({ item: pos.item, section: 0, black: false, title: true });
-  }, [pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
+  }, [onDeck, pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
   usePedalKeys({ next: () => step(1), prev: () => step(-1) });
   const countdown = useCountdown(pos.timer);
 
@@ -240,9 +293,13 @@ export function LiveLeader({ setId }: { setId: string }) {
   const sections = cur?.parsed?.sections ?? [];
   const lines = (sections[pos.section]?.lines.filter((l) => l.kind === 'lyric') as { text: string }[] | undefined)?.map((l) => l.text)
     ?? (cur?.item.kind === 'note' ? (cur.item.text ?? '').split('\n').filter(Boolean).slice(0, 6) : []);
-  const showTitle = !!pos.title && !!cur?.song && !pos.loop;
+  const deckSlide = at >= 0 ? deckParts[at]!.slide : undefined;
+  const showTitle = deckSlide ? deckSlide.kind === 'title' && !pos.loop : !!pos.title && !!cur?.song && !pos.loop;
+  /** What everyone sees now. */
+  const slideNow = deckSlide ?? (showTitle ? { kind: 'title' as const, title: cur!.song!.title, subtitle: cur!.song!.artist, lines: [], itemIndex: pos.item } : undefined);
   // While the title shows, Next shows this song's first part.
-  const next = showTitle ? parts[active] : parts[active + 1];
+  const next = showTitle && !onDeck ? parts[active] : parts[active + 1];
+  const repeats = repeatParts(pos.item, cur?.parsed, deckParts);
   const others = Math.max(peers.total, [...roster.values()].filter((m) => !m.lost).length);
   const online = status?.online === 'on';
 
@@ -254,12 +311,15 @@ export function LiveLeader({ setId }: { setId: string }) {
     void updateItems(folder.id, (list) => list.map((i, k) => (k === pos.item ? { ...i, transpose: ((t + 18) % 12) - 6 } : i)));
     if (song) go({ flash: { text: `Key → ${transposeKey(song.key, t)}`, at: Date.now() } });
   };
-  const chorus = () => {
-    const c = sections.findIndex((s) => s.type === 'chorus');
-    go({ flash: { text: '↺ CHORUS', at: Date.now() }, ...(c >= 0 ? { section: c } : {}) });
+  /** Sing a part again: everyone jumps to it and the band sees "↺ VERSE 1". */
+  const repeat = (r: RepeatPart) => {
+    go({ ...r.move, flash: { text: `↺ ${r.label.toUpperCase()}`, at: Date.now() } });
+    navigator.vibrate?.(15);
   };
+  const pickSong = (i: number) => go({ item: i, section: 0, black: false, loop: false, title: hasTitle(i) });
   const stop = () => {
     endSession(folder.id);
+    sessionStorage.removeItem(posKey(code));
     nav(`/lineups/${folder.id}`);
   };
 
@@ -268,7 +328,8 @@ export function LiveLeader({ setId }: { setId: string }) {
     return (
       <CleanMode
         lines={lines}
-        titleSlide={showTitle ? { title: cur!.song!.title, artist: cur!.song!.artist } : undefined}
+        slide={deckSlide}
+        titleSlide={showTitle && cur?.song ? { title: cur.song.title, artist: cur.song.artist } : undefined}
         style={style}
         black={pos.black}
         index={pos.item}
@@ -283,7 +344,7 @@ export function LiveLeader({ setId }: { setId: string }) {
     <div className="grid grid-cols-2 gap-2">
       <Control active={pos.black} onClick={() => go({ black: !pos.black })} icon={pos.black ? <Eye size={18} /> : <EyeOff size={18} />}
         label={pos.black ? 'Show lyrics' : 'Black screen'} hint="Hide the lyrics on every screen (prayer, preaching)." />
-      <Control onClick={chorus} icon={<Repeat size={18} />} label="Repeat chorus" hint="Jump to the chorus and flash ↺ CHORUS to the band." />
+      <Control active={!showSlide} onClick={toggleSlide} icon={<Presentation size={18} />} label={showSlide ? 'Hide my slide view' : 'Show my slide view'} hint="Only on this phone: more room for songs and parts. Everyone else still sees the slides." />
       <Control active={pos.cue === 'yellow'} tone="yellow" onClick={() => go({ cue: pos.cue === 'yellow' ? null : 'yellow' })}
         icon={<span className="h-3.5 w-3.5 rounded-full bg-yellow-400" />} label="Wrap up" hint="Yellow frame on the band's screens: finish soon." />
       <Control active={pos.cue === 'red'} tone="red" onClick={() => go({ cue: pos.cue === 'red' ? null : 'red' })}
@@ -312,7 +373,7 @@ export function LiveLeader({ setId }: { setId: string }) {
   );
 
   return (
-    <div ref={root} className={`min-h-screen ${wide ? 'pb-6' : resolved.length > 1 ? 'pb-52' : 'pb-40'}`}>
+    <div ref={root} className={`min-h-screen ${wide ? 'pb-6' : resolved.length > 1 ? 'pb-72' : 'pb-56'}`}>
       <Toasts toasts={toast.toasts} />
       {/* Header */}
       <header className="sticky top-0 z-30 glass border-b border-line/60">
@@ -331,6 +392,10 @@ export function LiveLeader({ setId }: { setId: string }) {
               {' · '}{others} joined
             </div>
           </div>
+          <button className={`h-11 w-11 shrink-0 grid place-items-center rounded-xl ${showSlide ? 'bg-accent/15 text-accent' : 'bg-raised text-muted'}`} aria-pressed={showSlide} onClick={toggleSlide}
+            aria-label={showSlide ? 'Hide the slide on this screen' : 'Show the slide on this screen'} title={showSlide ? 'Hide the slide on this screen' : 'Show the slide on this screen'}>
+            <Presentation size={19} />
+          </button>
           <button onClick={() => setSheet('connect')} className="btn-primary h-11 px-3 sm:px-4" title="Connect phones, projector, livestream">
             <Link2 size={18} />
             <span className="text-sm">Connect</span>
@@ -365,20 +430,27 @@ export function LiveLeader({ setId }: { setId: string }) {
           <Tip id="live-leader-how" title="How to lead">
             Swipe the slide (or tap <b>Next</b>) to move. Tap a part to jump to it. <b>Connect</b> adds phones, the projector and the livestream.
           </Tip>
-          <section>
+          {wide && resolved.length > 1 && (
+            <SongStrip wrap titles={resolved.map((r) => r.song?.title ?? r.item.title ?? 'Item')} active={pos.item} onPick={pickSong} />
+          )}
+          {wide && <RepeatRow parts={repeats} now={pos} slide={at} onPick={repeat} big />}
+          <section className={showSlide ? '' : 'hidden'}>
             <div ref={preview} className="relative rounded-xl overflow-hidden touch-pan-y select-none" aria-label="What everyone sees. Swipe left or right to move.">
               <div>
-                <SlideView slide={showTitle ? { kind: 'title', title: cur!.song!.title, subtitle: cur!.song!.artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item }}
-                  style={showTitle ? { ...style, titleBox: style.titleBox ?? true } : style} black={pos.black} className="rounded-xl" />
+                <SlideView slide={slideNow ?? { kind: 'lyrics', lines, itemIndex: pos.item }}
+                  style={showTitle && !deckSlide ? { ...style, titleBox: style.titleBox ?? true } : style} black={pos.black} className="rounded-xl" />
               </div>
               {pos.black && <span className="absolute top-2 left-2 pill bg-ink text-bg">Black screen</span>}
               {pos.loop && <span className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop showing</span>}
               {!wide && <span className="absolute bottom-2 right-2 pill bg-black/50 text-white text-[0.6875rem]">Swipe ← →</span>}
             </div>
-            <div className="text-xs text-muted mt-2 px-1 truncate">
+          </section>
+          <div className="flex items-center gap-2 !mt-2">
+            <div className="text-xs text-muted px-1 truncate flex-1 min-w-0">
               <b className="text-ink">Next:</b> {next ? `${next.title !== parts[active]?.title ? `${next.title} · ` : ''}${next.label} · ${next.text}` : 'End of lineup'}
             </div>
-          </section>
+            {!wide && cur?.song && <span className="shrink-0 rounded-xl bg-raised pl-3 flex items-center text-xs text-muted">Key <KeyButton label={cur.key} onClick={() => setKeyOpen(true)} className="h-10 min-w-[2.75rem] px-1.5 text-base text-ink" /></span>}
+          </div>
 
           {/* Song title + key */}
           <section className="card p-4">
@@ -391,14 +463,24 @@ export function LiveLeader({ setId }: { setId: string }) {
                 <div className="flex flex-col items-center shrink-0">
                   <div className="flex items-center rounded-xl bg-raised">
                     <button className="icon-btn" onClick={() => changeKey(-1)} aria-label="Key down for everyone"><Minus size={16} /></button>
-                    <span className="font-mono font-bold text-lg min-w-[2.5rem] text-center">{cur.key}</span>
+                    <KeyButton label={cur.key} onClick={() => setKeyOpen(true)} className="h-11 text-lg min-w-[3.25rem]" />
                     <button className="icon-btn" onClick={() => changeKey(1)} aria-label="Key up for everyone"><Plus size={16} /></button>
                   </div>
                   <span className="text-[0.6875rem] text-muted mt-0.5">Key for everyone</span>
                 </div>
               )}
             </div>
-            {cur?.parsed && sections.length > 0 && (
+            {onDeck ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                {parts.map((p, i) => p.item === pos.item && (
+                  <button key={i} onClick={() => jump(i)} aria-current={i === at || undefined}
+                    className={`text-left rounded-xl p-2.5 min-h-[64px] border-2 transition active:scale-[0.98] ${i === at && !pos.loop ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface hover:border-accent/50'}`}>
+                    <div className="text-[0.6875rem] font-bold uppercase tracking-wider opacity-80">{p.label}</div>
+                    <div className={`text-xs mt-0.5 line-clamp-2 ${i === at ? '' : 'text-muted'}`}>{p.text}</div>
+                  </button>
+                ))}
+              </div>
+            ) : cur?.parsed && sections.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
                 {cur?.song && (
                   <button onClick={() => go({ item: pos.item, section: 0, black: false, title: true })}
@@ -423,6 +505,7 @@ export function LiveLeader({ setId }: { setId: string }) {
             <div className="flex gap-2 mt-3">
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0, title: hasTitle(pos.item - 1) })}><ChevronLeft size={16} /> Song</button>
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => setSheet('picker')}><ListPlus size={16} /> Add song</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => nav(`/lineups/${folder.id}/slides`)} title="Edit the slides, then come back here: everyone stays on this song"><Pencil size={15} /> Slides</button>
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0, title: hasTitle(pos.item + 1) })}>Song <ChevronRight size={16} /></button>
             </div>
           </section>
@@ -442,11 +525,13 @@ export function LiveLeader({ setId }: { setId: string }) {
           )}
           {resolved.length > 1 && (
             <SongStrip
+              onAll={() => setSheet('songs')}
               titles={resolved.map((r) => r.song?.title ?? r.item.title ?? 'Item')}
               active={pos.item}
-              onPick={(i) => go({ item: i, section: 0, black: false, loop: false, title: hasTitle(i) })}
+              onPick={pickSong}
             />
           )}
+          <RepeatRow parts={repeats} now={pos} slide={at} onPick={repeat} />
           <div className="px-3 py-2 flex gap-2">
             <button className="btn-soft h-14 w-16 flex-col !gap-0 text-[0.6875rem]" onClick={() => step(-1)} aria-label="Previous part"><ChevronLeft size={22} />Back</button>
             <button className="btn-primary h-14 flex-1 text-base" onClick={() => step(1)}>Next <ChevronRight size={22} /></button>
@@ -456,6 +541,10 @@ export function LiveLeader({ setId }: { setId: string }) {
         </div>
       )}
 
+      {keyOpen && cur?.song && (
+        <KeySheet folder={folder} item={folder.items[pos.item]!} onClose={() => setKeyOpen(false)}
+          onDone={(_, changed, key) => { if (changed.has(folder.items[pos.item]!.uid)) go({ flash: { text: `Key → ${key}`, at: Date.now() } }); }} />
+      )}
       {sheet === 'more' && (
         <Sheet title="More controls" onClose={() => setSheet(null)}>
           <div className="px-3 pb-2 space-y-3">
@@ -478,6 +567,22 @@ export function LiveLeader({ setId }: { setId: string }) {
           </div>
         </Sheet>
       )}
+      {sheet === 'songs' && (
+        <Sheet title="Go to a song" onClose={() => setSheet(null)}>
+          <ol className="px-3 pb-3 space-y-1.5">
+            {resolved.map((r, i) => (
+              <li key={i}>
+                <button onClick={() => { pickSong(i); setSheet(null); }} aria-current={i === pos.item || undefined}
+                  className={`w-full min-h-14 px-4 py-2 rounded-xl flex items-center gap-3 text-left text-base font-semibold active:scale-[0.99] ${i === pos.item ? 'bg-accent text-accent-ink' : 'bg-raised'}`}>
+                  <span className="opacity-60 w-5 shrink-0">{i + 1}</span>
+                  <span className="flex-1 min-w-0 line-clamp-2">{r.song?.title ?? r.item.title ?? 'Item'}</span>
+                  {r.key && <span className="font-mono text-sm shrink-0">{r.key}</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      )}
       {sheet === 'connect' && (
         <ConnectSheet transport={transport} status={status} code={code} ctlKey={ctlKey} startTopic={sunday ? 'sunday' : undefined} onClose={() => { setSheet(null); setSunday(false); }} onCleanMode={() => { setSheet(null); setClean(true); }} />
       )}
@@ -496,9 +601,9 @@ export function LiveLeader({ setId }: { setId: string }) {
           title="Add a song now"
           onClose={() => setSheet(null)}
           onPick={(s) => {
-            const at = pos.item + 1;
-            void updateItems(folder.id, (l) => [...l.slice(0, at), { ...songItem(s.id), uid: uid() }, ...l.slice(at)]);
-            go({ item: at, section: 0, title: true });
+            const spot = pos.item + 1;
+            void updateItems(folder.id, (l) => [...l.slice(0, spot), { ...songItem(s.id), uid: uid() }, ...l.slice(spot)]);
+            go({ item: spot, section: 0, title: true });
             setSheet(null);
           }}
         />
@@ -610,8 +715,11 @@ function PeopleCard({ peers, roster, onConnect }: { peers: PeerCounts; roster: M
  * Clean mode: the phone shows only the slide (for mirroring it to the projector with TranScreen).
  * Swipe or tap the right/left side to move. Press and hold to show the controls for a few seconds.
  */
-export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPrev, onExit, onBlack }: {
-  lines: string[]; titleSlide?: { title: string; artist?: string }; style: SlideStyle; black: boolean; index: number;
+export function CleanMode({ lines, slide, titleSlide, style, black, index, onNext, onPrev, onExit, onBlack }: {
+  lines: string[];
+  /** The exact slide, when the slides were edited by hand. */
+  slide?: DeckSlide;
+  titleSlide?: { title: string; artist?: string }; style: SlideStyle; black: boolean; index: number;
   onNext: () => void; onPrev: () => void; onExit: () => void; onBlack: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -642,8 +750,8 @@ export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPr
           else if (x < 0.4) onPrev();
         }}>
         <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>
-          <SlideView slide={titleSlide ? { kind: 'title', title: titleSlide.title, subtitle: titleSlide.artist, lines: [], itemIndex: index } : { kind: 'lyrics', lines, itemIndex: index }}
-            style={titleSlide ? { ...style, titleBox: style.titleBox ?? true } : style} black={black} />
+          <SlideView slide={slide ?? (titleSlide ? { kind: 'title', title: titleSlide.title, subtitle: titleSlide.artist, lines: [], itemIndex: index } : { kind: 'lyrics', lines, itemIndex: index })}
+            style={titleSlide && !slide ? { ...style, titleBox: style.titleBox ?? true } : style} black={black} />
         </div>
       </div>
       <div className={`absolute inset-x-0 bottom-0 p-3 flex justify-center gap-2 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
@@ -661,21 +769,51 @@ export function CleanMode({ lines, titleSlide, style, black, index, onNext, onPr
 
 
 
+/**
+ * "↺ V1  ↺ PC  ↺ Chorus  ↺ V2": one tap sings a part again. Made from the song's own parts, so a
+ * song with one verse and a chorus shows two buttons. The one showing now is filled.
+ */
+function RepeatRow({ parts, now, slide, onPick, big = false }: { parts: RepeatPart[]; now: LivePos; slide: number; onPick: (r: RepeatPart) => void; big?: boolean }) {
+  if (!parts.length) return null;
+  const on = (r: RepeatPart) => !now.title && !now.loop && now.item === r.move.item && now.section === r.move.section && (slide < 0 || r.move.slide === undefined || slide >= r.move.slide);
+  // Few parts: full names. Many parts: short ones (V1, PC, C) so they all stay on a small screen.
+  const short = !big && parts.length > 3;
+  return (
+    <div className={big ? 'flex flex-wrap gap-2' : 'flex flex-wrap gap-1.5 px-3 pt-2'} role="group" aria-label="Repeat a part">
+      {parts.map((r) => (
+        <button key={`${r.code}-${r.label}`} onClick={() => onPick(r)} aria-label={`Repeat ${r.label}`} title={`Repeat ${r.label}`}
+          className={`${short && !r.chorus ? 'flex-1 min-w-[3.25rem] px-1.5' : 'flex-[2] min-w-[6.25rem] px-2'} ${big ? 'h-12 sm:max-w-[14rem]' : 'h-11'} rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap border-2 transition active:scale-95 ${
+            on(r) ? 'bg-accent text-accent-ink border-accent' : r.chorus ? 'bg-accent/15 text-accent border-accent/50' : 'bg-raised text-ink border-transparent'
+          }`}>
+          <Repeat size={14} className="shrink-0" /> <span className="truncate">{short && !r.chorus ? r.code : r.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Phone: every song of the lineup, always one tap away (jump straight to the 2nd song during praise). */
-function SongStrip({ titles, active, onPick }: { titles: string[]; active: number; onPick: (i: number) => void }) {
+function SongStrip({ titles, active, onPick, onAll, wrap = false }: { titles: string[]; active: number; onPick: (i: number) => void; onAll?: () => void; wrap?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current?.children[active] as HTMLElement | undefined;
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   }, [active]);
-  return (
-    <div ref={box} className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pt-2" role="tablist" aria-label="Songs in this lineup">
+  const strip = (
+    <div ref={box} className={wrap ? 'flex flex-wrap gap-2' : 'flex-1 min-w-0 flex gap-1.5 overflow-x-auto no-scrollbar'} role="tablist" aria-label="Songs in this lineup">
       {titles.map((t, i) => (
         <button key={i} role="tab" aria-selected={i === active} onClick={() => onPick(i)}
-          className={`shrink-0 max-w-[11rem] h-9 px-3 rounded-full text-sm font-semibold truncate border transition active:scale-95 ${i === active ? 'bg-accent text-accent-ink border-accent' : 'bg-surface border-line/60 text-ink'}`}>
+          className={`shrink-0 max-w-[11rem] h-11 px-3.5 rounded-full text-sm font-semibold truncate border transition active:scale-95 ${i === active ? 'bg-accent text-accent-ink border-accent' : 'bg-surface border-line/60 text-ink'}`}>
           <span className="opacity-60 mr-1">{i + 1}</span>{t}
         </button>
       ))}
+    </div>
+  );
+  if (!onAll) return strip;
+  return (
+    <div className="flex items-center gap-1.5 px-3 pt-2">
+      <button onClick={onAll} className="h-11 w-11 shrink-0 rounded-xl bg-accent/15 text-accent grid place-items-center" aria-label="All songs" title="All songs"><ListMusic size={20} /></button>
+      {strip}
     </div>
   );
 }

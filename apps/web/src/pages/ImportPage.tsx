@@ -26,8 +26,14 @@ export function ImportPage() {
     [data, byId],
   );
 
+  const [error, setError] = useState('');
+  const importNow = () => {
+    setError('');
+    doImport().catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  };
   const doImport = async () => {
     if (!data) return;
+    const add: typeof data.songs = [];
     // Personal songs from the sender: keep their ids so the set references resolve; don't overwrite newer local edits.
     // A song this device already has (same words and chords, added separately) isn't added twice:
     // the lineup just points at the copy that's already here.
@@ -43,10 +49,10 @@ export function ImportPage() {
         }
         pool.push({ song: s, fp: fingerprint(s.body) });
       }
-      if (!existing || existing.updatedAt < s.updatedAt) await db.songs.put({ ...s, source: s.source === 'official' ? 'official' : 'mine' });
+      if (!existing || existing.updatedAt < s.updatedAt) add.push({ ...s, source: s.source === 'official' ? 'official' : 'mine' });
     }
     const items = data.items.map((i) => (i.songId && remap.has(i.songId) ? { ...i, songId: remap.get(i.songId) } : i));
-    await useLibrary.getState().load();
+    await useLibrary.getState().saveMany(add);
     if (data.library) {
       history.replaceState(null, '', '/import');
       nav('/library?f=mine', { replace: true });
@@ -82,7 +88,8 @@ export function ImportPage() {
             {missing > 0 && (
               <p className="text-sm text-praise flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5" /> {missing} song(s) aren't in your library yet. Ask your friend to share it again from the newest Psalter, or get the free hymn pack in Settings.</p>
             )}
-            <button className="btn-primary w-full" onClick={doImport}><Download size={18} /> {data.library ? `Add ${data.songs.length} songs to My Songs` : data.single ? 'Add this song' : 'Import to my lineups'}</button>
+            {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+            <button className="btn-primary w-full" onClick={importNow}><Download size={18} /> {data.library ? `Add ${data.songs.length} songs to My Songs` : data.single ? 'Add this song' : 'Import to my lineups'}</button>
           </div>
         ) : (
           <EmptyState

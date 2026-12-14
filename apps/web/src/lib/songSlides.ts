@@ -2,7 +2,7 @@
  * Songs typed straight into the slide editor: a title slide marked as a new song, plus the slides
  * after it (up to the next title slide), saved to My Songs as one song.
  */
-import { resolveSectionType, sectionCode, sectionLabel, type SectionType, type SongRecord } from '@psalter/core';
+import { matchHeader, resolveSectionType, sectionCode, sectionLabel, type SectionType, type SongRecord } from '@psalter/core';
 import type { DeckSlide } from './sets';
 
 export type DraftSong = NonNullable<DeckSlide['song']>;
@@ -32,6 +32,79 @@ export function partOf(s: DeckSlide): Part | undefined {
   const type = m?.[1] ? resolveSectionType(m[1]) : undefined;
   if (!type || type === 'other') return undefined;
   return { type, number: m?.[2] ? Number(m[2]) : PARTS.find((p) => p.type === type)?.numbered ? 1 : undefined };
+}
+
+/** Where slide k sits in its part: a long verse runs over several slides in a row (1 of 2, 2 of 2…). */
+export function partRun(deck: DeckSlide[], k: number): { start: number; n: number; of: number } {
+  const s = deck[k];
+  if (s?.kind !== 'lyrics' || !s.label) return { start: k, n: 1, of: 1 };
+  const same = (d?: DeckSlide) => d?.kind === 'lyrics' && d.itemIndex === s.itemIndex && d.label === s.label;
+  let start = k, end = k;
+  while (same(deck[start - 1])) start--;
+  while (same(deck[end + 1])) end++;
+  return { start, n: k - start + 1, of: end - start + 1 };
+}
+
+/** "Verse 1", or "Verse 1 (continued)" on its next slides. */
+export function slidePartName(deck: DeckSlide[], k: number): string {
+  const s = deck[k];
+  if (!s?.label || s.label === 'Custom') return '';
+  return partRun(deck, k).n > 1 ? `${s.label} (continued)` : s.label;
+}
+
+/** A part with a name of its own ("Altar call" → AC). */
+export function customPart(name: string): Pick<DeckSlide, 'label' | 'sectionCode'> {
+  const label = name.trim().slice(0, 30);
+  const p = partOf({ label } as DeckSlide);
+  if (p) return partFields(p);
+  return { label, sectionCode: label.split(/\s+/).map((w) => w[0]!.toUpperCase()).join('').slice(0, 3) };
+}
+
+/**
+ * Part names typed or pasted with the words ("Verse 2", "[Chorus]", "Bridge:") become the slide's part,
+ * and each new name starts a new slide. No names in the words: one slide, unchanged.
+ */
+export function readParts(slide: DeckSlide, lines: string[]): DeckSlide[] {
+  const out: DeckSlide[] = [];
+  let cur: DeckSlide = { ...slide, lines: [] };
+  let named = false;
+  const hasWords = (s: DeckSlide) => s.lines.some((l) => l.trim());
+  for (const line of lines) {
+    const h = matchHeader(line);
+    if (!h) {
+      cur.lines.push(line);
+      continue;
+    }
+    if (hasWords(cur) || named) {
+      out.push(cur);
+      cur = { ...slide, lines: [], credit: undefined, notes: undefined };
+    }
+    const m = /^\{([a-z-]+)(?: (\d+))?\}$/.exec(h.directive);
+    Object.assign(cur, customPart(`${m?.[1] ?? ''}${m?.[2] ? ` ${m[2]}` : ''}`));
+    named = true;
+  }
+  out.push(cur);
+  if (!named) return [{ ...slide, lines }];
+  // Empty rows left around the names.
+  return out.map((s) => {
+    const l = [...s.lines];
+    while (l.length > 1 && !l[0]!.trim()) l.shift();
+    while (l.length > 1 && !l[l.length - 1]!.trim()) l.pop();
+    return { ...s, lines: l.length ? l : [''] };
+  });
+}
+
+const plain = (lines: string[]) => lines.map((l) => (l.split('\n').pop() ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()).filter(Boolean);
+/** The part these words already have somewhere else (the same chorus typed again, or the song's own verse). */
+export function knownPart(lines: string[], others: { label?: string; sectionCode?: string; lines: string[] }[]): Pick<DeckSlide, 'label' | 'sectionCode'> | undefined {
+  const a = plain(lines);
+  if (!a.length) return undefined;
+  const hit = others.find((o) => {
+    if (!o.label || !o.sectionCode || o.sectionCode === '+') return false;
+    const b = plain(o.lines);
+    return b.length > 0 && (b.join(' ').includes(a.join(' ')) || (a[0] === b[0] && a[0]!.length > 8));
+  });
+  return hit && { label: hit.label, sectionCode: hit.sectionCode };
 }
 
 export const partKey = (p: Part) => `${p.type}${p.number ?? ''}`;

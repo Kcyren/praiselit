@@ -1,15 +1,59 @@
 /** Set lists ("folders"): stored on-device in IndexedDB. */
 import { create } from 'zustand';
 import {
-  buildSlides, parseChordPro, transposeKey, transposeSong, type ParsedSong, type SongRecord,
+  buildSlides, isLooseChord, parseChordPro, transposeChord, transposeKey, transposeSong, type ParsedSong, type SongRecord,
 } from '@psalter/core';
 import { db, uid, type Folder, type FolderItem } from './db';
 import { renderDesign } from './designs';
 import { renderLoopStill, type LoopParams } from './loops';
 import { chunkLines, usePages } from './pages';
+import { mergeDeck, remapDeck } from './deckSync';
+import { useLibrary } from './library';
+import { onOthers, tellOthers } from './sync';
+
+/** Whether the last change is safely stored on this device. */
+export type SaveState = 'saved' | 'saving' | 'error';
+
+/** A row of chords above the words, moved to another key; each chord stays above its word. */
+function shiftChordRow(row: string, steps: number, key?: string): string {
+  let out = '';
+  for (const m of row.matchAll(/\S+/g)) {
+    const gap = Math.max(out ? 1 : 0, m.index - out.length);
+    out += ' '.repeat(gap) + (isLooseChord(m[0]) ? transposeChord(m[0], steps, key) : m[0]);
+  }
+  return out;
+}
+
+/** A change applied to a lineup. Changing the songs keeps the hand-edited slides with their songs. */
+function applyPatch(cur: Folder, patch: Partial<Folder>): Folder {
+  const next: Folder = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  if (patch.items && !('deck' in patch) && cur.deck?.length) {
+    const inStep = cur.deckSig === itemsSignature(cur.items);
+    Object.assign(next, remapDeck(cur, patch.items));
+    // A new key also changes the chords written on the edited slides.
+    const was = new Map(cur.items.map((i) => [i.uid, i.transpose ?? 0]));
+    next.deck = next.deck?.map((s) => {
+      const i = patch.items![s.itemIndex], steps = i && was.has(i.uid) ? (i.transpose ?? 0) - was.get(i.uid)! : 0;
+      if (!steps || !s.lines.some((l) => l.includes('\n'))) return s;
+      const song = i!.songId ? useLibrary.getState().byId.get(i!.songId) : undefined, key = song && transposeKey(song.key, i!.transpose ?? 0);
+      return { ...s, lines: s.lines.map((l) => { const at = l.indexOf('\n'); return at < 0 ? l : shiftChordRow(l.slice(0, at), steps, key) + l.slice(at); }) };
+    });
+    if (!next.deck) next.deckSig = undefined;
+    else if (inStep) next.deckSig = itemsSignature(patch.items);
+  }
+  // Slides just saved from the editor cover every song in the lineup.
+  if ('deck' in patch) next.deckItems = patch.deck?.length ? next.items.map((i) => i.uid) : undefined;
+  return next;
+}
+
+/** Writes still going to disk, per lineup (a lineup isn't re-read in the middle of them). */
+const writing = new Map<string, number>();
 
 interface SetsState {
   loaded: boolean;
+  saveState: SaveState;
+  /** Read one lineup again (another window changed it). */
+  reload: (id: string) => Promise<void>;
   sets: Folder[];
   load: () => Promise<void>;
   create: (name: string, opts?: { scheduledAt?: string; items?: FolderItem[]; service?: string; autoStart?: boolean }) => Promise<Folder>;
@@ -22,6 +66,7 @@ interface SetsState {
 
 export const useSets = create<SetsState>()((set, get) => ({
   loaded: false,
+  saveState: 'saved',
   sets: [],
   load: async () => {
     const sets = await db.folders.orderBy('updatedAt').reverse().toArray();
@@ -32,14 +77,44 @@ export const useSets = create<SetsState>()((set, get) => ({
     const folder: Folder = { id: uid(), name, service: opts?.service, scheduledAt: opts?.scheduledAt, autoStart: opts?.autoStart, items: opts?.items ?? [], createdAt: now, updatedAt: now };
     await db.folders.put(folder);
     set({ sets: [folder, ...get().sets] });
+    tellOthers({ what: 'lineup', id: folder.id });
     return folder;
   },
   update: async (id, patch) => {
     const cur = get().sets.find((s) => s.id === id);
     if (!cur) return;
-    const next = { ...cur, ...patch, updatedAt: new Date().toISOString() };
-    await db.folders.put(next);
-    set({ sets: get().sets.map((s) => (s.id === id ? next : s)) });
+    // On screen first, then to disk: quick changes one after another all build on the latest lineup.
+    const next = applyPatch(cur, patch);
+    set({ sets: get().sets.map((s) => (s.id === id ? next : s)), saveState: 'saving' });
+    writing.set(id, (writing.get(id) ?? 0) + 1);
+    const { updatedAt } = next;
+    const change: Partial<Folder> = { ...patch, updatedAt };
+    if (patch.items || 'deck' in patch) Object.assign(change, { deck: next.deck, deckSig: next.deckSig, deckItems: next.deckItems });
+    let ok = true;
+    try {
+      // Only what changed is written, so another open window's changes to this lineup are kept.
+      await db.transaction('rw', db.folders, async () => {
+        const disk = await db.folders.get(id);
+        await db.folders.put({ ...(disk ?? next), ...change });
+      });
+      tellOthers({ what: 'lineup', id });
+    } catch (e) {
+      ok = false;
+      console.error('Lineup could not be saved:', e);
+    }
+    const left = (writing.get(id) ?? 1) - 1;
+    if (left > 0) writing.set(id, left);
+    else writing.delete(id);
+    if (!ok) set({ saveState: 'error' });
+    else if (!writing.size && get().saveState === 'saving') set({ saveState: 'saved' });
+  },
+  reload: async (id) => {
+    if (writing.has(id)) return void setTimeout(() => void get().reload(id), 120);
+    const disk = await db.folders.get(id);
+    if (writing.has(id) || !get().loaded) return;
+    const has = get().sets.some((s) => s.id === id);
+    if (!disk) set({ sets: get().sets.filter((s) => s.id !== id) });
+    else set({ sets: has ? get().sets.map((s) => (s.id === id ? disk : s)) : [disk, ...get().sets] });
   },
   updateItems: async (id, fn) => {
     const cur = get().sets.find((s) => s.id === id);
@@ -48,6 +123,7 @@ export const useSets = create<SetsState>()((set, get) => ({
   remove: async (id) => {
     await db.folders.delete(id);
     set({ sets: get().sets.filter((s) => s.id !== id) });
+    tellOthers({ what: 'lineup', id });
   },
   duplicate: async (id, opts) => {
     const cur = get().sets.find((s) => s.id === id);
@@ -59,6 +135,10 @@ export const useSets = create<SetsState>()((set, get) => ({
     return get().create(`${cur.name} (copy)`, { items, service: cur.service, autoStart: cur.autoStart, scheduledAt: cur.scheduledAt });
   },
 }));
+
+onOthers((m) => {
+  if (m.what === 'lineup') void useSets.getState().reload(m.id);
+});
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 /** Local "YYYY-MM-DDTHH:mm" for a date-time picker. */
@@ -242,6 +322,7 @@ export async function loadSlideStyle(): Promise<SlideStyle> {
 
 export async function saveSlideStyle(style: SlideStyle): Promise<void> {
   await db.meta.put({ key: 'slideStyle', value: style });
+  tellOthers({ what: 'style' });
 }
 
 export interface DeckSlide {
@@ -278,8 +359,8 @@ export function itemsSignature(items: FolderItem[]): string {
 }
 
 /** The deck to show/export: hand-edited if present, otherwise automatic. */
-export function effectiveDeck(folder: { deck?: DeckSlide[] }, auto: DeckSlide[], opts?: { withHidden?: boolean }): DeckSlide[] {
-  const deck = folder.deck?.length ? folder.deck : auto;
+export function effectiveDeck(folder: { deck?: DeckSlide[]; deckItems?: string[]; items?: FolderItem[] }, auto: DeckSlide[], opts?: { withHidden?: boolean }): DeckSlide[] {
+  const deck = mergeDeck(folder, auto);
   return opts?.withHidden ? deck : deck.filter((d) => !d.hidden);
 }
 

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church } from 'lucide-react';
+import { Home, Library, ListMusic, Radio, AudioWaveform, BookOpen, Settings, Info, WifiOff, Menu, X, LifeBuoy, Download, Church, Clapperboard } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useBackCloses } from '../lib/backStack';
 import { Logo, LogoMark } from './Logo';
@@ -17,7 +17,7 @@ const NAV = [
   { to: '/studio', label: 'Studio', icon: AudioWaveform },
 ];
 /** In the sidebar / menu only (the phone tab bar keeps 5). */
-const NAV_MORE = [{ to: '/bible', label: 'Bible', icon: BookOpen, end: false }];
+const NAV_MORE = [{ to: '/bible', label: 'Bible', icon: BookOpen, end: false }, { to: '/create', label: 'Create', icon: Clapperboard, end: false }];
 
 export function useOnline(): boolean {
   const [online, setOnline] = useState(navigator.onLine);

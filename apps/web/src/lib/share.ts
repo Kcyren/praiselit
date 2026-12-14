@@ -3,7 +3,7 @@ import { webOrigin } from './platform';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { SongRecord } from '@psalter/core';
 import type { Folder, FolderItem } from './db';
-import { liveNote } from './sets';
+import { liveNote, type DeckSlide, type SlideStyle } from './sets';
 
 export interface SharedSet {
   v: 1;
@@ -22,6 +22,12 @@ export interface SharedSet {
   library?: boolean;
   /** Leader's church (Church profile): shown on the livestream overlay. */
   church?: { name: string; color: string };
+  /** Live only: the leader's slide look and (when edited by hand) the exact slides. */
+  style?: Partial<SlideStyle>;
+  deck?: DeckSlide[];
+  lineupId?: string;
+  /** Background pictures were too big to send; screens on the leader's own device read them from the lineup. */
+  trimmed?: boolean;
 }
 
 /** Share one song. Songs travel in full: the receiver may not have the optional hymn pack. */

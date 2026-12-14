@@ -14,6 +14,7 @@ import { FONT_CLASS, useSettings, type ChordMode } from '../lib/settings';
 import { useUserData } from '../lib/userdata';
 import { ChordChart } from '../components/ChordChart';
 import { ChordDiagramPopover } from '../components/ChordDiagram';
+import { KeyButton, KeyGrid } from '../components/KeySheet';
 import { Segmented, TypeBadge } from '../components/ui';
 import { scrollToSection, useActiveSection, useAutoScroll, usePedalKeys, useWakeLock } from '../lib/hooks';
 import { creditLine } from '../lib/credits';
@@ -27,6 +28,7 @@ export function SongPage() {
   const ready = useLibrary((s) => s.ready);
   const removeMine = useLibrary((s) => s.removeMine);
   const settings = useSettings();
+  const [keyOpen, setKeyOpen] = useState(false);
   const transpose = settings.songPrefs[id]?.transpose ?? 0;
   const { favorites, toggleFavorite, recordOpen } = useUserData();
   const [mode, setMode] = useState<ChordMode>(settings.chordMode);
@@ -88,6 +90,7 @@ export function SongPage() {
 
   const currentKey = transposeKey(song.key, transpose);
   const capos = capoOptions(currentKey).filter((c) => c.capo > 0).slice(0, 3);
+  const pickKey = (v: number) => { setT(v); setKeyOpen(false); };
   const setT = (v: number) => settings.setSongPref(song.id, { transpose: ((v % 12) + 18) % 12 - 6 });
   const songHasChords = hasChords(parsed);
   const showChords = mode !== 'lyrics' && songHasChords;
@@ -295,14 +298,10 @@ export function SongPage() {
               <button className="icon-btn" aria-label="Transpose down" onClick={() => setT(transpose - 1)}>
                 <Minus size={18} />
               </button>
-              <button
-                className="min-w-[3.25rem] text-center font-mono font-bold"
-                onClick={() => setT(0)}
-                title="Reset to original key"
-              >
-                {currentKey}
-                {transpose !== 0 && <div className="text-[0.625rem] text-muted font-sans -mt-0.5">{transpose > 0 ? '+' : ''}{transpose}</div>}
-              </button>
+              <div className="min-w-[3.25rem] text-center">
+                <KeyButton label={currentKey} onClick={() => setKeyOpen(true)} />
+                {transpose !== 0 && <div className="text-[0.625rem] text-muted -mt-0.5">{transpose > 0 ? '+' : ''}{transpose}</div>}
+              </div>
               <button className="icon-btn" aria-label="Transpose up" onClick={() => setT(transpose + 1)}>
                 <Plus size={18} />
               </button>
@@ -385,6 +384,15 @@ export function SongPage() {
 
       {chord && <ChordDiagramPopover chord={chord} capo={song.capoNeeded ? song.capoFret ?? 0 : 0} onClose={() => setChord(null)} />}
       {sharing && <ShareSetSheet song={song} onClose={() => setSharing(false)} />}
+
+      {keyOpen && (
+        <Sheet title="Choose a key" onClose={() => setKeyOpen(false)}>
+          <div className="px-3 pb-2 space-y-2">
+            <KeyGrid songKey={song.key} now={transpose} value={transpose} onPick={pickKey} />
+            <p className="text-xs text-muted">Only for you, on this device. To change the key for the band, tap the key in the lineup.</p>
+          </div>
+        </Sheet>
+      )}
 
       {menu && (
         <Sheet onClose={() => setMenu(false)} title={song.title}>

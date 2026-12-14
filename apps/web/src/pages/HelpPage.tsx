@@ -81,7 +81,7 @@ const TOPICS: Topic[] = [
     link: { to: '/library', label: 'Open Library' },
     steps: [
       <>In <b>Library</b>, search by <b>title, artist or any line of the lyrics</b>, e.g. “wretch like me”.</>,
-      <>Use <b>− key +</b> at the bottom to transpose. Tap the key to go back to the original.</>,
+      <>Use <b>− key +</b> at the bottom to transpose, or tap the key and choose any key from the list. In a lineup or while leading, tap the key to change only that song, the whole lineup, all lineups, or the songs you tick.</>,
       <>Switch between <b>Chords</b>, <b>1·4·5</b> (Nashville numbers) and <b>Lyrics</b> only.</>,
       <><b>Tap any chord</b> to see how to play it on guitar or piano.</>,
       <>Press <b>▶</b> to auto-scroll at the song's tempo. Use <b>A− A+</b> for text size.</>,

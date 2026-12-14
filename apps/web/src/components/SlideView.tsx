@@ -27,11 +27,42 @@ function textAnimation(style: SlideStyle, order: number): CSSProperties | undefi
   return { animation: `ps-t-${a} ${ms}ms ${ease} ${delay}ms both` };
 }
 
-/** Text typed on the slide itself (editor). Uncontrolled while typing; saved when the box loses focus. */
+/** The text being typed right now, if it isn't saved yet. */
+let unsaved: (() => void) | null = null;
+/** Save what is being typed this moment (before leaving, presenting, closing the window…). */
+export function flushTyping(): void {
+  const f = unsaved;
+  unsaved = null;
+  f?.();
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushTyping);
+  document.addEventListener('visibilitychange', () => document.hidden && flushTyping());
+}
+
+/**
+ * Text typed on the slide itself (editor). Uncontrolled while typing. Saved by itself a moment after
+ * each change, when the box loses focus, and when the slide goes away (the phone's back button…).
+ * `done`: the person left the box (not just a pause in typing).
+ */
 function EditText({ value, onSave, className, style, placeholder }: {
-  value: string; onSave: (v: string) => void; className?: string; style?: CSSProperties; placeholder?: string;
+  value: string; onSave: (v: string, done: boolean) => void; className?: string; style?: CSSProperties; placeholder?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const save = useRef(onSave);
+  save.current = onSave;
+  const text = useRef(value);
+  const dirty = useRef(false);
+  const timer = useRef(0);
+  const pending = useRef<() => void>(() => save.current(text.current, false));
+  const finish = useRef(() => {
+    window.clearTimeout(timer.current);
+    if (unsaved === pending.current) unsaved = null;
+    if (!dirty.current) return;
+    dirty.current = false;
+    save.current(text.current, true);
+  });
+  useEffect(() => () => finish.current(), []);
   useEffect(() => {
     if (ref.current && document.activeElement !== ref.current && ref.current.innerText !== value) ref.current.innerText = value;
   }, [value]);
@@ -46,10 +77,14 @@ function EditText({ value, onSave, className, style, placeholder }: {
       data-placeholder={placeholder}
       className={`ps-edit outline-none cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
       style={{ whiteSpace: 'pre-wrap', ...style }}
-      onBlur={(e) => {
-        const v = e.currentTarget.innerText.replace(/\n$/, '');
-        if (v !== value) onSave(v);
+      onInput={(e) => {
+        text.current = e.currentTarget.innerText.replace(/\n$/, '');
+        dirty.current = true;
+        unsaved = pending.current;
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => unsaved === pending.current && flushTyping(), 500);
       }}
+      onBlur={() => finish.current()}
       onKeyDown={(e) => e.stopPropagation()}
     />
   );
@@ -63,8 +98,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   className?: string;
   /** Play live (moving) backgrounds and word animations. Off for thumbnails. */
   animate?: boolean;
-  /** Editor: type right on the slide. Called with the changed fields when a text box loses focus. */
-  onEdit?: (patch: Partial<DeckSlide>) => void;
+  /** Editor: type right on the slide. Called with the changed fields while typing; `done` when a text box loses focus. */
+  onEdit?: (patch: Partial<DeckSlide>, done: boolean) => void;
   /** Change to replay the word animation (editor Preview). */
   playKey?: number;
   /** Play moving backgrounds (loops, videos) without animating the words. Defaults to `animate`. */
@@ -135,29 +170,29 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
                   ...anim(0),
                 }}
               >
-                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v) => onEdit?.({ title: v })}
+                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
                   style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 600 : 400, lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }} />
                 {(slide.subtitle || editing) && (
-                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v) => onEdit?.({ subtitle: v })}
+                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
                     style={{ fontSize: fs(style.fontSize * 0.55), opacity: 0.9, marginTop: pt(14) }} />
                 )}
               </div>
             ) : (
               <>
-                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v) => onEdit?.({ title: v })}
+                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
                   style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: style.bold ? 700 : 400, lineHeight: 1.15, ...anim(0) }} />
                 {(slide.subtitle || editing) && (
-                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v) => onEdit?.({ subtitle: v })}
+                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
                     style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10), ...anim(1) }} />
                 )}
               </>
             )
           ) : slide.kind === 'note' ? (
             <>
-              <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v) => onEdit?.({ title: v })}
+              <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v, done) => onEdit?.({ title: v }, done)}
                 style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 700 : 400, ...anim(0) }} />
               {editing ? (
-                <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v) => onEdit?.({ lines: v.split('\n') })}
+                <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
                   style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6), lineHeight: lh }} />
               ) : (
                 slide.lines.map((l, i) => (
@@ -167,7 +202,7 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
             </>
           ) : slide.kind === 'lyrics' ? (
             editing && !chords ? (
-              <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v) => onEdit?.({ lines: v.split('\n') })}
+              <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
                 style={{ fontSize: fs(style.fontSize), fontWeight: style.bold ? 700 : 400, lineHeight: lh }} />
             ) : (
               slide.lines.map((l, i) => (
@@ -198,6 +233,6 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   );
 }
 
-function Txt({ edit, value, onSave, style, placeholder }: { edit: boolean; value: string; onSave: (v: string) => void; style: CSSProperties; placeholder: string }) {
+function Txt({ edit, value, onSave, style, placeholder }: { edit: boolean; value: string; onSave: (v: string, done: boolean) => void; style: CSSProperties; placeholder: string }) {
   return edit ? <EditText value={value} onSave={onSave} style={style} placeholder={placeholder} /> : <div style={style}>{value}</div>;
 }

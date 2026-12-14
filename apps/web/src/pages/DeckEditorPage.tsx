@@ -21,7 +21,7 @@ import {
   Rows3, Search, Replace, Music, Maximize2, Minimize2, StickyNote, PanelBottom, CalendarClock, Omega, Image, Palette, PaintBucket, Ratio,
   Presentation, MonitorPlay, Radio, EyeOff, Eye, WholeWord, Accessibility, LayoutGrid, BookOpenText, RectangleHorizontal,
   ZoomIn, ZoomOut, Maximize, Contrast, Keyboard, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
-  Check, Minus, Square, ChevronUp, FileImage, FolderPlus, Clapperboard, Images, FolderOpen, Inbox, SlidersHorizontal, Blend, ChevronLeft, ChevronRight, AlertTriangle, Heading, SquareDashed, CaseSensitive,
+  Check, CloudOff, FileText, Loader2, Minus, Square, ChevronUp, FileImage, FolderPlus, Clapperboard, Images, FolderOpen, Inbox, SlidersHorizontal, Blend, ChevronLeft, ChevronRight, AlertTriangle, Heading, SquareDashed, CaseSensitive,
   Plane, Feather, ArrowUpFromLine, ArrowDownToLine, ScanLine, ZoomIn as ZoomInIcon, Activity, Focus, ArrowLeft, ArrowRight, ArrowDown, UnfoldVertical, FoldVertical,
   MoveHorizontal, Columns2, Rows2, Circle, Bird, Aperture, Expand, Shrink, UnfoldHorizontal, MoveVertical, FlipHorizontal2, FlipVertical2,
   Wind, Spline, SunMedium, Rainbow, RotateCw, Fan, Disc3, Zap, Magnet, Squircle, Footprints, AudioWaveform, Lightbulb, HeartPulse, Heart, PartyPopper,
@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { balancedChunks, breakLongLine, type SongRecord } from '@psalter/core';
 import { uid, type Folder } from '../lib/db';
-import { draftChanged, draftGroup, draftRecord, nextVerse, partFields, partOf, PARTS } from '../lib/songSlides';
+import { customPart, draftChanged, draftGroup, draftRecord, knownPart, nextVerse, partFields, partOf, partRun, PARTS, readParts, slidePartName } from '../lib/songSlides';
 import { NewSongPrompt, SongPartsSheet, type SongEdit } from '../components/SongFromSlides';
 import { useLibrary } from '../lib/library';
 import { useChurch } from '../lib/church';
@@ -41,7 +41,7 @@ import {
   type DeckSlide, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
-import { SlideView, fontStack } from '../components/SlideView';
+import { SlideView, flushTyping, fontStack } from '../components/SlideView';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
 import { SongPicker } from '../components/SongPicker';
@@ -123,7 +123,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     });
   }, []);
   useEffect(() => {
-    if (styleLoaded) void saveSlideStyle(style);
+    if (styleLoaded) saveSlideStyle(style).catch(() => useSets.setState({ saveState: 'error' }));
   }, [style, styleLoaded]);
   const styleRef = useRef(style);
   styleRef.current = style;
@@ -131,7 +131,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // ---------------- deck ----------------
   const credit = useCallback((song: SongRecord) => slideCredit(song, ccli), [ccli]);
   const auto = useMemo(() => buildDeck(resolveItems(folder.items, byId), style, credit), [folder.items, byId, style, credit]);
-  const deck = effectiveDeck(folder, auto, { withHidden: true });
+  const deck = useMemo(() => effectiveDeck(folder, auto, { withHidden: true }), [folder, auto]);
+  const saveState = useSets((s) => s.saveState);
   const pendingRef = useRef<DeckSlide[] | null>(null);
   if (pendingRef.current && folder.deck === pendingRef.current) pendingRef.current = null;
   const deckRef = useRef(deck);
@@ -151,7 +152,10 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const future = useRef<Snap[]>([]);
   const [, bump] = useState(0);
   const snap = (): Snap => ({ deck: edited ? deckRef.current : undefined, style: styleRef.current });
+  /** Typing on one slide is one undo step. */
+  const typing = useRef<{ k: number; at: number; wasEmpty: boolean } | null>(null);
   const pushHistory = () => {
+    typing.current = null;
     past.current.push(snap());
     if (past.current.length > 80) past.current.shift();
     future.current = [];
@@ -168,19 +172,27 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     bump((n) => n + 1);
   };
   const undo = () => {
+    leaveText();
     const s = past.current.pop();
     if (!s) return;
     future.current.push(snap());
     restore(s);
   };
   const redo = () => {
+    leaveText();
     const s = future.current.pop();
     if (!s) return;
     past.current.push(snap());
     restore(s);
   };
 
+  /** Finish the text box being typed in (saves it). */
+  const leaveText = () => {
+    const a = document.activeElement as HTMLElement | null;
+    if (a?.classList.contains('ps-edit')) a.blur();
+  };
   const edit = (fn: (d: DeckSlide[]) => DeckSlide[], select?: number) => {
+    flushTyping();
     pushHistory();
     writeDeck(fn(clone(deckRef.current)));
     if (select !== undefined) setSel(Math.max(0, select));
@@ -188,6 +200,43 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const setStyle = (next: SlideStyle | ((s: SlideStyle) => SlideStyle)) => {
     pushHistory();
     setStyleState(next);
+  };
+
+  /** Words typed on slide k. `done`: the text box was left, so part names typed with the words are read. */
+  const typeOn = (k: number, p: Partial<DeckSlide>, done: boolean) => {
+    const s = deckRef.current[k];
+    if (!s) return;
+    const t = typing.current;
+    const wasEmpty = t?.k === k ? t.wasEmpty : !s.lines.some((l) => l.trim());
+    let slides: DeckSlide[] = [{ ...s, ...p }];
+    if (done && s.kind === 'lyrics' && p.lines) {
+      slides = readParts({ ...s, ...p }, p.lines);
+      // Words typed on an empty slide that are already a part of this song get that part's name.
+      if (wasEmpty && slides.length === 1 && slides[0]!.label === s.label) {
+        const it = folder.items[s.itemIndex];
+        const song = it?.songId ? resolveItems([it], byId)[0]?.parsed?.sections ?? [] : [];
+        const found = knownPart(p.lines, [
+          ...deckRef.current.filter((d, n) => n !== k && d.kind === 'lyrics' && d.itemIndex === s.itemIndex),
+          ...song.filter((x) => !x.unnamed).map((x) => ({ label: x.label, sectionCode: x.code, lines: x.lines.flatMap((l) => (l.kind === 'lyric' ? [l.text] : [])) })),
+        ]);
+        if (found) slides = [{ ...slides[0]!, ...found }];
+      }
+    }
+    const next: DeckSlide[] = clone(deckRef.current);
+    next.splice(k, 1, ...slides);
+    if (t?.k !== k || Date.now() - t.at > 5000) pushHistory();
+    writeDeck(next);
+    typing.current = done ? null : { k, at: Date.now(), wasEmpty };
+    if (slides.length > 1) {
+      setSel((n) => (n > k ? n + slides.length - 1 : n));
+      say(`Made ${slides.length} slides: ${slides.map((x) => x.label).filter(Boolean).join(', ')}`);
+    }
+  };
+  /** Name the part of slide k. Naming the first slide of a part renames its "continued" slides too. */
+  const namePart = (k: number, part: Pick<DeckSlide, 'label' | 'sectionCode'>) => {
+    const run = partRun(deckRef.current, k);
+    const to = run.n === 1 && deckRef.current[k]?.label && deckRef.current[k]!.label !== 'Custom' ? run.start + run.of : k + 1;
+    edit((d) => d.map((s, n) => (n >= k && n < to ? { ...s, ...part } : s)));
   };
 
   // ---------------- formatting: this slide or all slides ----------------
@@ -244,6 +293,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         const s = blankOf(kind, d[idx]);
         // A new slide in a song typed here gets the next verse (change it with the Part button).
         if (kind === 'lyrics' && g) Object.assign(s, partFields(nextVerse(d.slice(g.start + 1, g.end))));
+        // In a song from the Library it continues the part before it.
+        else if (kind === 'lyrics' && d[idx]?.kind === 'lyrics' && d[idx]!.label && d[idx]!.label !== 'Custom') Object.assign(s, { label: d[idx]!.label, sectionCode: d[idx]!.sectionCode });
         d.splice(idx + 1, 0, s);
         return d;
       }, cur.length ? idx + 1 : 0);
@@ -253,11 +304,24 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         setAskSong(cur.length ? idx + 1 : 0);
       }
     },
-    duplicate: () => slide && edit((d) => { d.splice(idx + 1, 0, { ...d[idx]!, lines: [...d[idx]!.lines] }); return d; }, idx + 1),
-    remove: () => slide && edit((d) => { d.splice(idx, 1); return d; }, idx - (idx >= cur.length - 1 ? 1 : 0)),
+    duplicate: () => (leaveText(), true) && slide && edit((d) => { d.splice(idx + 1, 0, { ...d[idx]!, lines: [...d[idx]!.lines] }); return d; }, idx + 1),
+    /** Long part: move the second half of the words to a next slide with the same part ("Verse 1, continued"). */
+    continueNext: () => {
+      leaveText();
+      const s = deckRef.current[idx];
+      if (s?.kind !== 'lyrics') return;
+      const part = { label: s.label, sectionCode: s.sectionCode };
+      const words = s.lines.filter((l) => l.trim());
+      const chunks = words.length < 2 ? [words, ['']] : slideTooFull(s, styleFor(style, s)) ? fit(s).map((x) => x.lines) : [words.slice(0, Math.ceil(words.length / 2)), words.slice(Math.ceil(words.length / 2))];
+      edit((d) => {
+        d.splice(idx, 1, ...chunks.map((lines, n) => ({ ...s, ...part, lines, credit: n ? undefined : s.credit, notes: n ? undefined : s.notes, fontScale: undefined })));
+        return d;
+      }, idx + 1);
+    },
+    remove: () => (leaveText(), true) && slide && edit((d) => { d.splice(idx, 1); return d; }, idx - (idx >= cur.length - 1 ? 1 : 0)),
     hide: () => slide && edit((d) => { d[idx] = { ...d[idx]!, hidden: !d[idx]!.hidden }; return d; }),
     move: (from: number, to: number) => edit((d) => arrayMove(d, from, to), to),
-    split: () =>
+    split: () => (leaveText(), true) &&
       slide && slide.lines.length > 1 &&
       edit((d) => {
         const s = d[idx]!;
@@ -265,7 +329,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         d.splice(idx, 1, { ...s, lines: s.lines.slice(0, cut) }, { ...s, lines: s.lines.slice(cut), credit: undefined, notes: undefined });
         return d;
       }, idx + 1),
-    merge: () =>
+    merge: () => (leaveText(), true) &&
       cur[idx + 1] &&
       edit((d) => {
         const a = d[idx]!, b = d[idx + 1]!;
@@ -285,7 +349,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // Clipboard (slides)
   const [clip, setClip] = useState<DeckSlide | null>(null);
   const copySlide = () => slide && setClip({ ...slide, lines: [...slide.lines] });
-  const cutSlide = () => { copySlide(); ops.remove(); };
+  const cutSlide = () => { leaveText(); copySlide(); ops.remove(); };
   const pasteSlide = () => clip && edit((d) => { d.splice(idx + 1, 0, { ...clip, lines: [...clip.lines], itemIndex: d[idx]?.itemIndex ?? clip.itemIndex }); return d; }, idx + 1);
 
   // Change case of the slide's words
@@ -346,7 +410,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       if (s.kind !== 'title' || !s.song) return;
       const old = byIdRef.current.get(s.song.id);
       const rec = draftRecord(d, k, old);
-      if (rec && draftChanged(rec, old)) void saveMine({ ...rec, updatedAt: new Date().toISOString() });
+      if (rec && draftChanged(rec, old)) saveMine({ ...rec, updatedAt: new Date().toISOString() }).catch((e: Error) => say(e.message));
     });
   };
   const flushRef = useRef(flushSongs);
@@ -378,9 +442,21 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     deckRef.current = d;
     void update(folder.id, { items, deck: d, deckSig: itemsSignature(items) });
     const rec = draftRecord(d, at);
-    if (rec) void saveMine(rec);
     setAskSong(null);
-    say(`“${v.title}” is saved to My Songs. Slides you add after it become part of the song.`);
+    if (rec)
+      saveMine(rec)
+        .then(() => say(`“${v.title}” is saved to My Songs. Slides you add after it become part of the song.`))
+        .catch((e: Error) => say(e.message));
+  };
+  /** Only words, no title slide yet: put a title slide in front of them, then ask for the song's name. */
+  const saveWordsAsSong = () => {
+    leaveText();
+    const d = deckRef.current;
+    let start = idx;
+    while (start > 0 && d[start - 1]!.kind === 'lyrics' && d[start - 1]!.itemIndex === d[idx]!.itemIndex) start--;
+    if (d[start - 1]?.kind === 'title' && d[start - 1]!.itemIndex === d[idx]!.itemIndex) return setAskSong(start - 1);
+    edit((x) => { x.splice(start, 0, blankOf('title', x[start])); return x; }, start);
+    setAskSong(start);
   };
 
   /** Save from the Song & parts pop-up: the song's slides are rebuilt from its parts. */
@@ -469,14 +545,27 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const q = new URLSearchParams();
     if (presenter) q.set('mode', 'presenter');
     if (from === 'current' && visibleIndex) q.set('start', String(visibleIndex));
+    flushTyping();
     nav(`/present/${folder.id}${q.toString() ? `?${q}` : ''}`);
   };
-  const download = async () => {
+  const download = async (kind: 'pptx' | 'pdf' = 'pptx') => {
+    leaveText();
     setBusy(true);
+    const name = folder.name || folder.service || 'Lineup';
+    say(kind === 'pdf' ? 'Making the PDF…' : 'Making the PowerPoint…');
     try {
-      const { exportPptx } = await import('../lib/ppt');
-      await exportPptx(cur, style, folder.name || 'Lineup', useChurch.getState().profile);
-      say('PowerPoint downloaded');
+      if (kind === 'pdf') {
+        const [{ deckPdf }, { safeName, saveFile }] = await Promise.all([import('../lib/deckPdf'), import('../lib/saveFile')]);
+        await saveFile(await deckPdf(deckRef.current, style, (n, of) => say(`Making the PDF… slide ${n} of ${of}`)), `${safeName(name)}.pdf`);
+        say('PDF saved to Downloads');
+      } else {
+        const { exportPptx } = await import('../lib/ppt');
+        await exportPptx(deckRef.current, style, name, useChurch.getState().profile);
+        say('PowerPoint saved to Downloads');
+      }
+    } catch (e) {
+      console.error('Download failed:', e);
+      say(`Could not save it: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -528,7 +617,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     }
     if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); setPane('find'); return; }
     if (mod && e.key.toLowerCase() === 'm') { e.preventDefault(); ops.add(); return; }
-    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); say('Saved. Changes save by themselves.'); return; }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flushTyping(); say('Saved. Changes save by themselves.'); return; }
     if (typing) return;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -1066,7 +1155,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     return (it?.kind === 'note' ? it.title : byId.get(it?.songId ?? '')?.title) ?? '';
   };
   const thumbProps = (k: number) => ({
-    k, slide: cur[k]!, style, active: k === idx, tooFull: tooFull[k]!, filter,
+    k, slide: cur[k]!, part: slidePartName(cur, k), style, active: k === idx, tooFull: tooFull[k]!, filter,
     group: k === 0 || cur[k]!.itemIndex !== cur[k - 1]!.itemIndex ? groupOf(k) : undefined,
     onPick: () => setSel(k),
     onOpen: () => { setSel(k); setView('normal'); },
@@ -1084,7 +1173,12 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         <IconBtn label="Redo (Ctrl+Y)" onClick={redo} disabled={!future.current.length}><Redo2 size={18} /></IconBtn>
         <div className="flex-1 min-w-0 px-2">
           <div className="text-sm font-semibold truncate">{folder.name || folder.service || 'Lineup'} · Slides</div>
-          <div className="text-[11px] text-muted truncate">{edited ? 'Edited by hand · saved' : 'Built from the songs · saved'}</div>
+          <button className={`text-[11px] truncate flex items-center gap-1 max-w-full ${saveState === 'error' ? 'text-danger font-semibold' : 'text-muted'}`} aria-live="polite" title="Changes save by themselves. Tap to save now."
+            onClick={() => { flushTyping(); if (saveState === 'error') writeDeck(edited ? deckRef.current : undefined); else say('All changes are saved on this device'); }}>
+            {saveState === 'saving' ? <><Loader2 size={12} className="animate-spin shrink-0" /> Saving…</>
+              : saveState === 'error' ? <><CloudOff size={12} className="shrink-0" /> Not saved: device storage is full or blocked. Tap to try again</>
+              : <><Check size={12} className="text-ok shrink-0" /> <span className="truncate">Saved<span className="hidden sm:inline">{edited ? ' · used in Present and LIVE' : ' · built from the songs'}</span></span></>}
+          </button>
         </div>
         <Menu trigger={(open) => (
           <button className="btn-soft h-9 px-2.5 sm:px-3 text-sm" onMouseDown={(e) => e.preventDefault()} onClick={open} aria-label="Present">
@@ -1099,9 +1193,19 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
             </div>
           )}
         </Menu>
-        <button className="btn-primary h-9 px-3 text-sm" aria-label="Download as PowerPoint" title="Download as PowerPoint" disabled={busy || !cur.length} onClick={() => void download()}>
-          <Download size={16} /> <span className="hidden sm:inline">PowerPoint</span>
-        </button>
+        <Menu trigger={(open) => (
+          <button className="btn-primary h-9 px-2.5 sm:px-3 text-sm" aria-label="Download" title="Download as PowerPoint or PDF" disabled={busy || !cur.length} onClick={open}>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} <span className="hidden sm:inline">Download</span> <ChevronDown size={14} />
+          </button>
+        )}>
+          {(close) => (
+            <div className="p-1 w-64">
+              <MenuRow label="PowerPoint (.pptx)" sub="You can still edit it in PowerPoint" onClick={() => { close(); void download('pptx'); }} />
+              <MenuRow label="PDF" sub="Looks the same everywhere, easy to send" onClick={() => { close(); void download('pdf'); }} />
+              <MenuRow label="Print" onClick={() => { close(); print(); }} />
+            </div>
+          )}
+        </Menu>
       </header>
 
       {/* Tabs + ribbon */}
@@ -1173,19 +1277,6 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 <div className="shrink-0 flex items-center gap-2 px-2 sm:px-3 py-1.5 border-b border-line/50 bg-surface/50 text-sm min-w-0">
                   <Music size={15} className="text-accent shrink-0" />
                   <span className="truncate min-w-0"><b>{cur[draft.start]!.title || 'Untitled song'}</b> <span className="text-muted hidden sm:inline">· saved to My Songs as you type</span></span>
-                  {slide && slide.kind === 'lyrics' && (
-                    <label className="flex items-center gap-1 shrink-0">
-                      <span className="text-muted text-xs hidden min-[420px]:inline">Part</span>
-                      <select className="h-8 rounded-md bg-raised px-1.5 text-sm font-semibold" aria-label="Part of the song"
-                        value={(() => { const p = partOf(slide); return p ? `${p.type}|${p.number ?? ''}` : ''; })()}
-                        onChange={(e) => { const [type, n] = e.target.value.split('|'); ops.patch(idx, partFields({ type: type as never, number: n ? Number(n) : undefined })); }}>
-                        <option value="" disabled>Choose…</option>
-                        {PARTS.flatMap((p) => (p.numbered ? [1, 2, 3, 4, 5, 6].map((n) => ({ ...p, n })) : [{ ...p, n: undefined as number | undefined }])).map((p) => (
-                          <option key={`${p.type}|${p.n ?? ''}`} value={`${p.type}|${p.n ?? ''}`}>{p.label}{p.n ? ` ${p.n}` : ''}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
                   <button className="btn-soft h-8 px-2.5 text-xs shrink-0 ml-auto" onClick={() => setSongSheet(true)}>Song &amp; parts</button>
                 </div>
               ) : slide?.kind === 'title' && !(folder.items[slide.itemIndex]?.songId && byId.get(folder.items[slide.itemIndex]!.songId!)?.title === slide.title) ? (
@@ -1195,6 +1286,10 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                   <button className="btn-soft h-8 px-2.5 text-xs shrink-0 ml-auto" onClick={() => setAskSong(idx)}>Save as a song</button>
                 </div>
               ) : null}
+              {slide?.kind === 'lyrics' && (
+                <PartBar deck={cur} k={idx} onName={(p) => namePart(idx, p)} onContinue={ops.continueNext}
+                  onSaveSong={!draft && !folder.items[slide.itemIndex]?.songId ? saveWordsAsSong : undefined} />
+              )}
               <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onClick={(e) => { if (e.target === e.currentTarget) (document.activeElement as HTMLElement)?.blur?.(); }}>
                 {slide ? (
                   <div className="relative shadow-2xl" style={{ width: slideW, filter }}>
@@ -1207,7 +1302,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                         style={style}
                         animate={preview?.kind === 'animation'}
                         liveBg
-                        onEdit={preview?.kind === 'animation' ? undefined : (p) => ops.patch(idx, p)}
+                        onEdit={preview?.kind === 'animation' ? undefined : (p, done) => typeOn(idx, p, done)}
                       />
                     )}
                     {preview?.kind === 'animation' && <AnimDone ms={(look.textAnimMs ?? 600) + (look.textAnimDelay ?? 0) + (look.textAnimBy === 'line' ? slide.lines.length * 400 : 0) + 300} onDone={() => setPreview(null)} />}
@@ -1376,6 +1471,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
           <div className="sm:w-56 shrink-0 bg-surface border-b sm:border-b-0 sm:border-r border-line/60 p-2 flex sm:flex-col gap-1 overflow-x-auto no-scrollbar">
             <button className="btn-ghost justify-start shrink-0" onClick={() => setFileOpen(false)}><ChevronLeft size={18} /> Back</button>
             <button className="btn-ghost justify-start shrink-0" onClick={() => { setFileOpen(false); void download(); }}><Download size={18} /> Save as PowerPoint</button>
+            <button className="btn-ghost justify-start shrink-0" onClick={() => { setFileOpen(false); void download('pdf'); }}><FileText size={18} /> Save as PDF</button>
             <button className="btn-ghost justify-start shrink-0" onClick={print}><Printer size={18} /> Print</button>
             <button className="btn-ghost justify-start shrink-0" onClick={() => { setFileOpen(false); setShare(true); }}><Share2 size={18} /> Share</button>
             <button className="btn-ghost justify-start shrink-0" onClick={onClose}><X size={18} /> Close</button>
@@ -1867,14 +1963,58 @@ function AnimLive({ a }: { a: string }) {
 // ------------------------------------------------------------------ slides
 
 /** V1, C, B, PC, Title… (nothing for unnamed parts). */
+/** Above a lyric slide: which part it is, and "continue on the next slide" for long parts. */
+function PartBar({ deck, k, onName, onContinue, onSaveSong }: {
+  deck: DeckSlide[]; k: number; onName: (p: Pick<DeckSlide, 'label' | 'sectionCode'>) => void; onContinue: () => void; onSaveSong?: () => void;
+}) {
+  const s = deck[k]!;
+  const p = partOf(s);
+  const named = !!s.label && s.label !== 'Custom' && !/^P\d/.test(s.sectionCode ?? '');
+  const run = partRun(deck, k);
+  const before = deck[k - 1]?.kind === 'lyrics' && deck[k - 1]!.itemIndex === s.itemIndex ? deck[k - 1] : undefined;
+  const value = p ? `${p.type}|${p.number ?? ''}` : named ? 'own' : '';
+  const keep = (e: React.MouseEvent) => e.preventDefault();
+  return (
+    <div className="shrink-0 flex items-center gap-1.5 px-2 sm:px-3 py-1.5 border-b border-line/50 bg-surface/50 text-sm min-w-0 overflow-x-auto no-scrollbar">
+      <label className="flex items-center gap-1.5 shrink-0">
+        <span className="text-muted text-xs">Part</span>
+        <select className="h-9 rounded-md bg-raised px-1.5 text-sm font-semibold max-w-[9rem]" aria-label="Part of the song" value={value}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'before') return before && onName({ label: before.label, sectionCode: before.sectionCode });
+            if (v === 'new' || v === 'own') {
+              const name = prompt('Name this part (e.g. Altar call, Spoken, Verse 7):', named && !p ? s.label : '');
+              return name?.trim() ? onName(customPart(name)) : undefined;
+            }
+            const [type, n] = v.split('|');
+            onName(partFields({ type: type as never, number: n ? Number(n) : undefined }));
+          }}>
+          <option value="" disabled>Name it…</option>
+          {before?.label && before.label !== 'Custom' && before.label !== s.label && <option value="before">↳ Continue {before.label}</option>}
+          {value === 'own' && <option value="own">{s.label}</option>}
+          {PARTS.flatMap((x) => (x.numbered ? [1, 2, 3, 4, 5, 6].map((n) => ({ ...x, n })) : [{ ...x, n: undefined as number | undefined }])).map((x) => (
+            <option key={`${x.type}|${x.n ?? ''}`} value={`${x.type}|${x.n ?? ''}`}>{x.label}{x.n ? ` ${x.n}` : ''}</option>
+          ))}
+          <option value="new">Other name…</option>
+        </select>
+      </label>
+      {run.of > 1 && <span className="pill bg-accent/15 text-accent shrink-0">{run.n > 1 ? 'continued · ' : ''}{run.n} of {run.of}</span>}
+      <button className="btn-soft h-9 px-2.5 text-xs shrink-0" onMouseDown={keep} onClick={onContinue} aria-label="Continue on next slide" title="Too long? Move the rest of the words to a next slide with the same part name">
+        <Scissors size={14} /> Continue<span className="hidden sm:inline"> on next slide</span>
+      </button>
+      {onSaveSong && <button className="btn-soft h-9 px-2.5 text-xs shrink-0" onClick={onSaveSong}><Music size={14} /> Save as a song</button>}
+    </div>
+  );
+}
+
 function badgeOf(d: DeckSlide): string {
   if (d.kind === 'title') return 'Title';
   if (d.kind !== 'lyrics' || !d.sectionCode || d.sectionCode === '+' || /^P\d/.test(d.sectionCode)) return '';
   return d.sectionCode;
 }
 
-function Thumb({ k, slide, style, active, tooFull, filter, onPick, onOpen, onMenu, vertical, strip, group }: {
-  k: number; slide: DeckSlide; style: SlideStyle; active: boolean; tooFull: boolean; filter?: string; group?: string;
+function Thumb({ k, slide, part, style, active, tooFull, filter, onPick, onOpen, onMenu, vertical, strip, group }: {
+  k: number; slide: DeckSlide; part?: string; style: SlideStyle; active: boolean; tooFull: boolean; filter?: string; group?: string;
   onPick: () => void; onOpen: () => void; onMenu: (x: number, y: number) => void; vertical?: boolean; strip?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: `s${k}` });
@@ -1899,6 +2039,7 @@ function Thumb({ k, slide, style, active, tooFull, filter, onPick, onOpen, onMen
         {badgeOf(slide) && <span className={`absolute top-0.5 right-0.5 rounded bg-black/70 text-white font-bold ${vertical ? "text-[8px] leading-3 px-0.5 md:text-[9px] md:leading-4 md:px-1" : "text-[9px] leading-4 px-1"}`}>{badgeOf(slide)}</span>}
         {!vertical && <span className="absolute bottom-0.5 left-1 text-[10px] font-semibold text-white drop-shadow">{k + 1}</span>}
       </button>
+      {part && <div className={`text-[10px] leading-4 truncate ${vertical ? 'w-full pl-[22px]' : ''} ${active ? 'text-accent font-semibold' : 'text-muted'}`} title={part}>{part}</div>}
     </li>
   );
 }

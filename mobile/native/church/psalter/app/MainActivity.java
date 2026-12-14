@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PsalterHubPlugin.class);
+        registerPlugin(PsalterFilesPlugin.class);
         super.onCreate(savedInstanceState);
 
         // The back button / back swipe goes to the previous screen in the app, like a browser's back,

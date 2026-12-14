@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, EyeOff, FileUp, Loader2, Presentation, Sparkles, ListMusic, ChevronLeft } from 'lucide-react';
-import { guessKey, guessSongType, slidesToSongBody, type SectionType } from '@psalter/core';
+import { canonicalHeader, guessKey, guessSongType, isPlainTitle, slidesToSongBody, type SectionType } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { useSettings } from '../lib/settings';
 import { useSets, songItem, weekAfter } from '../lib/sets';
@@ -37,14 +37,33 @@ const LABELS: { v: Label; label: string; short: string }[] = [
 
 const smart = (t: string) => t.trim().toLowerCase().replace(/(^|[\s(“"'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 
+/** "Verse 1" / "Chorus:" typed as the first line of a slide names its part; it isn't sung. */
+function partOnSlide(s: PptSlide): { label: Label; lines: string[] } {
+  const lines = slideTextLines(s);
+  const type = lines.length > 1 ? canonicalHeader(lines[0]!)?.replace(/^\[|\]$|\s*\d+/g, '').toLowerCase() : undefined;
+  return type ? { label: type as Label, lines: lines.slice(1) } : { label: '', lines };
+}
+
+/** Slides holding nothing but a song's name in plain text ("Way Maker"), right before its words. */
+function plainTitleSlides(slides: PptSlide[]): Set<number> {
+  const filled = slides.map((s, i) => ({ i, lines: slideTextLines(s) })).filter((s) => s.lines.length);
+  const single = filled.filter((s) => s.lines.length === 1);
+  // Decks that show one line at a time: a short line is probably sung.
+  if (single.length > filled.length * 0.45) return new Set();
+  return new Set(filled.filter((s, n) => s.lines.length === 1 && isPlainTitle(s.lines[0]!) && !canonicalHeader(s.lines[0]!)
+    && (filled[n + 1]?.lines.length ?? 0) > 1
+    && single.filter((o) => o.lines[0]!.toLowerCase() === s.lines[0]!.toLowerCase()).length === 1).map((s) => s.i));
+}
+
 function initialMarks(slides: PptSlide[]): Mark[] {
+  const plain = plainTitleSlides(slides);
   return slides.map((s, i) => {
-    const title = looksLikeTitleSlide(s);
+    const title = looksLikeTitleSlide(s) || plain.has(i);
     return {
       start: i === 0 || title,
       title: title ? smart(s.title || slideTextLines(s).join(' ')) : '',
       titleOnly: title,
-      label: '',
+      label: partOnSlide(s).label,
       skip: !!s.hidden,
     };
   });
@@ -115,7 +134,7 @@ export function PptImportPage() {
     const list: Candidate[] = groups.map((g, n) => {
       const body = slidesToSongBody(g.slides.map((i) => {
         const l = marks[i]!.label;
-        return { lines: slideTextLines(slides[i]!), label: l && l !== 'cont' ? l : undefined, continues: l === 'cont' };
+        return { lines: partOnSlide(slides[i]!).lines, label: l && l !== 'cont' ? l : undefined, continues: l === 'cont' };
       }));
       const first = slideTextLines(slides[g.slides[0]!]!)[0] ?? '';
       const title = g.title.trim() || smart(first.slice(0, 40)) || `Song ${n + 1}`;
@@ -150,6 +169,8 @@ export function PptImportPage() {
         lineupId = f.id;
       }
       setDone({ added: r.added, lineupId });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -270,7 +291,7 @@ export function PptImportPage() {
                 {m.start && !m.skip && (
                   <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-2">
                     <span className="text-xs font-semibold text-accent shrink-0">Song {songNo}</span>
-                    <input className="input h-10 flex-1" value={m.title} placeholder="Song title" onChange={(e) => setMark(i, { title: e.target.value })} />
+                    <input className="input h-10 sm:flex-1 shrink-0" value={m.title} placeholder="Song title" onChange={(e) => setMark(i, { title: e.target.value })} />
                     <label className="flex items-center gap-2 text-xs text-muted cursor-pointer shrink-0">
                       <input type="checkbox" checked={m.titleOnly} onChange={(e) => setMark(i, { titleOnly: e.target.checked })} /> This slide is only the title
                     </label>

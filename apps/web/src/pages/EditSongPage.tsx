@@ -84,7 +84,11 @@ export function EditSongPage() {
         variantOf: asVariant ? baseId : form.variantOf,
       };
     }
-    await saveMine(record);
+    try {
+      await saveMine(record);
+    } catch (e) {
+      return setError(e instanceof Error ? e.message : String(e));
+    }
     nav(`/song/${record.id}`, { replace: true });
   };
 
@@ -98,8 +102,6 @@ export function EditSongPage() {
   const importFirst = isNew;
 
   /** Use pasted / read text as this song's lyrics (title and key filled in when found). */
-  /** The last file read, so "Review all N songs" can hand it to the import list. */
-  const lastFile = useRef<File | null>(null);
   const useText = (text: string, from: string) => {
     const r = formatPastedSong(text);
     setBody(r.body);
@@ -122,7 +124,7 @@ export function EditSongPage() {
             <Link
               to="/library/import"
               className="underline text-accent font-semibold"
-              onClick={() => lastFile.current && handOffFiles([lastFile.current])}
+              onClick={() => handOffFiles([new File([text], 'Your songs.txt', { type: 'text/plain' })])}
             >
               Review all {r.otherSongs + 1} songs
             </Link>{' '}
@@ -136,7 +138,6 @@ export function EditSongPage() {
 
   const readFile = async (file: File | undefined) => {
     if (!file) return;
-    lastFile.current = file;
     setError(null);
     setReading(`Reading ${file.name}…`);
     try {

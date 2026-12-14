@@ -2,9 +2,10 @@
 import { renderLoopStill } from './loops';
 import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
+import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
 
-function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string {
+function gradientPicture(bg: Extract<SlideBackground, { kind: 'gradient' }>): string {
   const c = document.createElement('canvas');
   c.width = 1920;
   c.height = 1080;
@@ -16,7 +17,8 @@ function gradientPng(bg: Extract<SlideBackground, { kind: 'gradient' }>): string
   g.addColorStop(1, bg.to);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1920, 1080);
-  return c.toDataURL('image/png');
+  // JPEG: a full-screen gradient as PNG made the file more than 1 MB bigger per slide.
+  return c.toDataURL('image/jpeg', 0.95);
 }
 
 const hex = (c: string) => c.replace('#', '').toUpperCase();
@@ -34,7 +36,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     const key = JSON.stringify(bg);
     if (!bgCache.has(key)) {
       bgCache.set(key,
-        bg.kind === 'gradient' ? gradientPng(bg)
+        bg.kind === 'gradient' ? gradientPicture(bg)
           : bg.kind === 'image' ? bg.dataUrl
           : bg.kind === 'design' ? renderDesign(bg.id, 1920) // live designs export as a still frame
           : bg.kind === 'loop' ? renderLoopStill(bg.id, bg.params, 1920) // loops export as a still frame
@@ -143,5 +145,6 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       slide.addText(s.credit, { x: 0.5, y: H - 0.55, w: W - 1, h: 0.35, fontSize: 11, color: hex(style.color), align: 'center', fontFace: 'Arial', transparency: 30 });
     }
   }
-  await pres.writeFile({ fileName: `${fileName.replace(/[\\/:*?"<>|]+/g, '-')}.pptx` });
+  const blob = (await pres.write({ outputType: 'blob' })) as Blob;
+  await saveFile(new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${safeName(fileName)}.pptx`);
 }

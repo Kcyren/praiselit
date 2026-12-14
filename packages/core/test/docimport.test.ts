@@ -253,3 +253,28 @@ describe('labels the user way', () => {
     expect(parseChordPro(sheetToChordPro(above)).sections).toHaveLength(2);
   });
 });
+
+describe('lyrics without chords, and very short songs', () => {
+  const titles = (t: string) => splitSongSheet(t).map((s) => s.title);
+  it('keeps a song with a single line of words', () => {
+    expect(titles('SOLO FILE SONG\nVerse 1:\nG     C\nOnly one in this file\n')).toEqual(['Solo File Song']);
+    expect(titles('Just one line of words')).toEqual(['Just one line of words']);
+    expect(titles('MORNING SONG\nG   C\nWake up and sing\n\nEVENING SONG\nC   G\nRest in the Lord')).toEqual(['Morning Song', 'Evening Song']);
+  });
+  it('takes a title on its own line out of the words', () => {
+    const [s] = splitSongSheet('My Song Title\n\nhere are the words\nof the first verse\n\nand these are the words\nof the second one');
+    expect(s!.title).toBe('My Song Title');
+    expect(s!.body).not.toMatch(/My Song Title/);
+  });
+  it('splits several songs with ordinary titles', () => {
+    const one = 'the first line here\nthe second line here\n\nanother part of it\nwith two lines';
+    expect(titles(`Song One\n\n${one}\n\nSong Two\n\n${one}`)).toEqual(['Song One', 'Song Two']);
+    expect(titles(`Song One\n${one}\n\n\nSong Two\n${one}`)).toEqual(['Song One', 'Song Two']);
+    expect(titles(`1. Song One\n${one}\n---\n2. Song Two\n${one}`)).toEqual(['Song One', 'Song Two']);
+  });
+  it('does not split a song at a repeated or lone lyric line', () => {
+    const t = 'you are worthy of it all\nfrom you are all things\n\nPraise The Lord\n\nand to you are all things\nyou deserve the glory\n\nPraise The Lord\n\nworthy of it all\nworthy of it all';
+    expect(titles(t)).toHaveLength(1);
+    expect(titles('Worthy Of It All\n\nyou are worthy\nof it all\n\nHallelujah\n\nday and night\nnight and day\n\nPraise The Lord\n\nall the saints\nbow down\n\nPraise The Lord\n\namen\namen')).toHaveLength(1);
+  });
+});

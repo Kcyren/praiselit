@@ -14,6 +14,7 @@ import { tabletHubWanted } from './nativeHub';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import type { SongRecord } from '@psalter/core';
 import type { Folder } from './db';
+import type { DeckSlide, SlideStyle } from './sets';
 import { packSet, type SharedSet } from './share';
 import { useChurch } from './church';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
@@ -41,6 +42,8 @@ export interface LivePos {
    * screens then show the title for a few seconds by themselves.
    */
   title?: boolean;
+  /** Lineups with hand-edited slides: which slide of `set.deck` is showing. `item`/`section` still say which song part it is. */
+  slide?: number;
   /** Message to the band ("2 more times"): musician + stage screens only, never the projector. */
   band?: null | { text: string; at: number };
 }
@@ -165,6 +168,13 @@ async function onlineLink(code: string, role: Role, deliver: (w: Wire, from: Lin
     sb = await supabase();
   } catch {
     return null;
+  }
+  // Coming back to the same session (e.g. after editing slides): the old channel must be gone first,
+  // or the library hands the closing one back and the internet link never starts.
+  for (;;) {
+    const old = sb.getChannels().filter((c) => c.topic === `realtime:psalter-live-${code}`);
+    if (!old.length) break;
+    await Promise.all(old.map((c) => sb.removeChannel(c)));
   }
   const me = `${role}-${randomId(6)}`;
   const ch: RealtimeChannel = sb.channel(`psalter-live-${code}`, {
@@ -502,7 +512,27 @@ export function controlUrl(code: string, key: string): string {
 }
 
 /** Snapshot for followers: includes every song's text so audience phones don't need the library. */
-export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>): SharedSet {
+/** Pictures above this size don't fit through every connection. */
+const SLIDES_MAX = 150_000;
+const noPicture = <T extends { background?: SlideStyle['background'] }>(s: T): T => {
+  if (s.background?.kind !== 'image' && s.background?.kind !== 'video') return s;
+  const { background: _b, ...rest } = s;
+  return rest as T;
+};
+
+/** The leader's slide look and edited slides, small enough to send. */
+function liveLook(id: string, look: { style: SlideStyle; deck?: DeckSlide[] }): Partial<SharedSet> {
+  const full: Partial<SharedSet> = { lineupId: id, style: look.style, deck: look.deck };
+  if (JSON.stringify(full).length <= SLIDES_MAX) return full;
+  return {
+    lineupId: id,
+    trimmed: true,
+    style: { ...noPicture(look.style), cover: look.style.cover && noPicture(look.style.cover) },
+    deck: look.deck?.map((s) => (s.style ? { ...s, style: noPicture(s.style) } : s)),
+  };
+}
+
+export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>, look?: { style: SlideStyle; deck?: DeckSlide[] }): SharedSet {
   const base = packSet(folder, byId);
   const songs = folder.items
     .map((i) => (i.songId ? byId.get(i.songId) : undefined))
@@ -516,6 +546,7 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>): Sha
   const slides = shown.map((a) => ({ title: a.title, body: a.body, layout: a.layout, ...(size < 180_000 && a.image ? { image: a.image } : {}) }));
   return {
     ...base,
+    ...(look ? liveLook(folder.id, look) : {}),
     songs: [...new Map(songs.map((s) => [s.id, s])).values()],
     church: name ? { name, color } : undefined,
     loop: { seconds: loop.seconds, slides, welcome: loop.showWelcome ? profile.welcome : undefined },

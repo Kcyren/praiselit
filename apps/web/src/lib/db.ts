@@ -37,6 +37,8 @@ export interface Folder {
   deck?: import('./sets').DeckSlide[];
   /** Signature of the items when the deck was edited, to detect stale edits. */
   deckSig?: string;
+  /** The items (uid) the edited slides cover. Songs added later get automatic slides. */
+  deckItems?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +63,8 @@ class PsalterDB extends Dexie {
   meta!: Table<{ key: string; value: unknown }, string>;
   /** Downloaded Bible translations (see lib/bible.ts). */
   bibles!: Table<{ id: string; names: string[]; chapters: string[][][]; savedAt: string }, string>;
+  /** Create: videos and designs (see lib/create). */
+  projects!: Table<import('./create/model').Project, string>;
 
   constructor() {
     super('psalter');
@@ -73,6 +77,7 @@ class PsalterDB extends Dexie {
       meta: 'key',
     });
     this.version(2).stores({ bibles: 'id' });
+    this.version(3).stores({ projects: 'id, updatedAt' });
   }
 }
 

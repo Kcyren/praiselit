@@ -7,7 +7,9 @@ import {
   Pencil,
 } from 'lucide-react';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
-import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type SlideStyle } from '../lib/sets';
+import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
+import { editedDeck, liveParts, moveTo, repeatParts, slideAt, slideWords, type LivePart } from '../lib/liveDeck';
+import { slidePartName } from '../lib/songSlides';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
 import { INITIAL_POS, ROLE_NAME, canGoOnline, connect, deviceId, forgetSession, hubInfo, hubSocketUrl, joinTarget, lastSession, rejoinPath, rememberSession, myName, setMyName, joinUrl, liveSnapshot, newSessionCode, type HubInfo, type LiveMsg, type LivePos, type LiveStatus, type Role, type Transport } from '../lib/live';
@@ -16,10 +18,11 @@ import { QrScanner } from '../components/QrScanner';
 import { AddPersonSheet, ReplyPanel } from '../components/PairSheet';
 import { Toasts, useToasts } from '../components/LiveToast';
 import type { SharedSet } from '../lib/share';
-import { uid } from '../lib/db';
+import { db, uid } from '../lib/db';
 import { PageHeader, EmptyState } from '../components/ui';
 import { ChordChart } from '../components/ChordChart';
 import { SongPicker } from '../components/SongPicker';
+import { KeyGrid } from '../components/KeySheet';
 import { SlideView } from '../components/SlideView';
 import { InfoDot } from '../components/InfoDot';
 import { LiveLeader } from './LiveLeader';
@@ -325,7 +328,7 @@ function LiveFollow({ code }: { code: string }) {
   const hadOffline = useRef(false);
   if (status && (status.peers.length || status.hub)) hadOffline.current = true;
   const cutOff = !!status && hadOffline.current && !status.peers.length && !status.hub && status.online !== 'on';
-  const [style, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
+  const [myStyle, setStyle] = useState<SlideStyle>(DEFAULT_STYLE);
   useWakeLock(!!role);
 
   useEffect(() => {
@@ -384,6 +387,21 @@ function LiveFollow({ code }: { code: string }) {
     nav('/live', { replace: true });
   };
   const resolved = useResolved(set);
+  // Background pictures too big to send: a screen on the leader's own device has them already.
+  const [own, setOwn] = useState<{ deck?: DeckSlide[]; style: SlideStyle } | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!set?.trimmed || !set.lineupId) return setOwn(null);
+    void Promise.all([db.folders.get(set.lineupId), loadSlideStyle()]).then(([f, s]) => {
+      if (live) setOwn(f ? { style: s, deck: editedDeck(f, useLibrary.getState().byId, s) } : null);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [set]);
+  // Same look and same slides as the leader's editor (older leaders send neither: this screen's own look).
+  const style = useMemo<SlideStyle>(() => own?.style ?? (set?.style ? { ...DEFAULT_STYLE, ...set.style } : myStyle), [own, set?.style, myStyle]);
+  const deckParts = useMemo(() => liveParts(own?.deck && own.deck.length === set?.deck?.length ? own.deck : set?.deck, resolved), [own, set?.deck, resolved]);
+  const at = deckParts.length ? slideAt(deckParts, pos) : -1;
+  const slide = deckParts[at]?.slide;
   if (!role)
     return (
       <div className="max-w-xl mx-auto">
@@ -435,7 +453,7 @@ function LiveFollow({ code }: { code: string }) {
     return (
       <OverlayView
         pos={pos}
-        lines={sectionLines(cur?.parsed, pos.section)}
+        lines={slide ? (slide.kind === 'title' ? [] : slideWords(slide)) : sectionLines(cur?.parsed, pos.section)}
         title={cur?.song?.title}
         artist={cur?.song?.artist}
         church={set?.church}
@@ -458,6 +476,7 @@ function LiveFollow({ code }: { code: string }) {
       <ControllerView
         set={set}
         resolved={resolved}
+        parts={deckParts}
         pos={pos}
         onLeave={leave}
         // The leader checks the key, applies the move and re-broadcasts it to everyone.
@@ -487,22 +506,24 @@ function LiveFollow({ code }: { code: string }) {
     const control = role === 'display' && ctlKey
       ? {
           next: () => {
+            if (at >= 0) return void (at + 1 < deckParts.length && sendCtl(moveTo(deckParts, at + 1)!));
             if (pos.title) sendCtl({ section: pos.section });
             else if (pos.section + 1 < sections.length) sendCtl({ section: pos.section + 1 });
             else if (pos.item + 1 < resolved.length) sendCtl({ item: pos.item + 1, section: 0 });
           },
           prev: () => {
+            if (at >= 0) return void (at > 0 && sendCtl(moveTo(deckParts, at - 1)!));
             if (!pos.title && pos.section === 0 && cur?.song) sendCtl({ item: pos.item, section: 0, title: true });
             else if (pos.section > 0) sendCtl({ section: pos.section - 1 });
             else if (pos.item > 0) sendCtl({ item: pos.item - 1, section: 0 });
           },
         }
       : undefined;
-    const lyrics = <BigLyrics pos={pos} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} set={set} lock={params.get('lock') === '1'} />;
+    const lyrics = <BigLyrics pos={pos} slide={slide} at={at} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={role === 'display'} style={style} control={control} set={set} lock={params.get('lock') === '1'} />;
     // Congregation phones can add the next person too; a projector screen shows only slides.
     return role === 'audience' ? <>{notices}{lostBanner}{addBtn}{lyrics}</> : lyrics;
   }
-  return <>{notices}{lostBanner}{addBtn}<StageView pos={pos} parsed={cur?.parsed} title={cur?.song?.title} next={next} skew={skew} /></>;
+  return <>{notices}{lostBanner}{addBtn}<StageView pos={pos} slide={slide} nextSlide={at >= 0 ? deckParts[at + 1]?.slide : undefined} parsed={cur?.parsed} title={cur?.song?.title} next={next} skew={skew} /></>;
 }
 
 /** "Waiting for the leader" that explains what to do when nothing happens (usually: no internet). */
@@ -542,15 +563,17 @@ function WaitingScreen({ code, status, onLeave, onScan }: { code: string; status
 function ctlPos(pos: LivePos, patch: Partial<LivePos>, resolved: ReturnType<typeof useResolved>): LivePos {
   const moved = patch.item !== undefined || patch.section !== undefined;
   const newSong = patch.item !== undefined && patch.item !== pos.item;
-  return { ...pos, ...(moved ? { loop: false, title: newSong && !!resolved[patch.item!]?.song } : {}), ...patch };
+  return { ...pos, ...(moved ? { loop: false, slide: undefined, title: newSong && !!resolved[patch.item!]?.song } : {}), ...patch };
 }
 
 function sectionLines(parsed: ParsedSong | undefined, i: number): string[] {
   return (parsed?.sections[i]?.lines.filter((l) => l.kind === 'lyric') as { text: string }[] | undefined)?.map((l) => l.text) ?? [];
 }
 
-function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lock }: {
+function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, control, set, lock }: {
   pos: LivePos; parsed?: ParsedSong; title?: string; artist?: string; slides: boolean; style: SlideStyle;
+  /** The exact slide (and its number), when the leader's slides were edited by hand. */
+  slide?: DeckSlide; at?: number;
   /** Present when this screen was opened by the leader: tap / arrow keys move the slides. */
   control?: { next: () => void; prev: () => void };
   set?: SharedSet;
@@ -576,7 +599,7 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lo
     [set?.loop],
   );
   const loopChurch = useMemo(() => ({ ...EMPTY_PROFILE, name: set?.church?.name ?? '', color: set?.church?.color ?? EMPTY_PROFILE.color, welcome: set?.loop?.welcome ?? '' }), [set?.church, set?.loop?.welcome]);
-  const order = pos.item * 1000 + pos.section;
+  const order = slide ? at : pos.item * 1000 + pos.section;
   const lastOrder = useRef(order);
   const dir: 1 | -1 = order >= lastOrder.current ? 1 : -1;
   useEffect(() => {
@@ -590,7 +613,7 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lo
     const t = setTimeout(() => setHidden(true), 2500);
     return () => clearTimeout(t);
   }, [lock]);
-  const lines = sectionLines(parsed, pos.section);
+  const lines = slide ? slideWords(slide) : sectionLines(parsed, pos.section);
   // When a new song starts, show its title card first (like a PowerPoint cover), then the lyrics.
   const [titleUntil, setTitleUntil] = useState(0);
   const [, tick] = useState(0);
@@ -634,9 +657,9 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lo
             <WelcomeLoop slides={loopSlides.length ? loopSlides : [null]} church={loopChurch} seconds={set?.loop?.seconds ?? 8} countdownTo={startAt} />
           ) : (
             <SlideStage
-              slide={showTitle ? { kind: 'title', title, subtitle: artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item }}
-              slideKey={`${pos.item}-${pos.section}-${showTitle ? 't' : 'l'}`}
-              style={showTitle ? { ...style, titleBox: style.titleBox ?? true } : style}
+              slide={slide ?? (showTitle ? { kind: 'title', title, subtitle: artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item })}
+              slideKey={slide ? `s${at}` : `${pos.item}-${pos.section}-${showTitle ? 't' : 'l'}`}
+              style={showTitle && !slide ? { ...style, titleBox: style.titleBox ?? true } : style}
               black={pos.black}
               dir={dir}
               animate
@@ -670,18 +693,20 @@ function BigLyrics({ pos, parsed, title, artist, slides, style, control, set, lo
   );
 }
 
-function StageView({ pos, parsed, title, next, skew = 0 }: { pos: LivePos; parsed?: ParsedSong; title?: string; next: { parsed: ParsedSong; section: number } | null; skew?: number }) {
+function StageView({ pos, slide, nextSlide, parsed, title, next, skew = 0 }: { pos: LivePos; slide?: DeckSlide; nextSlide?: DeckSlide; parsed?: ParsedSong; title?: string; next: { parsed: ParsedSong; section: number } | null; skew?: number }) {
   const [clock, setClock] = useState(new Date());
   useEffect(() => {
     const t = setInterval(() => setClock(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
   const countdown = useCountdown(pos.timer, skew);
-  const lines = sectionLines(parsed, pos.section);
+  const lines = slide ? slideWords(slide) : sectionLines(parsed, pos.section);
+  const nextLabel = slide ? (nextSlide?.kind === 'title' ? 'Next song' : nextSlide?.label) : next?.parsed.sections[next.section]?.label;
+  const nextLine = slide ? slideWords(nextSlide)[0] : sectionLines(next?.parsed, next?.section ?? 0)[0];
   return (
     <div className="fixed inset-0 bg-black text-white flex flex-col p-6">
       <div className="flex items-center justify-between text-white/60 text-lg">
-        <span className="truncate">{title} · {parsed?.sections[pos.section]?.label}</span>
+        <span className="truncate">{title} · {slide ? slide.label ?? '' : parsed?.sections[pos.section]?.label}</span>
         <span className="font-mono text-3xl text-white">{clock.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
       </div>
       <div className="flex-1 grid place-items-center">
@@ -691,8 +716,8 @@ function StageView({ pos, parsed, title, next, skew = 0 }: { pos: LivePos; parse
       </div>
       <div className="flex items-end justify-between gap-6">
         <div className="text-white/50 text-2xl min-w-0">
-          <div className="text-sm uppercase tracking-widest mb-1">Next · {next?.parsed.sections[next.section]?.label}</div>
-          <div className="truncate">{sectionLines(next?.parsed, next?.section ?? 0)[0] ?? '—'}</div>
+          <div className="text-sm uppercase tracking-widest mb-1">Next · {nextLabel}</div>
+          <div className="truncate">{nextLine ?? '—'}</div>
         </div>
         {countdown && <div className="font-mono text-5xl text-yellow-300 shrink-0">{countdown}</div>}
       </div>
@@ -796,8 +821,10 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
             <p className="text-sm text-muted">Only your chords change. Everyone else, and the song&apos;s key for the band, stay the leader&apos;s choice. Remembered for this song.</p>
             <Stepper label="Capo" hint={mine.capo ? `Play ${shapeKey} shapes, sounds in ${soundingKey}` : 'No capo'} value={mine.capo}
               onChange={(v) => setMine({ ...mine, capo: Math.max(0, Math.min(9, v)) })} />
-            <Stepper label="My key" hint={mine.shift ? `${mine.shift > 0 ? '+' : ''}${mine.shift} (e.g. a transposing instrument): ${soundingKey}` : `Same as the band: ${cur.key}`} value={mine.shift}
-              onChange={(v) => setMine({ ...mine, shift: Math.max(-6, Math.min(6, v)) })} />
+            <div className="space-y-1.5">
+              <div><span className="font-semibold">My key</span> <span className="text-xs text-muted">{mine.shift ? `${soundingKey} (e.g. a transposing instrument)` : `Same as the band: ${cur.key}`}</span></div>
+              <KeyGrid songKey={cur.key} now={0} value={mine.shift} onPick={(shift) => setMine({ ...mine, shift })} />
+            </div>
             <button className="btn-soft w-full" onClick={() => setMine({ capo: 0, shift: 0 })}>Reset</button>
           </div>
         </Sheet>
@@ -855,12 +882,18 @@ function BandNote({ note }: { note: LivePos['band'] }) {
 }
 
 /** A helper who received the leader's "Share control" link: moves the slides for everyone. */
-function ControllerView({ set, resolved, pos, onLeave, send }: {
-  set: SharedSet; resolved: ReturnType<typeof useResolved>; pos: LivePos; onLeave: () => void; send: (patch: Partial<LivePos>) => void;
+function ControllerView({ set, resolved, parts, pos, onLeave, send }: {
+  set: SharedSet; resolved: ReturnType<typeof useResolved>; parts: LivePart[]; pos: LivePos; onLeave: () => void; send: (patch: Partial<LivePos>) => void;
 }) {
   const cur = resolved[pos.item];
   const sections = cur?.parsed?.sections ?? [];
+  const at = parts.length ? slideAt(parts, pos) : -1;
+  const all = parts.map((p) => p.slide);
   const step = (d: 1 | -1) => {
+    if (at >= 0) {
+      const m = moveTo(parts, at + d);
+      return m && send(m);
+    }
     // Same as the leader: Next from a song's title shows its first part; Back from part 1 shows the title.
     if (d === 1 && pos.title && cur?.song) return send({ section: pos.section });
     if (d === -1 && !pos.title && pos.section === 0 && cur?.song) return send({ section: 0, title: true });
@@ -896,7 +929,13 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
           {pos.title && cur?.song && <p className="text-sm text-accent font-semibold mt-1">The title slide is showing. Tap Next part (or a part) for the lyrics.</p>}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          {sections.map((s, i) => (
+          {at >= 0 ? parts.map((p, i) => p.item === pos.item && (
+            <button key={i} onClick={() => send(moveTo(parts, i)!)}
+              className={`text-left rounded-2xl p-3 border-2 ${i === at ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface'}`}>
+              <div className="text-xs font-bold uppercase tracking-wider">{p.title ? 'Title' : slidePartName(all, i) || p.slide.title || `Slide ${i + 1}`}</div>
+              <div className="text-sm line-clamp-2 opacity-80">{slideWords(p.slide)[0]}</div>
+            </button>
+          )) : sections.map((s, i) => (
             <button key={i} onClick={() => send({ section: i })}
               className={`text-left rounded-2xl p-3 border-2 ${i === pos.section ? 'border-accent bg-accent text-accent-ink' : 'border-line/60 bg-surface'}`}>
               <div className="text-xs font-bold uppercase tracking-wider">{s.label}</div>
@@ -906,10 +945,11 @@ function ControllerView({ set, resolved, pos, onLeave, send }: {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button className={`btn h-12 ${pos.black ? 'bg-ink text-bg' : 'btn-soft'}`} onClick={() => send({ black: !pos.black })}><EyeOff size={18} /> {pos.black ? 'Show lyrics' : 'Black screen'}</button>
-          <button className="btn-soft h-12" onClick={() => {
-            const c = sections.findIndex((s) => s.type === 'chorus');
-            send({ flash: { text: '↺ CHORUS', at: Date.now() }, ...(c >= 0 ? { section: c } : {}) });
-          }}><Repeat size={18} /> Repeat chorus</button>
+          {repeatParts(pos.item, cur?.parsed, parts).map((r) => (
+            <button key={`${r.code}-${r.label}`} className="btn-soft h-12 text-sm" onClick={() => send({ ...r.move, flash: { text: `↺ ${r.label.toUpperCase()}`, at: Date.now() } })}>
+              <Repeat size={16} /> {r.label}
+            </button>
+          ))}
         </div>
       </div>
       <div className="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-line/60 safe-bottom">

@@ -32,6 +32,59 @@
   color-scheme: dark;
 }
 
+/* The video & design editor: a neutral near-black workspace with a bright cyan accent. */
+[data-theme='studio'] {
+  --bg: 14 14 16;
+  --surface: 24 24 27;
+  --raised: 36 36 40;
+  --line: 52 52 58;
+  --ink: 236 236 240;
+  --muted: 150 150 160;
+  --accent: 34 211 238;
+  --accent-hi: 103 232 249;
+  --accent-ink: 4 24 30;
+  --danger: 244 114 114;
+  --ok: 74 222 128;
+  --card-top: 30 30 34;
+  --card-bottom: 26 26 29;
+  --hl: rgba(255, 255, 255, 0.04);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 44px -18px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+  color: rgb(var(--ink));
+}
+/* The design editor: a bright, airy workspace with a violet accent. */
+[data-theme='canvas'] {
+  --bg: 235 236 240;
+  --surface: 255 255 255;
+  --raised: 242 243 245;
+  --line: 222 224 229;
+  --ink: 13 18 22;
+  --muted: 95 102 115;
+  --accent: 125 42 232;
+  --accent-hi: 150 90 245;
+  --accent-ink: 255 255 255;
+  --danger: 220 38 38;
+  --ok: 22 163 74;
+  --card-top: 255 255 255;
+  --card-bottom: 250 250 252;
+  --hl: rgba(255, 255, 255, 0.6);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 16px -6px rgba(16, 24, 40, 0.16);
+  --shadow-lg: 0 16px 40px -16px rgba(16, 24, 40, 0.25);
+  color-scheme: light;
+  color: rgb(var(--ink));
+}
+[data-theme='canvas'] .input {
+  background: rgb(var(--surface));
+  box-shadow: none;
+}
+[data-theme='studio'] .input {
+  background: rgb(var(--raised));
+  box-shadow: none;
+}
+
 [data-theme='light'] {
   /* Layered whites: cool pearl page, pure white cards, soft blue-white panels; navy-blue accent, gold chords. */
   --bg: 237 241 247;       /* pearl white (cool) */

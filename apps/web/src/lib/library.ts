@@ -6,6 +6,14 @@ import { create } from 'zustand';
 import { SEED_SONGS, SongIndex, stripAbcFontCodes, type SongRecord } from '@psalter/core';
 import { db } from './db';
 import { syncOfficialSongs } from './supabase';
+import { onOthers, tellOthers } from './sync';
+
+/** Why songs couldn't be saved, in plain words. */
+function saveProblem(e: unknown): string {
+  const x = e as { name?: string; inner?: { name?: string } };
+  if (/quota/i.test(`${x?.name} ${x?.inner?.name} ${String(e)}`)) return 'Not saved: this device is out of storage space. Free some space, then try again.';
+  return 'Not saved: this browser is blocking storage (private/incognito mode does this). Open Psalter in a normal window, then try again.';
+}
 
 interface LibraryState {
   ready: boolean;
@@ -20,6 +28,10 @@ interface LibraryState {
   load: () => Promise<void>;
   sync: () => Promise<void>;
   saveMine: (song: SongRecord) => Promise<void>;
+  /** Save many songs at once. Throws when they did not all reach this device's storage. */
+  saveMany: (songs: SongRecord[]) => Promise<void>;
+  /** Read the songs again (another window added some). */
+  refresh: () => Promise<void>;
   removeMine: (id: string) => Promise<void>;
   /** Download the free hymn pack (works offline with the built-in hymns, the rest arrive when online). */
   enableHymns: () => Promise<void>;
@@ -102,17 +114,42 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   },
 
   saveMine: async (song) => {
-    await db.songs.put({ ...song, source: 'mine', updatedAt: new Date().toISOString() });
-    set(build(await db.songs.toArray()));
+    await get().saveMany([{ ...song, source: 'mine', updatedAt: new Date().toISOString() }]);
+  },
+
+  saveMany: async (songs) => {
+    if (!songs.length) return;
+    try {
+      await db.songs.bulkPut(songs);
+      // Only say "saved" when the songs are really there.
+      const stored = await db.songs.bulkGet(songs.map((s) => s.id));
+      if (stored.some((s) => !s)) throw new Error('not stored');
+    } catch (e) {
+      console.error('Songs could not be saved:', e);
+      throw new Error(saveProblem(e));
+    }
+    await get().refresh();
+    tellOthers({ what: 'songs' });
+    // Ask the browser not to clear this app's songs when the device runs low on space.
+    void navigator.storage?.persist?.().catch(() => false);
+  },
+
+  refresh: async () => {
+    set({ ...build(await db.songs.toArray()), ready: true, storageError: undefined });
   },
 
   removeMine: async (id) => {
     const s = get().byId.get(id);
     if (!s || s.source !== 'mine') return;
     await db.songs.delete(id);
-    set(build(await db.songs.toArray()));
+    await get().refresh();
+    tellOthers({ what: 'songs' });
   },
 }));
+
+onOthers((m) => {
+  if (m.what === 'songs') void useLibrary.getState().refresh().catch(() => undefined);
+});
 
 /** Deterministic "Song of the Day". */
 export function songOfTheDay(songs: SongRecord[], date = new Date()): SongRecord | undefined {

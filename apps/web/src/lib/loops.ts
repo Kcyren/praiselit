@@ -2899,10 +2899,10 @@ function makeVariants(perCat = 210): LoopDef[] {
     out.push({ ...e, id: `${e.id}~${slug(phrase)}`, base: e.id, name: `${e.name} · ${titleCase(phrase)}`, defaults: { main, accent, bg, text: phrase } });
   }
   // The newer styles (concerts, fire, events, worship, praise): each version has its own phrase,
-  // a colour set that suits the style, and its own pace, so no two look the same. 500 typography in all.
+  // a colour set that suits the style, and its own pace, so no two look the same. 1000 typography in all.
   const fresh = allEngines.slice(16);
   const phrases = [...LOOP_PHRASES_MORE, ...LOOP_PHRASES];
-  const room = 500 - allEngines.length - n;
+  const room = 1000 - allEngines.length - n;
   const seen = new Set(out.map((l) => l.id));
   for (let i = 0; fresh.length && out.length - n < room && i < room * 4; i++) {
     const e = fresh[i % fresh.length]!, r = Math.floor(i / fresh.length), j = fresh.indexOf(e);

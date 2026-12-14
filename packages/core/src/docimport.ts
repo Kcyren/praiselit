@@ -262,6 +262,48 @@ function isTitleCase(s: string): boolean {
   return long.every((w) => /^\p{Lu}/u.test(w.replace(/^[^\p{L}]+/u, '')));
 }
 
+/** A line of dashes, stars or equals signs typed between two songs. */
+const isRule = (t: string) => /^[-–—_*=~•]{3,}$/.test(t.trim().replace(/\s+/g, ''));
+
+/** Stricter than isTitleCase, for lyrics without chords: most of the words start with a capital. */
+export function isPlainTitle(t: string): boolean {
+  const words = t.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  if (words.length < 2 || t.length > 60 || !isTitleCase(t) || /[,;:.!?]$/.test(t)) return false;
+  const big = words.filter((w) => !SMALL.has(w.toLowerCase()));
+  return big.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w)).length >= Math.max(1, big.length * 0.75);
+}
+
+/**
+ * Titles in a text of lyrics only (no chords to tell them by), by line number. A title is in Title Case,
+ * is written once, and stands on its own or opens a song after a wide gap (two empty lines, or "---").
+ */
+function plainTitles(lines: string[]): Set<number> {
+  const found = new Set<number>();
+  const filled = lines.map((l, i) => ({ t: l.trim(), i })).filter((l) => l.t && !isNoiseLine(l.t));
+  const times = new Map<string, number>();
+  for (const { t } of filled) times.set(t.toLowerCase(), (times.get(t.toLowerCase()) ?? 0) + 1);
+  const alone: number[] = [];
+  const wide: number[] = [];
+  filled.forEach(({ t, i }, n) => {
+    const next = filled[n + 1];
+    if (!next || isRule(next.t) || !isPlainTitle(t) || times.get(t.toLowerCase())! > 1) return;
+    if (readChordLine(t) || INLINE_HEADER_RE.test(t) || directionLine(t)) return;
+    const prev = filled[n - 1];
+    // A title on its own has at least two lines of words (or a part name) under it.
+    const under = filled[n + 2];
+    const isAlone = next.i > i + 1 && (INLINE_HEADER_RE.test(next.t) || under?.i === next.i + 1);
+    if (prev && (isRule(prev.t) || i - prev.i > 2)) wide.push(i);
+    else if (isAlone && (!prev || i - prev.i > 1)) alone.push(i);
+  });
+  wide.forEach((i) => found.add(i));
+  const first = filled.find((l) => !isRule(l.t))?.i;
+  // Lines standing alone mid-song can be a tag, so they count only when the text opens the same way.
+  if (first !== undefined && alone.includes(first)) alone.forEach((i) => found.add(i));
+  // "Song One" straight above its words, when the songs after it are written that way too.
+  else if (first !== undefined && wide.length && isPlainTitle(lines[first]!.trim())) found.add(first);
+  return found;
+}
+
 function findBlocks(lines: string[]): Block[] {
   const textLines = lines.filter((l) => l.trim() && !readChordLine(l) && !isNoiseLine(l));
   /** The next line with something on it, after `i`. */
@@ -278,7 +320,9 @@ function findBlocks(lines: string[]): Block[] {
   };
   const capsShare = textLines.filter((l) => isCapsText(splitTitleLine(l).title)).length / Math.max(1, textLines.length);
   // Whole sheet typed in CAPS: titles can't be told from lyrics, so the file is one song.
-  const capsTitles = capsShare < 0.5;
+  const capsTitles = capsShare <= 0.5;
+
+  const plain = plainTitles(lines);
 
   const blocks: Block[] = [];
   let cur: Block | null = null;
@@ -291,7 +335,7 @@ function findBlocks(lines: string[]): Block[] {
       cur?.lines.push('');
       continue;
     }
-    if (isNoiseLine(t)) {
+    if (isNoiseLine(t) || isRule(t)) {
       gap = true;
       continue;
     }
@@ -300,6 +344,7 @@ function findBlocks(lines: string[]): Block[] {
     const { title, intro } = splitTitleLine(t);
     const headingLike = !chordLine && title.length <= 60 && !INLINE_HEADER_RE.test(t) && !directionLine(t);
     const looksTitle =
+      plain.has(i) ||
       (headingLike &&
         capsTitles &&
         isCapsText(title) &&
@@ -690,16 +735,21 @@ export function removeTitleLine(text: string, found: { intro?: string; lineIndex
   return lines.join('\n').replace(/^\n+/, '');
 }
 
-/** Split a song sheet into songs. Songs need at least two lyric lines (headings alone are dropped). */
+/**
+ * Split a song sheet into songs. Headings alone are dropped; a song with a single line of words counts
+ * when it has chords or a part name, or is all there is.
+ */
 export function splitSongSheet(text: string): DetectedSong[] {
   const lines = prepLines(text);
   const songs: DetectedSong[] = [];
-  for (const block of findBlocks(lines)) {
+  const blocks = findBlocks(lines);
+  for (const block of blocks) {
     const { body, firstLyric } = blockToChordPro(block, true);
     const parsed = parseChordPro(body);
     const lyricCount = parsed.sections.flatMap((s) => s.lines).filter((l) => l.kind === 'lyric' && /\p{L}{2,}/u.test(l.text)).length;
-    if (lyricCount < 2) continue;
-    const title = smartTitle(block.title ?? firstLyric ?? 'Untitled song');
+    const short = blocks.length === 1 || /\[[A-G][^\]\s]*\]/.test(body) || /^\{(verse|chorus|bridge|pre-chorus|tag)/m.test(body);
+    if (lyricCount < (short ? 1 : 2)) continue;
+    const title = smartTitle((block.title ?? firstLyric ?? 'Untitled song').replace(/^\d{1,3}[.)]\s+/, ''));
     songs.push({ title, body, key: guessKey(body), sourceText: [block.title, ...block.lines].filter((l) => l !== undefined).join('\n').trim() });
   }
   return songs;

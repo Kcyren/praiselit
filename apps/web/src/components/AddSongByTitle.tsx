@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Music } from 'lucide-react';
-import { formatPastedSong, type SongRecord } from '@psalter/core';
+import { formatPastedSong, sheetToChordPro, type SongRecord } from '@psalter/core';
 import { uid } from '../lib/db';
 import { useLibrary } from '../lib/library';
 import { Sheet } from '../pages/SongPage';
@@ -22,13 +22,16 @@ export function AddSongByTitle({ onClose, onAdded, defaultType = 'praise' }: {
   const [language, setLanguage] = useState<'en' | 'tl'>('en');
   const [lyrics, setLyrics] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const add = async () => {
     const t = title.trim();
-    if (!t) return;
+    if (!t || busy) return;
     setBusy(true);
     try {
       const f = lyrics.trim() ? formatPastedSong(lyrics) : undefined;
+      // One title was typed, so all the words belong to it, even when they look like several songs.
+      const body = f?.otherSongs ? sheetToChordPro(lyrics) : f?.body ?? '';
       const song: SongRecord = {
         id: `mine-${uid()}`,
         title: t,
@@ -36,13 +39,15 @@ export function AddSongByTitle({ onClose, onAdded, defaultType = 'praise' }: {
         type,
         language,
         key: f?.key ?? 'G',
-        body: f?.body ?? '',
+        body,
         source: 'mine',
         updatedAt: new Date().toISOString(),
       };
       await saveMine(song);
       onAdded(song);
       onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -75,6 +80,7 @@ export function AddSongByTitle({ onClose, onAdded, defaultType = 'praise' }: {
           <textarea className="input mt-1 h-36 py-2 text-sm" value={lyrics} onChange={(e) => setLyrics(e.target.value)} placeholder={'Paste or type the words here, or leave empty.\nLabels like “Chorus:” are picked up.'} />
         </label>
         <p className="text-xs text-muted">Saved to My Songs on this device. You need the rights or licence (e.g. CCLI) to project copyrighted songs.</p>
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <button className="btn-primary w-full" disabled={!title.trim() || busy} onClick={() => void add()}>
           <Music size={18} /> Add song
         </button>

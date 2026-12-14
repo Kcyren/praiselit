@@ -166,6 +166,7 @@ export function ImportSongsPage() {
   const [paste, setPaste] = useState<string | null>(null);
   const [result, setResult] = useState<{ added: number; versions: number } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
@@ -184,6 +185,8 @@ export function ImportSongsPage() {
     setSaving(true);
     try {
       setResult(await saveChecked(imp.checked));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -325,6 +328,7 @@ export function ImportSongsPage() {
       </div>
 
       <div className="fixed bottom-0 inset-x-0 md:left-64 lg:left-72 z-30 glass-bar border-t border-line/60 safe-bottom">
+        {error && <p className="max-w-4xl mx-auto px-4 md:px-8 pt-3 text-sm text-danger" role="alert">{error}</p>}
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-3 flex items-center gap-3">
           <p className="text-sm text-muted flex-1 hidden sm:block">Saved only on this device. You're responsible for the rights to songs you add.</p>
           <span className="flex-1 sm:hidden" />

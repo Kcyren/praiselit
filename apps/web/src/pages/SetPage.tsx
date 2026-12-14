@@ -19,6 +19,7 @@ import { useLibrary } from '../lib/library';
 import { useUserData } from '../lib/userdata';
 import { PageHeader, TypeBadge, EmptyState } from '../components/ui';
 import { SongPicker } from '../components/SongPicker';
+import { KeyButton, KeySheet } from '../components/KeySheet';
 import { AddSongByTitle } from '../components/AddSongByTitle';
 import { ShareSetSheet } from '../components/ShareSet';
 import { MenuItem, Sheet } from './SongPage';
@@ -65,6 +66,7 @@ export function SetPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const [keyFor, setKeyFor] = useState<string | null>(null);
   const items = folder?.items ?? [];
   const songCount = items.filter((i) => i.kind === 'song').length;
   const lineupSongIds = () => new Set(items.flatMap((i) => (i.songId ? [i.songId] : [])));
@@ -144,6 +146,12 @@ export function SetPage() {
           {details && <button className="btn-soft h-10 sm:col-span-2" onClick={() => setDetails(false)}><Check size={16} /> Done</button>}
         </div>
         )}
+        {!!folder.deck?.length && !staleDeck && (
+          <button className="mt-3 w-full text-left text-sm flex items-center gap-2 px-1 text-muted hover:text-ink" onClick={openEditor}>
+            <CheckCircle2 size={16} className="text-ok shrink-0" />
+            <span>Your edited slides are saved. Present and LIVE use them.</span>
+          </button>
+        )}
         {staleDeck && (
           <div className="mt-3 card p-3 border-praise/60 flex items-start gap-2 text-sm">
             <AlertTriangle size={18} className="text-praise shrink-0 mt-0.5" />
@@ -176,7 +184,7 @@ export function SetPage() {
                   const next = items[idx + 1];
                   return (
                     <li key={item.uid}>
-                      <SortableItem item={item} index={idx} onChange={(p) => setItem(item.uid, p)} onRemove={() => updateItems(folder.id, (l) => l.filter((i) => i.uid !== item.uid))} />
+                      <SortableItem item={item} index={idx} onKey={() => setKeyFor(item.uid)} onChange={(p) => setItem(item.uid, p)} onRemove={() => updateItems(folder.id, (l) => l.filter((i) => i.uid !== item.uid))} />
                       {next && <Connector a={item} b={next} onNote={(t) => setItem(item.uid, { transition: t })} onUseKey={(k) => {
                         const s = next.songId ? byId.get(next.songId) : undefined;
                         if (!s) return;
@@ -268,7 +276,7 @@ export function SetPage() {
         <Sheet title={lineupTitle(folder).main} onClose={() => setMenu(false)}>
           <MenuItem icon={<MonitorPlay size={18} />} label="Presenter view (laptop + projector, like PowerPoint)" onClick={() => nav(`/present/${folder.id}?mode=presenter`)} />
           <MenuItem icon={<BookOpen size={18} />} label="Guide for musicians (chords, keys, order)" onClick={() => nav(`/guide/${folder.id}`)} />
-          <MenuItem icon={<Download size={18} />} label="Edit slides / download PowerPoint" onClick={() => { setMenu(false); openEditor(); }} />
+          <MenuItem icon={<Download size={18} />} label="Edit slides / download PowerPoint or PDF" onClick={() => { setMenu(false); openEditor(); }} />
           <MenuItem icon={<CalendarPlus size={18} />} label="Copy for next week (same songs)" onClick={async () => { const c = await duplicate(folder.id, { nextWeek: true }); setMenu(false); if (c) nav(`/lineups/${c.id}`); }} />
           <MenuItem icon={<QrCode size={18} />} label="Share with the team (QR / file)" onClick={() => { setMenu(false); setShare(true); }} />
           <MenuItem icon={<CheckCheck size={18} />} label="Mark as used today (rotation tracker)" onClick={async () => {
@@ -283,6 +291,7 @@ export function SetPage() {
         </Sheet>
       )}
 
+      {keyFor && items.some((i) => i.uid === keyFor) && <KeySheet folder={folder} item={items.find((i) => i.uid === keyFor)!} onClose={() => setKeyFor(null)} onDone={(text) => setToast(text)} />}
       {byTitle && <AddSongByTitle onClose={() => setByTitle(false)} onAdded={(s) => void updateItems(folder.id, (l) => insertByType(l, songItem(s.id), s.type, new Map([...byId, [s.id, s]])))} />}
       {share && <ShareSetSheet folder={folder} onClose={() => setShare(false)} />}
 
@@ -327,7 +336,7 @@ function ActionBtn({ icon, label, onClick, primary }: { icon: React.ReactNode; l
   );
 }
 
-function SortableItem({ item, index, onChange, onRemove }: { item: FolderItem; index: number; onChange: (p: Partial<FolderItem>) => void; onRemove: () => void }) {
+function SortableItem({ item, index, onKey, onChange, onRemove }: { item: FolderItem; index: number; onKey: () => void; onChange: (p: Partial<FolderItem>) => void; onRemove: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid });
   const song = useLibrary((s) => (item.songId ? s.byId.get(item.songId) : undefined));
   const style = { transform: CSS.Transform.toString(transform), transition };
@@ -358,7 +367,7 @@ function SortableItem({ item, index, onChange, onRemove }: { item: FolderItem; i
           <div className="flex items-center gap-2">
           <div className="flex items-center rounded-lg bg-raised">
             <button className="h-9 w-8 grid place-items-center text-muted hover:text-ink" aria-label="Key down" onClick={() => onChange({ transpose: ((t - 1 + 18) % 12) - 6 })}><Minus size={14} /></button>
-            <span className="font-mono font-bold text-sm min-w-[2.25rem] text-center">{key}</span>
+            <KeyButton label={key} onClick={onKey} className="h-9 text-sm min-w-[2.75rem]" />
             <button className="h-9 w-8 grid place-items-center text-muted hover:text-ink" aria-label="Key up" onClick={() => onChange({ transpose: ((t + 1 + 18) % 12) - 6 })}><Plus size={14} /></button>
           </div>
           <button

@@ -217,7 +217,6 @@ export function toRecords(list: Checked[], newId: (c: Checked) => string, source
 /** Save the ticked songs to My Songs on this device. */
 export async function saveChecked(list: Checked[]): Promise<{ added: number; versions: number; ids: string[] }> {
   const { records, versions } = toRecords(list, () => `mine-${uid()}`, 'mine');
-  await db.songs.bulkPut(records);
-  await useLibrary.getState().load();
+  await useLibrary.getState().saveMany(records);
   return { added: records.length, versions, ids: records.map((r) => r.id) };
 }
