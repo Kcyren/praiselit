@@ -335,6 +335,8 @@ export interface DeckSlide {
   /** Index into the set's items, for navigation / live sync. */
   itemIndex: number;
   sectionCode?: string;
+  /** Automatic slides: which part of the song (its number in the song). */
+  section?: number;
   /** Per-slide text size multiplier (hand edits). */
   fontScale?: number;
   /** This slide's own formatting (font, colour, background, transition…), on top of the deck's style. */
@@ -395,6 +397,7 @@ export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (
         lines: style.uppercase ? s.lines.map((l) => l.toUpperCase()) : s.lines,
         label: s.sectionLabel,
         sectionCode: s.sectionCode,
+        section: s.section,
         credit: !style.titleSlides && i === 0 && style.credits ? credit(r.song!) : undefined,
         itemIndex,
       }),

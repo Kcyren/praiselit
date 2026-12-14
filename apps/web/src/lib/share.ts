@@ -22,7 +22,7 @@ export interface SharedSet {
   library?: boolean;
   /** Leader's church (Church profile): shown on the livestream overlay. */
   church?: { name: string; color: string };
-  /** Live only: the leader's slide look and (when edited by hand) the exact slides. */
+  /** Live only: the leader's slide look and the exact slides. */
   style?: Partial<SlideStyle>;
   deck?: DeckSlide[];
   lineupId?: string;

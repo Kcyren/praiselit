@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { balancedChunks, breakLongLine, type SongRecord } from '@psalter/core';
 import { uid, type Folder } from '../lib/db';
-import { customPart, draftChanged, draftGroup, draftRecord, knownPart, nextVerse, partFields, partOf, partRun, PARTS, readParts, slidePartName } from '../lib/songSlides';
+import { customPart, draftChanged, draftGroup, draftRecord, knownPart, nextVerse, partFields, partLabel, partOf, partRun, PARTS, readParts, slidePartName } from '../lib/songSlides';
 import { NewSongPrompt, SongPartsSheet, type SongEdit } from '../components/SongFromSlides';
 import { useLibrary } from '../lib/library';
 import { useChurch } from '../lib/church';
@@ -2254,7 +2254,7 @@ function SongNav({ deck, idx, titleOf, onSong, onPart }: {
   deck.forEach((d, k) => {
     if (d.itemIndex !== item || d.kind === 'blank') return;
     const code = d.kind === 'title' ? 'T' : d.kind === 'note' ? 'Txt' : badgeOf(d) || '•';
-    const name = d.kind === 'title' ? 'Title' : d.kind === 'note' ? d.title || 'Text' : d.label && d.label !== 'Custom' ? d.label : 'Words';
+    const name = d.kind === 'title' ? 'Title' : d.kind === 'note' ? d.title || 'Text' : d.label && d.label !== 'Custom' ? partLabel(d) : 'Words';
     const last = parts[parts.length - 1];
     // Same part again, or an unnamed piece right after a part: it's still that part.
     if (last && last.to === k - 1 && (last.code === code || (code === '•' && last.code !== 'T'))) last.to = k;

@@ -24,7 +24,8 @@ Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#upd
 - **Share your songs:** Library → **Share** lets you choose what to send. Filter by Praise, Worship or a tag, tick songs, or **Select all**. It works between phones and computers, in either direction: a few songs by QR code, many as a file.
 - **Receive songs:** Library → **Receive** shows what was sent, so you can tick only the songs you want. Songs you already have are left out.
 - **Change key:** pick the new key from a list, then choose where it applies: this song, the whole lineup, all lineups or only the songs you tick. Nothing changes until you approve it.
-- **Slides:** edits save by themselves, and LIVE, PDF and PowerPoint use the edited slides.
+- **LIVE shows the same slides as the slide editor**, on the leader's phone, the projector, followers and the livestream, whether or not you edited them. Next and Back move one slide at a time.
+- **Slides:** edits save by themselves, and PDF and PowerPoint use the edited slides.
 - **Adding songs:** lyrics-only songs and several songs in one file or paste are recognised better, and they all go into My Songs.
 - **Livestream:** the lyrics bar shows every line of the slide (it used to stop after two).
 - **500 typography backgrounds** (Loops → Typography), with 14 new styles for concerts, fire, events, worship and praise: Concert Stage, Wall of Fire, Laser Show, LED Screen, Fireworks, Glory Rays, Split Reveal, Raised Hands, Event Title, Smoke Rise, Beat Drop, Block 3D, Confetti Pop and Candlelight. Each one has its own words, colours and pace, and you can type your own words.

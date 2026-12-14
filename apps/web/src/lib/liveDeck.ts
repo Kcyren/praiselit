@@ -1,10 +1,11 @@
 /**
- * Live with hand-edited slides. The leader steps through the edited slides exactly as they are in the
- * slide editor; every slide also knows which part of the song it is, so musicians' chord charts and
+ * The slides in LIVE: always the same ones as in the slide editor and Present (edited by hand or automatic).
+ * The leader steps through them one by one; every slide also knows which part of the song it is, so musicians' chord charts and
  * older followers (who only know "song 2, chorus") stay in step.
  */
 import type { ParsedSong, SongRecord } from '@psalter/core';
 import { slideCredit } from './credits';
+import { partLabel } from './songSlides';
 import { buildDeck, effectiveDeck, resolveItems, type DeckSlide, type ResolvedItem, type SlideStyle } from './sets';
 import type { Folder } from './db';
 import type { LivePos } from './live';
@@ -16,9 +17,8 @@ export interface LivePart {
   slide: DeckSlide;
 }
 
-/** The slides people see for an edited lineup (no hidden slides, no private notes). Undefined = not edited. */
-export function editedDeck(folder: Folder, byId: Map<string, SongRecord>, style: SlideStyle, ccli?: string): DeckSlide[] | undefined {
-  if (!folder.deck?.length) return undefined;
+/** The slides people see (no hidden slides, no private notes). Undefined = the lineup has nothing to show. */
+export function liveDeck(folder: Folder, byId: Map<string, SongRecord>, style: SlideStyle, ccli?: string): DeckSlide[] | undefined {
   const auto = buildDeck(resolveItems(folder.items, byId), style, (s) => slideCredit(s, ccli));
   const deck = effectiveDeck(folder, auto).map(({ notes: _n, song: _s, hidden: _h, ...s }) => s);
   return deck.length ? deck : undefined;
@@ -34,10 +34,14 @@ export function liveParts(deck: DeckSlide[] | undefined, resolved: ResolvedItem[
     const prev = last.get(item);
     let section = prev?.section ?? 0;
     if (slide.kind === 'lyrics' && slide.sectionCode) {
-      if (slide.sectionCode !== prev?.code) {
+      // Automatic slides know their part exactly (a chorus written twice in a row).
+      if (slide.section !== undefined && sections[slide.section]?.code === slide.sectionCode) section = slide.section;
+      else if (slide.sectionCode !== prev?.code) {
         const after = sections.findIndex((s, i) => s.code === slide.sectionCode && (!prev || i > prev.section));
         const any = after >= 0 ? after : sections.findIndex((s) => s.code === slide.sectionCode);
         if (any >= 0) section = any;
+        // A part named in the slide editor only: it's still the same place in the song.
+        else if (slide.section !== undefined && sections[slide.section]) section = slide.section;
       }
       last.set(item, { section, code: slide.sectionCode });
     }
@@ -61,7 +65,14 @@ export function slideAt(parts: LivePart[], pos: LivePos): number {
   return -1;
 }
 
-/** The move to one slide of the edited deck. */
+/** The slide to go to from a song that has none: the nearest one after (or before) it. */
+export function slideNear(parts: LivePart[], item: number, d: 1 | -1): number {
+  if (d === 1) return parts.findIndex((p) => p.item > item);
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i]!.item < item) return i;
+  return -1;
+}
+
+/** The move to one slide. */
 export function moveTo(parts: LivePart[], i: number): Partial<LivePos> | undefined {
   const p = parts[i];
   return p && { item: p.item, section: p.section, title: p.title, slide: i, black: false };
@@ -92,7 +103,7 @@ export function repeatParts(item: number, parsed: ParsedSong | undefined, parts:
     parts.forEach((p, i) => {
       const s = p.slide;
       if (p.item !== item || s.kind !== 'lyrics' || !s.sectionCode || s.sectionCode === '+' || !s.label) return;
-      add(s.sectionCode, s.label, moveTo(parts, i)!);
+      add(s.sectionCode, partLabel(s), moveTo(parts, i)!);
     });
     if (out.length) return out;
   }

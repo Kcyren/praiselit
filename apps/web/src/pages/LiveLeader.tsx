@@ -8,7 +8,7 @@ import {
 import { transposeKey } from '@psalter/core';
 import { useSets, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { useLibrary } from '../lib/library';
-import { editedDeck, liveParts, moveTo, repeatParts, slideAt, slideWords, type RepeatPart } from '../lib/liveDeck';
+import { liveDeck, liveParts, moveTo, repeatParts, slideAt, slideNear, slideWords, type RepeatPart } from '../lib/liveDeck';
 import { slidePartName } from '../lib/songSlides';
 import { onOthers } from '../lib/sync';
 import {
@@ -97,9 +97,9 @@ export function LiveLeader({ setId }: { setId: string }) {
   const three = wide && roomy;
   const posRef = useRef(pos);
   posRef.current = pos;
-  // Slides edited by hand: everyone sees exactly those slides.
+  // Everyone sees exactly the slides of the slide editor.
   const ccli = church.profile.ccli;
-  const deck = useMemo(() => (folder && styleReady ? editedDeck(folder, byId, style, ccli) : undefined), [folder, byId, style, styleReady, ccli]);
+  const deck = useMemo(() => (folder && styleReady ? liveDeck(folder, byId, style, ccli) : undefined), [folder, byId, style, styleReady, ccli]);
   const snapshot = useMemo(() => (folder && styleReady ? liveSnapshot(folder, byId, { style, deck }) : null), [folder, byId, style, styleReady, deck]);
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -269,7 +269,11 @@ export function LiveLeader({ setId }: { setId: string }) {
   const hasTitle = useCallback((item: number) => !!resolved[item]?.song, [resolved]);
   // Next / Back like PowerPoint: title → parts → next song's title …
   const step = useCallback((d: 1 | -1) => {
-    // Edited slides: one slide at a time, in the order they were put.
+    // One slide at a time, in the order of the slide editor.
+    if (onDeck && at < 0) {
+      const near = slideNear(deckParts, pos.item, d);
+      return near >= 0 ? jump(near) : undefined;
+    }
     if (onDeck) return jump(Math.max(0, Math.min(parts.length - 1, active + d)));
     if (d === 1) {
       if (pos.title && hasTitle(pos.item)) return go({ item: pos.item, section: pos.section, black: false, title: false });
@@ -280,7 +284,7 @@ export function LiveLeader({ setId }: { setId: string }) {
     }
     if (pos.title || !hasTitle(pos.item) || pos.section !== 0) return jump(Math.max(0, active - 1));
     go({ item: pos.item, section: 0, black: false, title: true });
-  }, [onDeck, pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
+  }, [onDeck, at, deckParts, pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
   usePedalKeys({ next: () => step(1), prev: () => step(-1) });
   const countdown = useCountdown(pos.timer);
 
@@ -442,7 +446,6 @@ export function LiveLeader({ setId }: { setId: string }) {
               </div>
               {pos.black && <span className="absolute top-2 left-2 pill bg-ink text-bg">Black screen</span>}
               {pos.loop && <span className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop showing</span>}
-              {!wide && <span className="absolute bottom-2 right-2 pill bg-black/50 text-white text-[0.6875rem]">Swipe ← →</span>}
             </div>
           </section>
           <div className="flex items-center gap-2 !mt-2">
@@ -504,8 +507,8 @@ export function LiveLeader({ setId }: { setId: string }) {
             )}
             <div className="flex gap-2 mt-3">
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item === 0} onClick={() => go({ item: pos.item - 1, section: 0, title: hasTitle(pos.item - 1) })}><ChevronLeft size={16} /> Song</button>
-              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => setSheet('picker')}><ListPlus size={16} /> Add song</button>
-              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => nav(`/lineups/${folder.id}/slides`)} title="Edit the slides, then come back here: everyone stays on this song"><Pencil size={15} /> Slides</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" aria-label="Add song" onClick={() => setSheet('picker')}><ListPlus size={16} className="shrink-0" /> Add</button>
+              <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" onClick={() => nav(`/lineups/${folder.id}/slides`)} title="Edit the slides, then come back here: everyone stays on this song"><Pencil size={15} className="shrink-0" /> Slides</button>
               <button className="btn-soft h-10 text-sm flex-1 min-w-0 whitespace-nowrap px-2" disabled={pos.item >= resolved.length - 1} onClick={() => go({ item: pos.item + 1, section: 0, title: hasTitle(pos.item + 1) })}>Song <ChevronRight size={16} /></button>
             </div>
           </section>

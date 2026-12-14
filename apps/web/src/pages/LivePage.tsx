@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
-import { editedDeck, liveParts, moveTo, repeatParts, slideAt, slideWords, type LivePart } from '../lib/liveDeck';
+import { liveDeck, liveParts, moveTo, repeatParts, slideAt, slideWords, type LivePart } from '../lib/liveDeck';
 import { slidePartName } from '../lib/songSlides';
 import { useLibrary } from '../lib/library';
 import { FONT_CLASS, useSettings } from '../lib/settings';
@@ -393,7 +393,7 @@ function LiveFollow({ code }: { code: string }) {
     let live = true;
     if (!set?.trimmed || !set.lineupId) return setOwn(null);
     void Promise.all([db.folders.get(set.lineupId), loadSlideStyle()]).then(([f, s]) => {
-      if (live) setOwn(f ? { style: s, deck: editedDeck(f, useLibrary.getState().byId, s) } : null);
+      if (live) setOwn(f ? { style: s, deck: liveDeck(f, useLibrary.getState().byId, s) } : null);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [set]);

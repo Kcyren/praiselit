@@ -42,7 +42,7 @@ export interface LivePos {
    * screens then show the title for a few seconds by themselves.
    */
   title?: boolean;
-  /** Lineups with hand-edited slides: which slide of `set.deck` is showing. `item`/`section` still say which song part it is. */
+  /** Which slide of `set.deck` is showing. `item`/`section` still say which song part it is. */
   slide?: number;
   /** Message to the band ("2 more times"): musician + stage screens only, never the projector. */
   band?: null | { text: string; at: number };
@@ -520,7 +520,7 @@ const noPicture = <T extends { background?: SlideStyle['background'] }>(s: T): T
   return rest as T;
 };
 
-/** The leader's slide look and edited slides, small enough to send. */
+/** The leader's slide look and slides, small enough to send. */
 function liveLook(id: string, look: { style: SlideStyle; deck?: DeckSlide[] }): Partial<SharedSet> {
   const full: Partial<SharedSet> = { lineupId: id, style: look.style, deck: look.deck };
   if (JSON.stringify(full).length <= SLIDES_MAX) return full;

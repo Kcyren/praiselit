@@ -38,18 +38,24 @@ export function partOf(s: DeckSlide): Part | undefined {
 export function partRun(deck: DeckSlide[], k: number): { start: number; n: number; of: number } {
   const s = deck[k];
   if (s?.kind !== 'lyrics' || !s.label) return { start: k, n: 1, of: 1 };
-  const same = (d?: DeckSlide) => d?.kind === 'lyrics' && d.itemIndex === s.itemIndex && d.label === s.label;
+  const same = (d?: DeckSlide) => d?.kind === 'lyrics' && d.itemIndex === s.itemIndex && d.label === s.label && (d.sectionCode === s.sectionCode || !/^P\d/.test(s.sectionCode ?? ''));
   let start = k, end = k;
   while (same(deck[start - 1])) start--;
   while (same(deck[end + 1])) end++;
   return { start, n: k - start + 1, of: end - start + 1 };
 }
 
+/** The part's name. Parts nobody named yet are "Part 1", "Part 2"… */
+export function partLabel(s: Pick<DeckSlide, 'label' | 'sectionCode'>): string {
+  const n = s.label === 'Part' ? /^P(\d+)$/.exec(s.sectionCode ?? '') : null;
+  return n ? `Part ${n[1]}` : s.label ?? '';
+}
+
 /** "Verse 1", or "Verse 1 (continued)" on its next slides. */
 export function slidePartName(deck: DeckSlide[], k: number): string {
   const s = deck[k];
   if (!s?.label || s.label === 'Custom') return '';
-  return partRun(deck, k).n > 1 ? `${s.label} (continued)` : s.label;
+  return partRun(deck, k).n > 1 ? `${partLabel(s)} (continued)` : partLabel(s);
 }
 
 /** A part with a name of its own ("Altar call" → AC). */

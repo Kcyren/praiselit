@@ -5,6 +5,8 @@ import { resolveArrangement, toSegments } from './chordpro';
 export interface Slide {
   sectionCode: string;
   sectionLabel: string;
+  /** The section's number in the song (0 = first). */
+  section: number;
   /** Lines of text; when chords are included each line is "chord line\nlyric line". */
   lines: string[];
   /** e.g. 1 of 2 when a long section was split. */
@@ -93,6 +95,7 @@ export function buildSlides(song: ParsedSong, opts: SlideOptions = {}): Slide[] 
       slides.push({
         sectionCode: section.code,
         sectionLabel: section.label,
+        section: idx,
         lines: chunk,
         part: i + 1,
         parts: chunks.length,

@@ -19,6 +19,7 @@ import { SlideRail, type RailItem } from '../components/SlideRail';
 import { WelcomeLoop, fmtCountdown, useAutoStart } from '../components/WelcomeLoop';
 import { useMedia, useWakeLock } from '../lib/hooks';
 import { useLongPress, useSwipe } from '../lib/swipe';
+import { partLabel } from '../lib/songSlides';
 import { openOnSecondScreen } from '../lib/screens';
 import { Sheet } from './SongPage';
 import { goBack, useBackCloses } from '../lib/backStack';
@@ -118,7 +119,7 @@ export function partName(d?: DeckSlide): string {
   if (d.kind === 'title') return 'Title';
   if (d.kind === 'blank') return 'Blank';
   if (d.kind === 'note') return d.title || 'Text';
-  return d.label || d.sectionCode || 'Lyrics';
+  return partLabel(d) || d.sectionCode || 'Lyrics';
 }
 
 function PartLabel({ title, slide, song }: { title: string; slide?: DeckSlide; song: string }) {
