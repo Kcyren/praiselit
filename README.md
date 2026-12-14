@@ -8,12 +8,12 @@ Worship & praise songs with lyrics, chords, lineups, slides and live team sync. 
 
 The full app, with everything inside. It works offline, even without the website.
 
-**Latest version: [1.1.1](https://github.com/Kcyren/praiselit/releases/tag/v1.1.1)**. The links below always download the newest version.
+**Latest version: [1.1.2](https://github.com/Kcyren/praiselit/releases/tag/v1.1.2)**. The links below always download the newest version.
 
 | | Download | How to install |
 | --- | --- | --- |
 | **Android** | [**Psalter-android.apk**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-android.apk) | Open the file, allow *Install unknown apps*, tap **Install**. If Play Protect warns: *More details → Install anyway*. |
-| **Windows** | [**Psalter-Windows.zip**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-Windows.zip) | Right-click → *Extract All*, open the **Psalter** folder, double-click **Psalter.exe**. If Windows warns: *More info → Run anyway*. Includes the church laptop hub. |
+| **Windows** | [**Psalter-Windows.zip**](https://github.com/Kcyren/praiselit/releases/latest/download/Psalter-Windows.zip) | Right-click → *Extract All* to a normal folder such as `C:\Psalter` (it opens faster there than inside OneDrive), open the **Psalter** folder, double-click **Psalter.exe**. If Windows warns: *More info → Run anyway*. Includes the church laptop hub. |
 | **iPhone** | [Open the website](https://psalter-eosin.vercel.app) in Safari | Tap **Share → Add to Home Screen**. |
 
 All versions: [Releases page](https://github.com/Kcyren/praiselit/releases/latest). Songs and lineups stay on each device; use **Settings → Backup** to move them.
@@ -21,6 +21,12 @@ Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#upd
 
 ### What's new in 1.1.2
 
+- **Share your songs:** Library → **Share** lets you choose what to send. Filter by Praise, Worship or a tag, tick songs, or **Select all**. It works between phones and computers, in either direction: a few songs by QR code, many as a file.
+- **Receive songs:** Library → **Receive** shows what was sent, so you can tick only the songs you want. Songs you already have are left out.
+- **Change key:** pick the new key from a list, then choose where it applies: this song, the whole lineup, all lineups or only the songs you tick. Nothing changes until you approve it.
+- **Slides:** edits save by themselves, and LIVE, PDF and PowerPoint use the edited slides.
+- **Adding songs:** lyrics-only songs and several songs in one file or paste are recognised better, and they all go into My Songs.
+- **Livestream:** the lyrics bar shows every line of the slide (it used to stop after two).
 - **500 typography backgrounds** (Loops → Typography), with 14 new styles for concerts, fire, events, worship and praise: Concert Stage, Wall of Fire, Laser Show, LED Screen, Fireworks, Glory Rays, Split Reveal, Raised Hands, Event Title, Smoke Rise, Beat Drop, Block 3D, Confetti Pop and Candlelight. Each one has its own words, colours and pace, and you can type your own words.
 - **Loading screen:** fits every phone, with its own wide layout on Windows and laptops.
 - **Settings → About** shows the app version, with a link to the newest download.
@@ -45,6 +51,7 @@ Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#upd
 
 - **Library:** your own songs with chords, keys, transpose, Nashville numbers and Praise/Worship and English/Tagalog tags. It starts empty; a free public-domain hymn pack can be switched on in Settings.
 - **Add songs fast:** paste lyrics, or import from a photo, PDF, Word or **PowerPoint** (Library → Import → PowerPoint). Title slides become song titles, and credit lines (©, CCLI, "Words and music by…") are kept out of the lyrics.
+- **Share songs and lineups:** by QR code or file, phone to phone, computer to computer, or between the two. No account needed.
 - **Lineups:** Today / Coming up / Past, with slide designs, a welcome loop, Bible verses and **PowerPoint export** (Lineup → More → Edit slides / download PowerPoint).
 - **Lead (live):** one leader moves the slides and every phone, tablet, projector and livestream (OBS) follows.
 - **Studio:** tuner, metronome and pads for musicians.
@@ -131,9 +138,9 @@ Free projects pause after about a week of inactivity. `.github/workflows/supabas
 ## Building the apps
 
 - **Website:** pushing `main` deploys to Vercel (project root `apps/web`; its settings live in `apps/web/vercel.json`).
-- **Android:** double-click **`Build Android APK.cmd`** on the church laptop (output: `releasePsalter-android.apk`), or Codemagic (`codemagic.yaml`) → *Start new build* → `Psalter-android.apk`. Signed with the `psalter_key`
+- **Android:** double-click **`Build Android APK.cmd`** on the church laptop (output: `release\Psalter-android.apk`), or Codemagic (`codemagic.yaml`) → *Start new build* → `Psalter-android.apk`. Signed with the `psalter_key`
   keystore from Codemagic's secret store, so new versions install over old ones. GitHub Actions (`.github/workflows/apps.yml`) does the same when available.
-- **Windows:** double-click **`Build Windows app.cmd`** (output: `releasePsalter-Windows.zip`), `.github/workflows/apps.yml`, or by hand: Electron's `dist` with `electron.exe` renamed to `Psalter.exe`,
+- **Windows:** double-click **`Build Windows app.cmd`** (output: `release\Psalter-Windows.zip`), `.github/workflows/apps.yml`, or by hand: Electron's `dist` with `electron.exe` renamed to `Psalter.exe`,
   and `resources/app` = `desktop/main.cjs` + `tools/psalter-hub/hub.mjs` + `apps/web/dist` (as `app/`).
   Zip it with Windows' own `tar.exe -a` so paths use forward slashes.
 
