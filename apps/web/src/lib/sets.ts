@@ -8,6 +8,7 @@ import { renderDesign } from './designs';
 import { renderLoopStill, type LoopParams } from './loops';
 import { chunkLines, usePages } from './pages';
 import { mergeDeck, remapDeck } from './deckSync';
+import { messageSlides } from './message';
 import { useLibrary } from './library';
 import { onOthers, tellOthers } from './sync';
 
@@ -377,6 +378,7 @@ export function slideTooFull(s: DeckSlide, style: SlideStyle): boolean {
 export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (s: SongRecord) => string): DeckSlide[] {
   const deck: DeckSlide[] = [];
   resolved.forEach((r, itemIndex) => {
+    if (r.item.msg) return void deck.push(...messageSlides(r.item, itemIndex));
     if (r.item.kind === 'note') {
       // Long lists (prayer requests, names…) continue on the next slide.
       const parts = chunkLines(r.item.text ?? '', r.item.perSlide ?? 6);

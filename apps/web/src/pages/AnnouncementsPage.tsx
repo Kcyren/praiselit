@@ -7,6 +7,7 @@ import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
 import { WelcomeLoop } from '../components/WelcomeLoop';
+import { useFullScreen } from '../lib/fullscreen';
 import { closeFullPage, openFullPage, useBackCloses } from '../lib/backStack';
 import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
@@ -235,6 +236,8 @@ export function AnnouncementLoop() {
     return () => window.removeEventListener('keydown', onKey);
   }, [n, nav]);
 
+  useFullScreen(true, false);
+
   const start = useMemo(() => (loop.showCountdown ? nextServiceStart(profile.serviceTime, new Date(minute)) : null), [loop.showCountdown, profile.serviceTime, minute]);
 
   if (loaded && !n) {
@@ -250,9 +253,8 @@ export function AnnouncementLoop() {
 
   return (
     <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden cursor-none" style={chrome ? { cursor: 'default' } : undefined} onMouseMove={() => setChrome(true)} onClick={() => setChrome(true)}>
-      {/* Fit a 16:9 slide inside any screen. */}
-      <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>
-        {n > 0 && <WelcomeLoop slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} countdownTo={start} />}
+      <div className="h-full w-full">
+        {n > 0 && <WelcomeLoop fill slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} countdownTo={start} />}
       </div>
 
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl bg-black/70 text-white px-2 py-1.5 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>

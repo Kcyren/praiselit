@@ -28,7 +28,7 @@ function Countdown({ to, render }: { to: Date | null; render: (text: string | nu
  * Only the small countdown re-renders every second (not the pictures).
  */
 export function WelcomeLoop({
-  slides, church, seconds, countdownTo, index: controlled, className = '',
+  slides, church, seconds, countdownTo, index: controlled, className = '', fill = false,
 }: {
   /** null = the church welcome slide. */
   slides: (Announcement | null)[];
@@ -38,6 +38,8 @@ export function WelcomeLoop({
   /** Show this slide instead of changing by itself. */
   index?: number;
   className?: string;
+  /** Full screen: cover the whole parent instead of a 16:9 box. */
+  fill?: boolean;
 }) {
   const [i, setI] = useState(0);
   const n = slides.length;
@@ -49,12 +51,12 @@ export function WelcomeLoop({
   const at = controlled !== undefined ? ((controlled % Math.max(1, n)) + n) % Math.max(1, n) : Math.min(i, Math.max(0, n - 1));
   const cur = n ? slides[at] ?? null : null;
   return (
-    <div className={className}>
+    <div className={`${fill ? 'h-full w-full' : ''} ${className}`}>
       <Countdown
         to={countdownTo ?? null}
         render={(text) => (
-          <div key={`${at}`} style={{ animation: 'ps-fade-in 700ms ease-out' }}>
-            <AnnouncementSlide item={cur} church={church} countdown={text} />
+          <div key={`${at}`} className={fill ? 'h-full w-full' : undefined} style={{ animation: 'ps-fade-in 700ms ease-out' }}>
+            <AnnouncementSlide item={cur} church={church} countdown={text} fill={fill} />
           </div>
         )}
       />

@@ -5,14 +5,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
-  Smartphone, Tv, Radio, KeyRound, Sun, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
+  Smartphone, Tv, Radio, KeyRound, Mic, Sun, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
 } from 'lucide-react';
 import { controlUrl, hubEnabled, hubInfo, joinUrl, setHubEnabled, type HubInfo, type LiveStatus, type Transport } from '../lib/live';
 import { deviceKind, openOnSecondScreen } from '../lib/screens';
 import { AddPersonSheet } from './PairSheet';
 import { Sheet } from '../pages/SongPage';
 
-type Topic = 'phones' | 'screen' | 'stream' | 'helper' | 'sunday';
+type Topic = 'pastor' | 'phones' | 'screen' | 'stream' | 'helper' | 'sunday';
 
 function useQr(text: string) {
   const [src, setSrc] = useState('');
@@ -55,6 +55,7 @@ export function ConnectSheet({
     screen: 'Projector or TV',
     stream: 'Livestream (OBS)',
     helper: 'Let a helper control the slides',
+    pastor: 'The pastor leads the message',
     sunday: 'Sunday setup',
   };
 
@@ -81,6 +82,7 @@ export function ConnectSheet({
               <Choice icon={<Smartphone size={22} />} title="Phones & tablets" sub="Musicians, singers, congregation follow along" onClick={() => setTopic('phones')} />
               <Choice icon={<Tv size={22} />} title="Projector or TV" sub="Cable, TranScreen, another phone or laptop as the screen" onClick={() => setTopic('screen')} />
               <Choice icon={<Radio size={22} />} title="Livestream (OBS)" sub="Lyrics on your Facebook / YouTube Live" onClick={() => setTopic('stream')} />
+              <Choice icon={<Mic size={22} />} title="The pastor leads the message" sub="Their own phone moves the topic, points and verses. You keep the songs" onClick={() => setTopic('pastor')} />
               <Choice icon={<KeyRound size={22} />} title="A helper controls the slides" sub="e.g. the media person moves the slides for you" onClick={() => setTopic('helper')} />
             </div>
             <Link to="/help/connect" className="text-sm text-accent font-semibold flex items-center gap-1.5 px-1"><BookOpen size={15} /> Not sure? Read “How to connect”</Link>
@@ -90,6 +92,7 @@ export function ConnectSheet({
         {topic === 'screen' && <Screens code={code} ctlKey={ctlKey} onCleanMode={onCleanMode} onPair={() => setPairing(true)} />}
         {topic === 'stream' && <Stream code={code} />}
         {topic === 'helper' && <Helper code={code} ctlKey={ctlKey} />}
+        {topic === 'pastor' && <Helper code={code} ctlKey={ctlKey} message />}
         {topic === 'sunday' && <Sunday code={code} ctlKey={ctlKey} />}
       </div>
     </Sheet>
@@ -274,6 +277,7 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
             <li><b>Laptop with OBS:</b> Windows + P → <b>Extend</b> (a 2nd monitor or a cheap HDMI dummy plug), make that screen the <b>main display</b> in Display settings, put the Projector screen there. TranScreen shares only that screen.</li>
             <li><b>Android 14+:</b> if TranScreen offers “Share one app”, open the projector link in Chrome in split screen and share only Chrome.</li>
             <li><b>Only your phone:</b> use <b>Clean mode</b>: your screen shows only the slide, you swipe or tap the edges to move.</li>
+            <li><b>A phone that joined:</b> tap <b>Slides only</b> on it, then share its screen. The time, battery and bottom bar are hidden too (Android app).</li>
           </ul>
         </details>
       </section>
@@ -282,7 +286,7 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
           <span className="h-10 w-10 icon-tile shrink-0"><Smartphone size={18} /></span>
           <span>
             <span className="block font-semibold">Mirroring this phone? Use Clean mode</span>
-            <span className="block text-xs text-muted">Only the slide shows. Swipe or tap the sides to move. Press and hold for controls.</span>
+            <span className="block text-xs text-muted">Only the slide shows, full screen, without the time and battery. Swipe or tap the sides to move. Press and hold for controls.</span>
           </span>
         </button>
       )}
@@ -349,21 +353,23 @@ function Sunday({ code, ctlKey }: { code: string; ctlKey: string }) {
   );
 }
 
-function Helper({ code, ctlKey }: { code: string; ctlKey: string }) {
+function Helper({ code, ctlKey, message = false }: { code: string; ctlKey: string; message?: boolean }) {
   const { base, viaHub } = useLinkBase();
-  const url = viaHub ? `${base}/live/${code}?role=controller&key=${encodeURIComponent(ctlKey)}` : controlUrl(code, ctlKey);
+  const url = viaHub ? `${base}/live/${code}?role=controller&key=${encodeURIComponent(ctlKey)}${message ? '&part=message' : ''}` : controlUrl(code, ctlKey, message);
   const qr = useQr(url);
   return (
     <div className="space-y-3 text-center">
       {qr && <img src={qr} alt="Control QR code" className="w-48 h-48 mx-auto rounded-2xl bg-white p-2" />}
       <p className="text-sm">
-        {viaHub
+        {message
+          ? <>The pastor scans this with the phone camera, or opens the link. {viaHub ? <>Use the <b>same Wi-Fi or hotspot</b> as this laptop; no internet needed.</> : <>With internet it works from anywhere, also on other mobile data or Wi-Fi.</>} Their phone shows only the <b>Message</b>: topic, points and verses. They can add a verse while preaching. You keep leading the songs on yours.</>
+          : viaHub
           ? <>Your helper (e.g. the worship leader) joins the <b>same Wi-Fi or hotspot</b> as this laptop, then scans this with the phone camera. <b>No internet needed.</b> Their phone gets Next / Back and every part, and moves the slides for everyone.</>
           : <>Your helper scans this with the phone camera. Their phone gets Next / Back and every part, and moves the slides for everyone.</>}
       </p>
       <div className="rounded-xl bg-praise/10 text-sm p-3 text-left flex gap-2">
         <ShieldAlert size={18} className="text-praise shrink-0 mt-0.5" />
-        <span>Anyone with this code can move the slides. Share it only with your helper (e.g. the media person).</span>
+        <span>Anyone with this code can move the slides. Share it only with {message ? 'the pastor' : 'your helper (e.g. the media person)'}.</span>
       </div>
       <CopyLink url={url} label="Copy control link" />
     </div>

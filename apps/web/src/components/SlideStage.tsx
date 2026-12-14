@@ -15,7 +15,7 @@ interface Layer {
  * the new one has finished coming in. `slideKey` must change when the slide changes.
  */
 export function SlideStage({
-  slide, slideKey, style, black = false, dir = 1, instant = false, className = '', animate = false,
+  slide, slideKey, style, black = false, dir = 1, instant = false, className = '', animate = false, fill = false,
 }: {
   slide?: DeckSlide;
   slideKey: string;
@@ -27,6 +27,8 @@ export function SlideStage({
   instant?: boolean;
   className?: string;
   animate?: boolean;
+  /** Full screen: cover the whole parent instead of a 16:9 box. */
+  fill?: boolean;
 }) {
   // The incoming slide decides the transition (slides can have their own).
   const own = styleFor(style, slide);
@@ -54,10 +56,10 @@ export function SlideStage({
   }, [key, slide, black]);
 
   return (
-    <div className={`relative aspect-video overflow-hidden ${className}`}>
+    <div className={`relative ${fill ? 'h-full w-full' : 'aspect-video'} isolate overflow-hidden ${className}`}>
       {layers.map((l) => (
         <div key={l.key} className="ps-layer" style={{ animation: l.role === 'still' ? undefined : transitionAnim(t, dir, l.role, ms), zIndex: (l.role === 'in') !== !!fx.outOnTop ? 2 : 1 }}>
-          <SlideView slide={l.slide} style={style} black={l.black} animate={animate} />
+          <SlideView slide={l.slide} style={style} black={l.black} animate={animate} fill={fill} />
         </div>
       ))}
     </div>

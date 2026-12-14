@@ -11,6 +11,7 @@ import { ChordDiagramPopover } from '../components/ChordDiagram';
 import { usePedalKeys, useWakeLock } from '../lib/hooks';
 import { creditLine } from '../lib/credits';
 import { useChurch } from '../lib/church';
+import { isMessage } from '../lib/message';
 
 /** Musician guide: the whole set as one big-font chart, song after song. No searching mid-service. */
 export function GuidePage() {
@@ -74,9 +75,9 @@ export function GuidePage() {
           <button className="icon-btn hidden sm:inline-flex" aria-label="Print" onClick={() => window.print()}><Printer size={18} /></button>
         </div>
         <div className="max-w-4xl mx-auto px-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar">
-          {resolved.map((r, i) => (
+          {resolved.map((r, i) => !(isMessage(r.item) && isMessage(resolved[i - 1]?.item)) && (
             <button key={i} onClick={() => jump(i)} className={`shrink-0 h-8 px-3 rounded-full text-sm font-semibold transition ${i === current ? 'bg-accent text-accent-ink' : 'bg-raised text-muted'}`}>
-              {i + 1}. {r.song?.title ?? r.item.title}
+              {i + 1}. {isMessage(r.item) ? 'Message' : r.song?.title ?? r.item.title}
             </button>
           ))}
         </div>
@@ -91,9 +92,18 @@ export function GuidePage() {
             <div className="text-sm">{folder.name}{folder.scheduledAt ? ` · ${new Date(folder.scheduledAt).toLocaleDateString()}` : ''}</div>
           </div>
         </div>
-        {resolved.map((r, i) => (
+        {resolved.map((r, i) => !(isMessage(r.item) && isMessage(resolved[i - 1]?.item)) && (
           <section key={i} id={`item-${i}`} data-item={i} className="pt-8 scroll-mt-28 break-before-page">
-            {r.item.kind === 'note' ? (
+            {isMessage(r.item) ? (
+              <div className="card p-5 border-dashed">
+                <div className="section-title">Message</div>
+                <ul className="mt-1 space-y-1">
+                  {resolved.slice(i).slice(0, Math.max(1, ((n) => (n < 0 ? resolved.length : n))(resolved.slice(i).findIndex((x) => !isMessage(x.item))))).map((x, n) => (
+                    <li key={n} className={x.item.msg === 'topic' ? 'font-serif text-2xl font-semibold' : 'text-muted'}>{x.item.title || x.item.text?.split('\n')[0]}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : r.item.kind === 'note' ? (
               <div className="card p-5 border-dashed">
                 <div className="section-title">Service item</div>
                 <div className="font-serif text-2xl font-semibold mt-1">{r.item.title}</div>

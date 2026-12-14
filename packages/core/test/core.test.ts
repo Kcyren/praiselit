@@ -18,6 +18,7 @@ import {
   transposeChord,
   transposeKey,
   transposeSong,
+  typedHeader,
 } from '../src';
 
 describe('transpose', () => {
@@ -71,6 +72,15 @@ describe('capo', () => {
 });
 
 describe('chordpro parser', () => {
+  it('reads part names typed as plain text', () => {
+    const s = parseChordPro('I Stanza:\nline one\n\nChorus 2x\nsing\n\nII Stanza:\nline two\n\n**BRIDGE**\nlast');
+    expect(s.sections.map((x) => x.code)).toEqual(['V1', 'C', 'V2', 'B']);
+    expect(s.sections.map((x) => x.lines.filter((l) => l.kind === 'lyric' && l.text).length)).toEqual([1, 1, 1, 1]);
+  });
+  it('does not take lyrics for part names', () => {
+    for (const l of ['I', 'Verse by verse', 'First', 'In the bridge', 'Sing the chorus again']) expect(typedHeader(l)).toBeNull();
+    expect(typedHeader('2nd Chorus:')).toEqual({ type: 'chorus', number: 2 });
+  });
   const src = `{title: Test}
 {key: G}
 {arrangement: V1, C, V2, C x2}

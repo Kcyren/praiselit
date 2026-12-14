@@ -15,6 +15,7 @@ import { useUserData } from './lib/userdata';
 import { useChurch } from './lib/church';
 import { usePages } from './lib/pages';
 import { resolvedTheme, useSettings } from './lib/settings';
+import { useSidewaysFullScreen } from './lib/fullscreen';
 import { seedBackStack } from './lib/backStack';
 
 /** Redirect an old path prefix to its new name, keeping the rest of the path and the query. */
@@ -95,6 +96,7 @@ function useThemeAttr() {
 
 export function App() {
   useThemeAttr();
+  useSidewaysFullScreen();
   // Saved slide pages and the church profile load with the library, so every screen sees their latest version.
   const libraryReady = useLibrary((s) => s.ready);
   const pagesReady = usePages((s) => s.loaded);

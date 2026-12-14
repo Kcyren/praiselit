@@ -1,3 +1,4 @@
+import { useFullScreen } from '../lib/fullscreen';
 import { webOrigin } from '../lib/platform';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -20,6 +21,7 @@ import { WelcomeLoop, fmtCountdown, useAutoStart } from '../components/WelcomeLo
 import { useMedia, useWakeLock } from '../lib/hooks';
 import { useLongPress, useSwipe } from '../lib/swipe';
 import { partLabel } from '../lib/songSlides';
+import { isMessage, sectionOf } from '../lib/message';
 import { openOnSecondScreen } from '../lib/screens';
 import { Sheet } from './SongPage';
 import { goBack, useBackCloses } from '../lib/backStack';
@@ -134,19 +136,19 @@ function PartLabel({ title, slide, song }: { title: string; slide?: DeckSlide; s
 }
 
 /** The order of the current song (V1 C V2 C…) with where you are, and the song after it. */
-function SongFlow({ deck, index, titleOf, onPick }: { deck: DeckSlide[]; index: number; titleOf: (i?: number) => string; onPick: (i: number) => void }) {
-  const item = deck[index]?.itemIndex;
-  if (item === undefined) return null;
+function SongFlow({ deck, secOf, index, titleOf, onPick }: { secOf: (item: number) => number; deck: DeckSlide[]; index: number; titleOf: (i?: number) => string; onPick: (i: number) => void }) {
+  if (!deck[index]) return null;
+  const item = secOf(deck[index]!.itemIndex);
   const parts: { at: number; code: string; name: string; to: number }[] = [];
   deck.forEach((d, k) => {
-    if (d.itemIndex !== item || d.kind === 'blank') return;
+    if (secOf(d.itemIndex) !== item || d.kind === 'blank') return;
     const code = d.kind === 'title' ? 'T' : d.kind === 'note' ? 'Txt' : d.sectionCode && d.sectionCode !== '+' && !/^P\d/.test(d.sectionCode) ? d.sectionCode : '•';
     const last = parts[parts.length - 1];
     // A part over several slides shows once (it's "the chorus", not "chorus slide 2").
     if (last && last.code === code && last.name === partName(d) && last.to === k - 1) last.to = k;
     else parts.push({ at: k, code, name: partName(d), to: k });
   });
-  const nextSong = deck.slice(index + 1).find((d) => d.itemIndex !== item);
+  const nextSong = deck.slice(index + 1).find((d) => secOf(d.itemIndex) !== item);
   if (parts.length < 2 && !nextSong) return null;
   return (
     <div className="hidden sm:block pt-2 space-y-2">
@@ -263,6 +265,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
 
   const titles = useCallback((i: number) => {
     const it = folder.items[i];
+    if (isMessage(it)) return 'Message';
     return (it?.kind === 'note' ? it.title : byId.get(it?.songId ?? '')?.title) ?? '';
   }, [folder.items, byId]);
   const rail = useMemo(() => railItems(deck, titles), [deck, titles]);
@@ -301,9 +304,9 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
     return (
       <CleanPresent onExit={() => setClean(false)} onNext={() => go(1, true)} onPrev={() => go(-1, true)} onBlack={toggleBlack} black={state.black}>
         {state.loop ? (
-          <div onClick={stopLoop}><WelcomeLoop slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} /></div>
+          <div className="h-full w-full" onClick={stopLoop}><WelcomeLoop fill slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} /></div>
         ) : (
-          <SlideStage slide={slide} slideKey={`${state.index}`} style={style} black={state.black} dir={state.dir} instant={instant} />
+          <SlideStage fill slide={slide} slideKey={`${state.index}`} style={style} black={state.black} dir={state.dir} instant={instant} />
         )}
       </CleanPresent>
     );
@@ -374,7 +377,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
               <div className="min-w-0 space-y-1.5">
                 <PartLabel title="Now showing" slide={deck[state.index]} song={titleOf(deck[state.index]?.itemIndex)} />
                 {main}
-                <SongFlow deck={deck} index={state.index} titleOf={titleOf} onPick={jump} />
+                <SongFlow deck={deck} secOf={(i) => sectionOf(folder.items, i)} index={state.index} titleOf={titleOf} onPick={jump} />
               </div>
               <div className="min-w-0 space-y-1.5">
                 <PartLabel title="Next" slide={deck[state.index + 1]} song={titleOf(deck[state.index + 1]?.itemIndex)} />
@@ -595,14 +598,14 @@ function OutputWindow({ id, deck, style, kind, look, loopSlides }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black grid place-items-center cursor-none" onDoubleClick={() => void document.documentElement.requestFullscreen?.()}>
-      <div className="w-full max-h-screen" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
+    <div className="fixed inset-0 bg-black cursor-none" onDoubleClick={() => void document.documentElement.requestFullscreen?.()}>
+      <div className="h-full w-full">
         {logo ? (
-          <WelcomeLoop slides={state.loop ? loopSlides : [null]} church={church.profile} seconds={church.loop.seconds} countdownTo={state.loop ? startAt : null} />
+          <WelcomeLoop fill slides={state.loop ? loopSlides : [null]} church={church.profile} seconds={church.loop.seconds} countdownTo={state.loop ? startAt : null} />
         ) : clear ? (
-          <SlideView slide={{ kind: 'blank', lines: [], itemIndex: 0 }} style={style} />
+          <SlideView fill slide={{ kind: 'blank', lines: [], itemIndex: 0 }} style={style} />
         ) : (
-          <SlideStage slide={slide} slideKey={`${state.index}`} style={style} black={blank} dir={state.dir} animate />
+          <SlideStage fill slide={slide} slideKey={`${state.index}`} style={style} black={blank} dir={state.dir} animate />
         )}
       </div>
     </div>
@@ -623,12 +626,7 @@ function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
     const t = setTimeout(() => setChrome(false), 3500);
     return () => clearTimeout(t);
   }, [chrome]);
-  useEffect(() => {
-    void document.documentElement.requestFullscreen?.().catch(() => undefined);
-    return () => {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    };
-  }, []);
+  useFullScreen();
   return (
     <div className="fixed inset-0 z-[70] bg-black select-none touch-pan-y">
       <div ref={box} className="w-full h-full grid place-items-center" onClick={(e) => {
@@ -637,7 +635,7 @@ function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
         if (x > 0.6) onNext();
         else if (x < 0.4) onPrev();
       }}>
-        <div style={{ width: 'min(100vw, calc(100vh * 16 / 9))' }}>{children}</div>
+        <div className="h-full w-full">{children}</div>
       </div>
       <div className={`absolute inset-x-0 bottom-0 p-3 flex justify-center transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className="flex gap-1.5 rounded-2xl bg-black/80 text-white p-1.5">

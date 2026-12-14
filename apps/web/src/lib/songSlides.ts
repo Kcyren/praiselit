@@ -125,8 +125,10 @@ export function draftGroup(deck: DeckSlide[], i: number): { start: number; end: 
   const song = deck[start]?.song;
   if (start < 0 || !song) return undefined;
   let end = start + 1;
-  while (end < deck.length && deck[end]!.kind !== 'title') end++;
-  return { start, end, song };
+  // A service item (offering) or the Message after the song is not part of the song.
+  const other = (s: DeckSlide) => s.kind === 'note' && s.itemIndex !== deck[start]!.itemIndex;
+  while (end < deck.length && deck[end]!.kind !== 'title' && !other(deck[end]!)) end++;
+  return Math.min(i, deck.length - 1) < end ? { start, end, song } : undefined;
 }
 
 /** The next part for a new slide added to a song: the verse after the last one. */

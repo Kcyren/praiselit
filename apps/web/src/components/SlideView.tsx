@@ -91,7 +91,7 @@ function EditText({ value, onSave, className, style, placeholder }: {
 }
 
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey }: {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false }: {
   slide?: DeckSlide;
   style: SlideStyle;
   black?: boolean;
@@ -104,6 +104,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   playKey?: number;
   /** Play moving backgrounds (loops, videos) without animating the words. Defaults to `animate`. */
   liveBg?: boolean;
+  /** Full screen: the background covers the whole parent (any shape); the words keep their 16:9 place in the middle. */
+  fill?: boolean;
 }) {
   const style = styleFor(baseStyle, slide);
   const bg = style.background;
@@ -112,13 +114,15 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const background = black ? '#000' : live && bg.kind === 'design' ? `center / cover no-repeat url(${renderDesign(bg.id, 1280, true)})` : cssBackground(bg);
   const fade = style.fade === 'white' ? '255,255,255' : '0,0,0';
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const w = fill ? Math.min(box.w, (box.h * 16) / 9) : box.w;
   // Measure before the first paint, so a new slide (transitions, thumbnails) never flashes giant words.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.clientWidth) setW(el.clientWidth);
-    const ro = new ResizeObserver(([e]) => e!.contentRect.width && setW(e!.contentRect.width));
+    const size = (bw: number, bh: number) => bw && setBox((b) => (b.w === bw && b.h === bh ? b : { w: bw, h: bh }));
+    size(el.clientWidth, el.clientHeight);
+    const ro = new ResizeObserver(([e]) => size(e!.contentRect.width, e!.contentRect.height));
     ro.observe(ref.current);
     return () => ro.disconnect();
   }, []);
@@ -133,20 +137,30 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const textDeco: CSSProperties = { fontStyle: style.italic ? 'italic' : undefined, textDecoration: style.underline ? 'underline' : undefined };
   const lh = style.lineSpacing ?? 1.3;
   const chords = !!slide?.lines.some((l) => l.includes('\n'));
+  // Full screen: where the 16:9 slide sits. A picture with no words on it may have its own words: show all of it.
+  const frame: CSSProperties | undefined = fill ? { inset: 'auto', left: (box.w - w) / 2, top: (box.h - (w * 9) / 16) / 2, width: w, height: (w * 9) / 16 } : undefined;
+  const wholePicture = fill && !black && bg.kind === 'image' && !!slide && !slide.title && !slide.lines.some((l) => l.trim());
 
   return (
     <div
       ref={ref}
-      className={`relative aspect-video overflow-hidden ${editing ? '' : 'select-none'} ${className}`}
+      className={`relative ${fill ? 'h-full w-full' : 'aspect-video'} overflow-hidden ${editing ? '' : 'select-none'} ${className}`}
       style={{ background }}
     >
       {!black && live && bg.kind === 'design' && <LiveBackground id={bg.id} />}
       {moving && bg.kind === 'loop' && <LoopCanvas id={bg.id} params={bg.params} />}
       {moving && bg.kind === 'video' && <VideoBackground id={bg.id} thumb={bg.thumb} />}
+      {wholePicture && bg.kind === 'image' && (
+        <>
+          <div className="absolute -inset-8" style={{ background, filter: 'blur(22px)' }} />
+          <img src={bg.dataUrl} alt="" className="absolute inset-0 h-full w-full object-contain" />
+        </>
+      )}
       {slide && !black && style.dim > 0 && (
         <div className="absolute inset-0" style={{ background: `rgba(${fade},${style.dim})` }} />
       )}
       {showBg && (
+        <div className="absolute inset-0" style={frame}>
         <div
           key={playKey}
           className={`absolute inset-0 flex flex-col px-[6%] ${style.valign === 'bottom' ? 'justify-end pb-[7%]' : 'justify-center'} ${
@@ -223,10 +237,11 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
             )
           ) : null}
         </div>
-      )}
-      {showBg && slide.credit && (
-        <div className="absolute bottom-[3%] inset-x-0 text-center" style={{ color: style.color, opacity: 0.7, fontSize: pt(11), fontFamily: fontStack('Inter') }}>
-          {slide.credit}
+        {slide.credit && (
+          <div className="absolute bottom-[3%] inset-x-0 text-center" style={{ color: style.color, opacity: 0.7, fontSize: pt(11), fontFamily: fontStack('Inter') }}>
+            {slide.credit}
+          </div>
+        )}
         </div>
       )}
     </div>

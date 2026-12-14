@@ -85,6 +85,21 @@ export function slideWords(s: DeckSlide | undefined): string[] {
   return [...(s.kind === 'note' && s.title ? [s.title] : []), ...s.lines.map((l) => l.split('\n').pop()!)].filter((l) => l.trim());
 }
 
+/** The part on the screen now, if it's one that can be repeated. */
+export function partNow(list: RepeatPart[], pos: LivePos, slide: DeckSlide | undefined): RepeatPart | undefined {
+  if (pos.loop || (slide ? slide.kind !== 'lyrics' : pos.title)) return undefined;
+  return slide
+    ? list.find((r) => r.code === slide.sectionCode && r.label === partLabel(slide))
+    : list.find((r) => r.move.section === pos.section);
+}
+
+/** The message everyone gets with the jump: "↺ REPEAT CHORUS", "↺ BACK TO VERSE 1", "→ GO TO BRIDGE". */
+export function cueText(r: RepeatPart, now: RepeatPart | undefined, pos: LivePos, at: number): string {
+  if (r === now) return `↺ REPEAT ${r.label.toUpperCase()}`;
+  const ahead = r.move.slide !== undefined && at >= 0 ? r.move.slide > at : (r.move.section ?? 0) > pos.section || !!pos.title;
+  return `${ahead ? '→ GO TO' : '↺ BACK TO'} ${r.label.toUpperCase()}`;
+}
+
 export interface RepeatPart {
   code: string;
   label: string;

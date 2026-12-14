@@ -25,6 +25,13 @@ Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#upd
 - **Receive songs:** Library → **Receive** shows what was sent, so you can tick only the songs you want. Songs you already have are left out.
 - **Change key:** pick the new key from a list, then choose where it applies: this song, the whole lineup, all lineups or only the songs you tick. Nothing changes until you approve it.
 - **LIVE shows the same slides as the slide editor**, on the leader's phone, the projector, followers and the livestream, whether or not you edited them. Next and Back move one slide at a time.
+- **One-tap messages while leading:** **Repeat** and every part of the song are always at the top. One tap moves everyone there and shows "↺ REPEAT CHORUS" or "↺ BACK TO VERSE 1" on the musicians' and congregation's phones at the same moment. Quick messages such as "One more time" go to everyone; "Softer" or "Build up" go only to the band.
+- **Leading on a phone:** every song of the lineup and more slide buttons fit on one screen, and − / + makes the leader's own slide preview smaller or bigger.
+- **The Message has its own section:** topic, points, Bible verses and text slides for the pastor, apart from the songs. Type a reference such as John 3:16 and the words come in from the Bible on your device. Long passages continue on the next slide.
+- **Two people can lead:** Connect → **The pastor leads the message** gives the pastor a remote for the Message only. They can add a verse or point while preaching and send the band a quick word, while the song leader keeps the songs.
+- **New slide asks where it goes:** this song, the Message or a new song. Slides after a song typed in the editor (offering, message) are no longer saved into that song's words.
+- **Slides only, full screen:** a phone that joined can tap **Slides only** and share its screen. The slide fills the whole screen in any direction, and the Android app hides the time, battery and bottom bar. Clean mode, Present and the projector window fill the screen the same way.
+- **Part names typed as words** ("II Stanza:", "2nd Chorus:") are read as parts of the song, not as lyrics.
 - **Slides:** edits save by themselves, and PDF and PowerPoint use the edited slides.
 - **Adding songs:** lyrics-only songs and several songs in one file or paste are recognised better, and they all go into My Songs.
 - **Livestream:** the lyrics bar shows every line of the slide (it used to stop after two).

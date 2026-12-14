@@ -16,6 +16,7 @@ import type { SongRecord } from '@psalter/core';
 import type { Folder } from './db';
 import type { DeckSlide, SlideStyle } from './sets';
 import { packSet, type SharedSet } from './share';
+import type { MessageDraft } from './message';
 import { useChurch } from './church';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
 
@@ -57,7 +58,9 @@ export type LiveMsg =
   /** `now`: the sender's clock, so countdowns stay right on phones whose clock is off. */
   | { t: 'pos'; pos: LivePos; now?: number }
   /** A helper with the leader's control key asks to move; only the leader applies + re-broadcasts it. */
-  | { t: 'ctl'; key: string; pos: LivePos };
+  | { t: 'ctl'; key: string; pos: LivePos }
+  /** The pastor's phone adds a verse or point to the Message; `show` puts it on the screens right away. */
+  | { t: 'add'; key: string; id: string; draft: MessageDraft; show: boolean };
 
 /** What travels on a link: the message plus an id, so relayed copies are dropped. */
 export type Wire = LiveMsg & { _id: string };
@@ -507,8 +510,8 @@ export function controlKeyFor(setId: string): string {
   return key;
 }
 
-export function controlUrl(code: string, key: string): string {
-  return `${webOrigin()}/live/${code}?role=controller&key=${encodeURIComponent(key)}`;
+export function controlUrl(code: string, key: string, message = false): string {
+  return `${webOrigin()}/live/${code}?role=controller&key=${encodeURIComponent(key)}${message ? '&part=message' : ''}`;
 }
 
 /** Snapshot for followers: includes every song's text so audience phones don't need the library. */
@@ -565,13 +568,16 @@ export interface LastSession {
   /** The hub this phone came through (a page opened from the hub knows it by its own address). */
   hub?: string;
   at: number;
+  /** A helper's or the pastor's remote: coming back keeps the control. */
+  key?: string;
+  part?: string;
 }
 const LAST_KEY = 'psalter-last-session';
 const LAST_FOR_MS = 8 * 60 * 60 * 1000; // a service, not forever
 
-export function rememberSession(code: string, role: Role): void {
+export function rememberSession(code: string, role: Role, control?: { key: string; part?: string }): void {
   const hub = new URLSearchParams(location.search).get('hub') ?? sessionStorage.getItem('psalter-hub') ?? undefined;
-  const v: LastSession = { code, role, hub, at: Date.now() };
+  const v: LastSession = { code, role, hub, at: Date.now(), ...(control?.key ? control : {}) };
   localStorage.setItem(LAST_KEY, JSON.stringify(v));
 }
 
@@ -623,5 +629,5 @@ export function joinTarget(text: string): JoinTarget | null {
 /** Address that reopens the last session. */
 export function rejoinPath(v: LastSession): string {
   if (v.hub) sessionStorage.setItem('psalter-hub', v.hub);
-  return `/live/${v.code}?role=${v.role}`;
+  return `/live/${v.code}?role=${v.role}${v.key ? `&key=${encodeURIComponent(v.key)}` : ''}${v.part ? `&part=${v.part}` : ''}`;
 }

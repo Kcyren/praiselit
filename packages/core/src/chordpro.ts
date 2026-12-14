@@ -128,6 +128,25 @@ function parseLabel(value: string | undefined, _type: SectionType): { number?: n
   return { label: value.trim(), number: num ? Number(num[1]) : undefined };
 }
 
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
+const COUNT = `\\d{1,2}(?:st|nd|rd|th)?|${ORDINALS.join('|')}|viii|vii|vi|iv|v|iii|ii|i`;
+const TYPED_HEADER = new RegExp(
+  `^(?:(${COUNT})\\s+)?(verse|stanza|pre\\s*-?\\s*chorus|chorus|koro|refrain|bridge|tag|coda|intro|outro|interlude|instrumental|ending)(?:\\s+(${COUNT}))?(?:\\s*\\(?\\s*(?:x\\s*\\d+|\\d+\\s*x)\\s*\\)?)?\\s*:?$`, 'i');
+
+/** A part name typed as a line of its own: "II Stanza:", "2nd Chorus:", "First Verse", "**VERSE 2**", "Chorus 2x". */
+export function typedHeader(line: string): { type: SectionType; number?: number } | null {
+  const m = TYPED_HEADER.exec(line.trim().replace(/^[*_\-–—\s([]+|[*_\-–—\s)\]]+$/g, ''));
+  if (!m) return null;
+  const word = m[2]!.toLowerCase().replace(/\s+/g, '');
+  const type = word === 'stanza' ? 'verse' : resolveSectionType(/^pre/.test(word) ? 'pre-chorus' : word);
+  if (!type) return null;
+  const n = (m[1] ?? m[3])?.toLowerCase();
+  if (!n) return { type };
+  const number = /^\d/.test(n) ? parseInt(n, 10) : (ROMAN.indexOf(n) + 1 || ORDINALS.indexOf(n) + 1);
+  return { type, number };
+}
+
 export function parseChordPro(source: string): ParsedSong {
   const meta: SongMeta = {};
   const sections: Section[] = [];
@@ -185,6 +204,15 @@ export function parseChordPro(source: string): ParsedSong {
 
     if (!trimmed) {
       if (current && !inEnv && (current as Section).lines.length > 0) close();
+      continue;
+    }
+
+    // A part name somebody typed as plain text ("II Stanza:") isn't a line to sing.
+    // Right under a real label only a clear heading ("Verse 2:") counts: "Second verse" may be the lyric.
+    const bare = !!current && !(current as Section).lines.length && !/:\W*$/.test(trimmed);
+    const typed = inEnv || bare ? null : typedHeader(trimmed);
+    if (typed) {
+      open(typed.type, typed.number);
       continue;
     }
 

@@ -28,7 +28,7 @@ import {
   Bell, Waves, Ghost, Vibrate, Gem, Sunrise, type LucideIcon,
 } from 'lucide-react';
 import { balancedChunks, breakLongLine, type SongRecord } from '@psalter/core';
-import { uid, type Folder } from '../lib/db';
+import { uid, type Folder, type FolderItem } from '../lib/db';
 import { customPart, draftChanged, draftGroup, draftRecord, knownPart, nextVerse, partFields, partLabel, partOf, partRun, PARTS, readParts, slidePartName } from '../lib/songSlides';
 import { NewSongPrompt, SongPartsSheet, type SongEdit } from '../components/SongFromSlides';
 import { useLibrary } from '../lib/library';
@@ -41,6 +41,9 @@ import {
   type DeckSlide, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
+import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
+import { MessageSheet, MsgIcon } from '../components/MessageSheet';
+import { Sheet } from './SongPage';
 import { SlideView, flushTyping, fontStack } from '../components/SlideView';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
@@ -55,7 +58,7 @@ import { fileBackground, useMedia } from '../lib/media';
 type Tab = 'home' | 'insert' | 'design' | 'backgrounds' | 'transitions' | 'animations' | 'show' | 'review' | 'view' | 'help';
 type Pane = null | 'library' | 'loop' | 'background' | 'find' | 'fonts' | 'words' | 'check' | 'shortcuts';
 type View = 'normal' | 'sorter' | 'reading';
-type Snap = { deck?: DeckSlide[]; style: SlideStyle };
+type Snap = { deck?: DeckSlide[]; style: SlideStyle; items: FolderItem[] };
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -144,6 +147,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const idx = Math.min(sel, Math.max(0, cur.length - 1));
   const slide = cur[idx];
   const look = styleFor(style, slide);
+  /** Slides of one song, or of the whole Message, share this number. */
+  const secOf = (item: number) => sectionOf(folder.items, item);
+  const inMessage = !!slide && isMessage(folder.items[slide.itemIndex]);
   /** The song typed here that this slide belongs to (title slide + following slides), if any. */
   const draft = cur.length ? draftGroup(cur, idx) : undefined;
 
@@ -151,7 +157,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const past = useRef<Snap[]>([]);
   const future = useRef<Snap[]>([]);
   const [, bump] = useState(0);
-  const snap = (): Snap => ({ deck: edited ? deckRef.current : undefined, style: styleRef.current });
+  const itemsNow = () => useSets.getState().sets.find((s) => s.id === folder.id)?.items ?? folder.items;
+  const snap = (): Snap => ({ deck: edited ? deckRef.current : undefined, style: styleRef.current, items: itemsNow() });
   /** Typing on one slide is one undo step. */
   const typing = useRef<{ k: number; at: number; wasEmpty: boolean } | null>(null);
   const pushHistory = () => {
@@ -162,13 +169,27 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     bump((n) => n + 1);
   };
   const writeDeck = (next: DeckSlide[] | undefined) => {
-    pendingRef.current = next ?? null;
-    if (next) deckRef.current = next;
-    void update(folder.id, { deck: next, deckSig: next ? itemsSignature(folder.items) : undefined });
+    if (!next) {
+      pendingRef.current = null;
+      void update(folder.id, { deck: undefined, deckSig: undefined });
+      return;
+    }
+    // The Message entries of the lineup follow their slides.
+    const was = itemsNow(), m = syncMessage(was, next);
+    pendingRef.current = m.deck;
+    deckRef.current = m.deck;
+    void update(folder.id, { ...(m.items !== was ? { items: m.items } : {}), deck: m.deck, deckSig: itemsSignature(m.items) });
   };
   const restore = (s: Snap) => {
     setStyleState(s.style);
-    writeDeck(s.deck);
+    // Message slides added or removed since: the lineup goes back with the slides.
+    const songs = (l: FolderItem[]) => l.filter((i) => !isMessage(i)).map((i) => i.uid).join();
+    const now = itemsNow();
+    if (now !== s.items && (now.some(isMessage) || s.items.some(isMessage)) && songs(now) === songs(s.items)) {
+      pendingRef.current = s.deck ?? null;
+      if (s.deck) deckRef.current = s.deck;
+      void update(folder.id, { items: s.items, deck: s.deck, deckSig: s.deck ? itemsSignature(s.items) : undefined });
+    } else writeDeck(s.deck);
     bump((n) => n + 1);
   };
   const undo = () => {
@@ -251,8 +272,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         writeDeck(deckRef.current.map((d) => (d.style ? { ...d, style: omit(d.style, keys) } : d)));
     } else if (sc === 'song' && slide) {
       // Every slide of the song (or service item) this slide belongs to.
-      const item = slide.itemIndex;
-      edit((d) => d.map((s) => (s.itemIndex === item ? { ...s, style: { ...s.style, ...patch } } : s)));
+      const item = secOf(slide.itemIndex);
+      edit((d) => d.map((s) => (secOf(s.itemIndex) === item ? { ...s, style: { ...s.style, ...patch } } : s)));
     } else {
       edit((d) => {
         d[idx] = { ...d[idx]!, style: { ...d[idx]!.style, ...patch } };
@@ -260,12 +281,12 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       });
     }
   };
-  const scopeName = scope === 'all' ? 'all slides' : scope === 'song' ? 'this song' : 'this slide';
+  const scopeName = scope === 'all' ? 'all slides' : scope === 'song' ? (inMessage ? 'the message' : 'this song') : 'this slide';
   /** Put a background behind the words (with a text colour that reads on it). */
   const applyBg = (bg: SlideBackground, ink?: string) => fmt(ink ? { background: bg, color: ink } : { background: bg });
   const clearFormatting = () =>
     scope === 'song' && slide
-      ? edit((d) => d.map((s) => (s.itemIndex === slide.itemIndex ? { ...s, style: undefined, fontScale: undefined } : s)))
+      ? edit((d) => d.map((s) => (secOf(s.itemIndex) === secOf(slide.itemIndex) ? { ...s, style: undefined, fontScale: undefined } : s)))
       : scope === 'all'
       ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined })))
       : edit((d) => {
@@ -286,8 +307,23 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const lines = s.lines.flatMap((l) => (l.includes('\n') ? [l] : breakLongLine(l, 42)));
     return balancedChunks(lines, style.maxLines).map((chunk, k) => ({ ...s, lines: chunk, credit: k === 0 ? s.credit : undefined, fontScale: undefined }));
   };
+  /** A slide in the Message: after the message slide you're on, else at its end (or a new section after everything). */
+  const addMessage = (d: MessageDraft) => {
+    leaveText();
+    flushTyping();
+    pushHistory();
+    const item = messageItem(d);
+    const was = itemsNow(), on = deckRef.current[idx];
+    pendingRef.current = null;
+    void update(folder.id, { items: insertMessage(was, item, on && was[on.itemIndex]?.uid) });
+    const f = useSets.getState().sets.find((s) => s.id === folder.id)!;
+    const all = effectiveDeck(f, buildDeck(resolveItems(f.items, byId), style, credit), { withHidden: true });
+    setSel(Math.max(0, all.findIndex((s) => f.items[s.itemIndex]?.uid === item.uid)));
+  };
   const ops = {
     add: (kind: DeckSlide['kind'] = 'lyrics') => {
+      // On a message slide the new one stays in the message.
+      if (inMessage && kind !== 'blank') return addMessage({ msg: kind === 'title' ? 'topic' : 'text', title: '', text: '' });
       const g = cur.length ? draftGroup(cur, idx) : undefined;
       edit((d) => {
         const s = blankOf(kind, d[idx]);
@@ -304,7 +340,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         setAskSong(cur.length ? idx + 1 : 0);
       }
     },
-    duplicate: () => (leaveText(), true) && slide && edit((d) => { d.splice(idx + 1, 0, { ...d[idx]!, lines: [...d[idx]!.lines] }); return d; }, idx + 1),
+    duplicate: () => (leaveText(), true) && slide && (inMessage && slide.kind === 'note'
+      ? addMessage({ msg: folder.items[slide.itemIndex]!.msg!, title: deckRef.current[idx]!.title ?? '', text: deckRef.current[idx]!.lines.join('\n') })
+      : edit((d) => { d.splice(idx + 1, 0, { ...d[idx]!, lines: [...d[idx]!.lines] }); return d; }, idx + 1)),
     /** Long part: move the second half of the words to a next slide with the same part ("Verse 1, continued"). */
     continueNext: () => {
       leaveText();
@@ -350,7 +388,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [clip, setClip] = useState<DeckSlide | null>(null);
   const copySlide = () => slide && setClip({ ...slide, lines: [...slide.lines] });
   const cutSlide = () => { leaveText(); copySlide(); ops.remove(); };
-  const pasteSlide = () => clip && edit((d) => { d.splice(idx + 1, 0, { ...clip, lines: [...clip.lines], itemIndex: d[idx]?.itemIndex ?? clip.itemIndex }); return d; }, idx + 1);
+  const pasteSlide = () => clip && (inMessage && clip.kind !== 'blank'
+    ? addMessage({ msg: 'text', title: clip.title ?? '', text: clip.lines.map((l) => l.split('\n').pop()!).join('\n') })
+    : edit((d) => { d.splice(idx + 1, 0, { ...clip, lines: [...clip.lines], itemIndex: d[idx]?.itemIndex ?? clip.itemIndex }); return d; }, idx + 1));
 
   // Change case of the slide's words
   const changeCase = (mode: 'upper' | 'lower' | 'sentence' | 'title') => {
@@ -493,6 +533,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [colour, setColour] = useState<'colour' | 'grey' | 'bw'>('colour');
   const [picker, setPicker] = useState<null | 'library' | 'title'>(null);
   const [share, setShare] = useState(false);
+  /** "New slide": where should it go? */
+  const [addOpen, setAddOpen] = useState(false);
+  const [msgKind, setMsgKind] = useState<MsgKind | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [preview, setPreview] = useState<null | { kind: 'transition' | 'animation'; n: number }>(null);
@@ -643,7 +686,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
           <SmallBtn icon={<RectangleHorizontal size={15} />} label="This slide" active={scope === 'slide'} onClick={() => setScope('slide')} />
-          <SmallBtn icon={<Music size={15} />} label="This song" active={scope === 'song'} onClick={() => setScope('song')} />
+          <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>
       </Group>
@@ -655,6 +698,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
             {([['lyrics', 'Lyrics', 'Words of a song'], ['title', 'Title slide', 'Song name and artist'], ['note', 'Heading and text', 'Welcome, prayer, offering…'], ['blank', 'Blank', 'Black screen between songs']] as const).map(([k, l, sub]) => (
               <MenuRow key={k} label={l} sub={sub} onClick={() => { ops.add(k); close(); }} />
             ))}
+            <div className="section-title px-3 pt-2 pb-1">Message (its own section)</div>
+            {MSG_KINDS.map((x) => <MenuRow key={x.kind} label={x.label} sub={x.hint} onClick={() => { setMsgKind(x.kind); close(); }} />)}
           </div>
         )}
       </Menu>
@@ -1152,11 +1197,12 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [ctx, setCtx] = useState<null | { x: number; y: number; k: number }>(null);
   const groupOf = (k: number) => {
     const it = folder.items[cur[k]?.itemIndex ?? -1];
+    if (isMessage(it)) return 'Message';
     return (it?.kind === 'note' ? it.title : byId.get(it?.songId ?? '')?.title) ?? '';
   };
   const thumbProps = (k: number) => ({
     k, slide: cur[k]!, part: slidePartName(cur, k), style, active: k === idx, tooFull: tooFull[k]!, filter,
-    group: k === 0 || cur[k]!.itemIndex !== cur[k - 1]!.itemIndex ? groupOf(k) : undefined,
+    group: k === 0 || secOf(cur[k]!.itemIndex) !== secOf(cur[k - 1]!.itemIndex) ? groupOf(k) : undefined,
     onPick: () => setSel(k),
     onOpen: () => { setSel(k); setView('normal'); },
     onMenu: (x: number, y: number) => { setSel(k); setCtx({ x, y, k }); },
@@ -1251,7 +1297,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 </ol>
               </SortableContext>
             </DndContext>
-            <button className="mt-2 w-full aspect-video rounded-md border-2 border-dashed border-line text-muted hover:text-ink hover:border-accent/60 text-xs flex flex-col items-center justify-center" onClick={() => ops.add()}>
+            <button className="mt-2 w-full aspect-video rounded-md border-2 border-dashed border-line text-muted hover:text-ink hover:border-accent/60 text-xs flex flex-col items-center justify-center" onClick={() => setAddOpen(true)}>
               <Plus size={16} /> New slide
             </button>
           </aside>
@@ -1331,7 +1377,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               {/* Narrow / portrait: all the slides in a grid under the slide, filling the space */}
               {phone && (
                 <div ref={gridRef} className="flex-1 min-h-0 overflow-y-auto border-t border-line/60 px-2 pb-2">
-                  <SongNav deck={cur} idx={idx} titleOf={groupOf}
+                  <SongNav deck={cur} secOf={secOf} idx={idx} titleOf={groupOf}
                     onSong={(start) => {
                       setSel(start);
                       // Scroll only the slides box to the song's heading (just under the sticky song bar).
@@ -1350,7 +1396,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                               <Fragment key={k}>
                                 {p.group && (
                                   <li data-song-start={k} className="col-span-full flex items-center gap-2 pt-2 first:pt-0 scroll-mt-24 min-w-0">
-                                    <span className="h-5 min-w-5 px-1 rounded-full bg-accent/20 text-accent text-[11px] font-bold grid place-items-center">{songNumber(cur, k)}</span>
+                                    <span className="h-5 min-w-5 px-1 rounded-full bg-accent/20 text-accent text-[11px] font-bold grid place-items-center">{songNumber(cur, k, secOf)}</span>
                                     <span className="text-xs font-semibold uppercase tracking-wide truncate">{p.group}</span>
                                   </li>
                                 )}
@@ -1359,7 +1405,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                             );
                           })}
                           <li>
-                            <button className="w-full aspect-video rounded-md border-2 border-dashed border-line text-muted text-[11px] flex flex-col items-center justify-center" onClick={() => ops.add()}>
+                            <button className="w-full aspect-video rounded-md border-2 border-dashed border-line text-muted text-[11px] flex flex-col items-center justify-center" onClick={() => setAddOpen(true)}>
                               <Plus size={14} /> New slide
                             </button>
                           </li>
@@ -1508,6 +1554,30 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
           </div>
         </div>
       )}
+
+      {addOpen && (
+        <Sheet title="New slide" onClose={() => setAddOpen(false)}>
+          <div className="px-3 pb-2 space-y-2">
+            {!inMessage && slide && <>
+              <div className="section-title truncate">In “{groupOf(idx) || 'this song'}”</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="btn-soft h-12" onClick={() => { setAddOpen(false); ops.add('lyrics'); }}><Music size={17} /> Lyrics</button>
+                <button className="btn-soft h-12" onClick={() => { setAddOpen(false); ops.add('note'); }}><Type size={17} /> Heading & text</button>
+              </div>
+            </>}
+            <div className="section-title pt-1">In the Message{folder.items.some(isMessage) ? '' : ' (a new section)'}</div>
+            <div className="grid grid-cols-2 gap-2">
+              {MSG_KINDS.map((x) => <button key={x.kind} className="btn-soft h-12" onClick={() => { setAddOpen(false); setMsgKind(x.kind); }}><MsgIcon kind={x.kind} size={17} /> {x.label}</button>)}
+            </div>
+            <div className="section-title pt-1">New song</div>
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-soft h-12" onClick={() => { setAddOpen(false); setPicker('library'); }}><Music size={17} /> From Library</button>
+              <button className="btn-soft h-12" onClick={() => { setAddOpen(false); setPicker('title'); }}><Type size={17} /> Song by title</button>
+            </div>
+          </div>
+        </Sheet>
+      )}
+      {msgKind && <MessageSheet kind={msgKind} onClose={() => setMsgKind(null)} onSave={(d) => { setMsgKind(null); addMessage(d); }} />}
 
       {picker === 'library' && (
         <SongPicker title="Insert songs" onClose={() => setPicker(null)} inLineup={new Set(folder.items.flatMap((i) => (i.songId ? [i.songId] : [])))} onPick={addSong} />
@@ -2221,24 +2291,24 @@ function Shortcuts() {
 }
 
 /** Songs (and other items) of the deck in order: where each starts. */
-function deckSongs(deck: DeckSlide[]): { start: number; item: number }[] {
+function deckSongs(deck: DeckSlide[], secOf: (item: number) => number): { start: number; item: number }[] {
   const out: { start: number; item: number }[] = [];
-  deck.forEach((d, k) => { if (k === 0 || d.itemIndex !== deck[k - 1]!.itemIndex) out.push({ start: k, item: d.itemIndex }); });
+  deck.forEach((d, k) => { if (k === 0 || secOf(d.itemIndex) !== secOf(deck[k - 1]!.itemIndex)) out.push({ start: k, item: secOf(d.itemIndex) }); });
   return out;
 }
-function songNumber(deck: DeckSlide[], k: number): number {
-  return deckSongs(deck).filter((x) => x.start <= k).length;
+function songNumber(deck: DeckSlide[], k: number, secOf: (item: number) => number): number {
+  return deckSongs(deck, secOf).filter((x) => x.start <= k).length;
 }
 
 /**
  * Like Lead: every song one tap away, and the parts of the song you're on (T V1 C V2 C…).
  * Stays at the top of the slides while they scroll.
  */
-function SongNav({ deck, idx, titleOf, onSong, onPart }: {
-  deck: DeckSlide[]; idx: number; titleOf: (k: number) => string; onSong: (start: number) => void; onPart: (at: number) => void;
+function SongNav({ deck, secOf, idx, titleOf, onSong, onPart }: {
+  deck: DeckSlide[]; secOf: (item: number) => number; idx: number; titleOf: (k: number) => string; onSong: (start: number) => void; onPart: (at: number) => void;
 }) {
-  const songs = deckSongs(deck);
-  const item = deck[idx]?.itemIndex;
+  const songs = deckSongs(deck, secOf);
+  const item = deck[idx] && secOf(deck[idx]!.itemIndex);
   const active = songs.findIndex((x) => x.item === item && x.start <= idx);
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2252,8 +2322,8 @@ function SongNav({ deck, idx, titleOf, onSong, onPart }: {
   // The song's parts: a part over several slides shows once.
   const parts: { at: number; to: number; code: string; name: string }[] = [];
   deck.forEach((d, k) => {
-    if (d.itemIndex !== item || d.kind === 'blank') return;
-    const code = d.kind === 'title' ? 'T' : d.kind === 'note' ? 'Txt' : badgeOf(d) || '•';
+    if (secOf(d.itemIndex) !== item || d.kind === 'blank') return;
+    const code = d.kind === 'title' ? 'T' : d.kind === 'note' ? (parts.length || d.itemIndex !== secOf(d.itemIndex) ? `${parts.length + 1}` : deck[k + 1] && secOf(deck[k + 1]!.itemIndex) === item ? '1' : 'Txt') : badgeOf(d) || '•';
     const name = d.kind === 'title' ? 'Title' : d.kind === 'note' ? d.title || 'Text' : d.label && d.label !== 'Custom' ? partLabel(d) : 'Words';
     const last = parts[parts.length - 1];
     // Same part again, or an unnamed piece right after a part: it's still that part.

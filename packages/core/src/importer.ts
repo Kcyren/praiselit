@@ -3,7 +3,7 @@
  * lyrics, "Verse 1:" headers, "x2" repeats) into Psalter's inline ChordPro format.
  */
 import { isChordToken } from './music';
-import { normalizeNewlines, resolveSectionType } from './chordpro';
+import { normalizeNewlines, resolveSectionType, typedHeader } from './chordpro';
 
 const FILLER_TOKENS = /^(\||\/|-|x\d+|\(x?\d+\)|n\.?c\.?|\.\.\.?)$/i;
 
@@ -28,7 +28,10 @@ export interface HeaderMatch {
 
 export function matchHeader(line: string): HeaderMatch | null {
   const m = HEADER_RE.exec(line);
-  if (!m) return null;
+  if (!m) {
+    const t = typedHeader(line);
+    return t && { directive: `{${t.type}${t.number ? ` ${t.number}` : ''}}` };
+  }
   const type = resolveSectionType(m[1]!.replace(/\s+/g, '').replace(/^prechorus$/i, 'pre-chorus'));
   if (!type) return null;
   const n = m[2] ? ` ${m[2]}` : '';

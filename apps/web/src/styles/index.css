@@ -442,3 +442,6 @@ body {
 
 /* Slide editor: a ribbon gallery folded into a pop-up wraps into rows. */
 .ps-folded .ps-gallery { flex-wrap: wrap; }
+
+/* Phone, while leading: room for the messages, slides and songs. */
+body[data-leading] .app-topbar { display: none; }

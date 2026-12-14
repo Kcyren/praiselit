@@ -10,6 +10,7 @@ export function AnnouncementSlide({
   church,
   countdown,
   className = '',
+  fill = false,
 }: {
   /** null = the church welcome slide. */
   item: Announcement | null;
@@ -17,14 +18,18 @@ export function AnnouncementSlide({
   /** "Service starts in 04:32" bar, if set. */
   countdown?: string | null;
   className?: string;
+  /** Full screen: cover the whole parent (any shape) instead of a 16:9 box. */
+  fill?: boolean;
 }) {
+  // 1% of the slide's width; full screen, of the widest 16:9 slide that fits.
+  const u = (n: number) => (fill ? `min(${n}cqw, ${+(n * 16 / 9).toFixed(3)}cqh)` : `${n}cqw`);
   const brand = church.color || '#14233D';
   const ink = textOn(brand);
-  const box: CSSProperties = { containerType: 'inline-size', background: `radial-gradient(120% 90% at 20% 10%, ${brand}, color-mix(in srgb, ${brand} 55%, black))`, color: ink };
+  const box: CSSProperties = { containerType: fill ? 'size' : 'inline-size', background: `radial-gradient(120% 90% at 20% 10%, ${brand}, color-mix(in srgb, ${brand} 55%, black))`, color: ink };
   const cover = item?.image && item.layout === 'cover';
 
   return (
-    <div className={`relative aspect-video w-full overflow-hidden select-none ${className}`} style={box}>
+    <div className={`relative ${fill ? 'h-full' : 'aspect-video'} w-full overflow-hidden select-none ${className}`} style={box}>
       {cover && (
         <>
           <img src={item!.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -33,35 +38,35 @@ export function AnnouncementSlide({
       )}
 
       {item === null ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ padding: '6cqw', gap: '1.6cqw' }}>
-          {church.logo && <img src={church.logo} alt="" style={{ maxHeight: '22cqw', maxWidth: '40cqw' }} className="object-contain drop-shadow-lg" />}
-          <div className="font-serif font-semibold leading-tight" style={{ fontSize: '6cqw' }}>{church.name || 'Welcome'}</div>
-          {church.tagline && <div style={{ fontSize: '2.4cqw', opacity: 0.85 }}>{church.tagline}</div>}
-          {church.welcome && <div style={{ fontSize: '2.8cqw', opacity: 0.95, maxWidth: '75cqw' }}>{church.welcome}</div>}
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ padding: u(6), gap: u(1.6) }}>
+          {church.logo && <img src={church.logo} alt="" style={{ maxHeight: u(22), maxWidth: u(40) }} className="object-contain drop-shadow-lg" />}
+          <div className="font-serif font-semibold leading-tight" style={{ fontSize: u(6) }}>{church.name || 'Welcome'}</div>
+          {church.tagline && <div style={{ fontSize: u(2.4), opacity: 0.85 }}>{church.tagline}</div>}
+          {church.welcome && <div style={{ fontSize: u(2.8), opacity: 0.95, maxWidth: u(75) }}>{church.welcome}</div>}
         </div>
       ) : (
         <div
           className={`absolute inset-0 flex ${cover ? 'items-end' : 'items-center'} ${item.image && !cover ? 'flex-row' : ''}`}
-          style={{ padding: '6cqw', gap: '4cqw', color: cover ? '#fff' : ink }}
+          style={{ padding: u(6), gap: u(4), color: cover ? '#fff' : ink }}
         >
           {item.image && !cover && (
-            <img src={item.image} alt="" className="object-cover rounded-[1.2cqw] shadow-2xl" style={{ width: '42cqw', height: '42cqw', maxHeight: '44cqw' }} />
+            <img src={item.image} alt="" className="object-cover shadow-2xl" style={{ borderRadius: u(1.2), width: u(42), height: u(42), maxHeight: u(44) }} />
           )}
           <div className="min-w-0 flex-1" style={{ textAlign: item.image ? 'left' : 'center' }}>
-            <div className="font-serif font-semibold leading-tight" style={{ fontSize: item.body ? '5.2cqw' : '6.4cqw' }}>{item.title}</div>
+            <div className="font-serif font-semibold leading-tight" style={{ fontSize: item.body ? u(5.2) : u(6.4) }}>{item.title}</div>
             {item.body && (
-              <div className="whitespace-pre-line" style={{ fontSize: '2.6cqw', marginTop: '1.6cqw', opacity: 0.95, lineHeight: 1.35 }}>{item.body}</div>
+              <div className="whitespace-pre-line" style={{ fontSize: u(2.6), marginTop: u(1.6), opacity: 0.95, lineHeight: 1.35 }}>{item.body}</div>
             )}
           </div>
         </div>
       )}
 
       {church.logo && item !== null && (
-        <img src={church.logo} alt="" className="absolute object-contain opacity-90" style={{ top: '2.4cqw', right: '2.4cqw', height: '6cqw', maxWidth: '18cqw' }} />
+        <img src={church.logo} alt="" className="absolute object-contain opacity-90" style={{ top: u(2.4), right: u(2.4), height: u(6), maxWidth: u(18) }} />
       )}
       {countdown && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-center font-semibold" style={{ fontSize: '2.2cqw', padding: '1cqw', background: 'rgba(0,0,0,.45)', color: '#fff' }}>
-          Service starts in <span className="font-mono" style={{ marginLeft: '0.8cqw' }}>{countdown}</span>
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-center font-semibold" style={{ fontSize: u(2.2), padding: u(1), background: 'rgba(0,0,0,.45)', color: '#fff' }}>
+          Service starts in <span className="font-mono" style={{ marginLeft: u(0.8) }}>{countdown}</span>
         </div>
       )}
     </div>

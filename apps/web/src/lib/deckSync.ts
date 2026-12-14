@@ -4,10 +4,11 @@
  * move with them. Songs added afterwards get automatic slides (see mergeDeck); nothing typed is lost.
  */
 import type { Folder, FolderItem } from './db';
+import { isMessage } from './message';
 import type { DeckSlide } from './sets';
 
 const sameContent = (a: FolderItem, b: FolderItem) =>
-  a.songId === b.songId && a.kind === b.kind && a.title === b.title && a.text === b.text && a.perSlide === b.perSlide;
+  a.songId === b.songId && a.kind === b.kind && a.title === b.title && a.text === b.text && a.msg === b.msg && a.perSlide === b.perSlide;
 
 /** The lineup items that have slides in the edited deck (older lineups: all of them). */
 export const deckItemIds = (f: Pick<Folder, 'items' | 'deckItems'>): string[] => f.deckItems ?? f.items.map((i) => i.uid);
@@ -46,7 +47,9 @@ export function mergeDeck(folder: { deck?: DeckSlide[]; deckItems?: string[]; it
     if (!slides.length) continue;
     let pos = 0;
     out.forEach((s, n) => { if (s.itemIndex < k) pos = n + 1; });
-    out.splice(pos, 0, ...slides);
+    // A new message slide looks like the message slides around it (background, font…).
+    const near = isMessage(folder.items[k]) ? [out[pos - 1], out[pos]].find((s) => s?.style && isMessage(folder.items![s.itemIndex])) : undefined;
+    out.splice(pos, 0, ...(near ? slides.map((s) => ({ ...s, style: { ...near.style } })) : slides));
   }
   return out;
 }

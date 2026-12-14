@@ -56,7 +56,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         )}
       </div>
       {/* One scroll area for everything, so nothing is squeezed into a tiny box on short screens. */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-6 safe-bottom flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-6 safe-bottom flex flex-col">
         <nav className="space-y-0.5 pt-2" aria-label="Main">
           {[...NAV, ...NAV_MORE].map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => row(isActive)}>
@@ -165,7 +165,7 @@ export function Layout() {
       <main className={`flex-1 min-w-0 overflow-x-clip ${immersive ? '' : 'pb-24 md:pb-0'}`}>
         {/* Phone & tablet top bar: ☰ opens the menu (sidebar). Scrolls away with the page. */}
         {topBar && (
-          <div className="no-print md:hidden flex items-center gap-1 h-12 px-2 border-b border-line/40 bg-surface/60">
+          <div className="app-topbar no-print md:hidden flex items-center gap-1 h-12 px-2 border-b border-line/40 bg-surface/60">
             <button className="icon-btn h-10 w-10" onClick={() => setDrawer(true)} aria-label="Open menu" title="Menu">
               <Menu size={22} />
             </button>

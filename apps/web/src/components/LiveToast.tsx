@@ -20,13 +20,14 @@ export function useToasts() {
 }
 
 /** Shown above everything, sheets included, so the leader sees it while pairing. */
-export function Toasts({ toasts }: { toasts: Toast[] }) {
+export function Toasts({ toasts: all, compact = false }: { toasts: Toast[]; /** Only the newest, over the title: never over the leader's buttons. */ compact?: boolean }) {
+  const toasts = compact ? all.slice(-1) : all;
   if (!toasts.length) return null;
   return (
-    <div className="fixed top-3 inset-x-0 z-[110] flex flex-col items-center gap-2 px-3 pointer-events-none" role="status" aria-live="polite">
+    <div className={`fixed ${compact ? 'top-1.5' : 'top-3'} inset-x-0 z-[110] flex flex-col items-center gap-2 px-3 pointer-events-none`} role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id}
-          className={`max-w-md w-auto rounded-2xl px-4 py-3 shadow-2xl text-sm font-semibold flex items-center gap-2 ${t.tone === 'ok' ? 'bg-ok text-white' : 'bg-praise text-white'}`}
+          className={`max-w-md w-auto rounded-2xl ${compact ? 'px-3 py-2 leading-tight' : 'px-4 py-3'} shadow-2xl text-sm font-semibold flex items-center gap-2 ${t.tone === 'ok' ? 'bg-ok text-white' : 'bg-praise text-white'}`}
           style={{ animation: 'toast-in .25s ease both' }}>
           {t.tone === 'ok' ? <CheckCircle2 size={18} className="shrink-0" /> : <AlertTriangle size={18} className="shrink-0" />}
           {t.text}

@@ -18,6 +18,8 @@ export interface FolderItem {
   minutes?: number;
   /** Linked reusable slide page (My slide pages): its title/text are used live. title/text keep a copy. */
   pageId?: string;
+  /** Part of the Message (the pastor's section), and what it is. */
+  msg?: 'topic' | 'point' | 'verse' | 'text';
   /** Lines per slide for long lists. */
   perSlide?: number;
 }

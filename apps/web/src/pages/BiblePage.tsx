@@ -4,6 +4,7 @@ import { BookOpen, Check, Copy, Download, Loader2, Plus, Trash2, ChevronLeft, Ch
 import { BIBLE_BOOKS, findBibleRefs, formatBibleRef, type BibleRef } from '@psalter/core';
 import { TRANSLATIONS, bookName, chapterCount, getPassage, passageLines, searchBible, searchWords, translationById, useBible, wordRegex, type Passage, type SearchHit } from '../lib/bible';
 import { useSets, noteItem } from '../lib/sets';
+import { insertMessage, messageItem } from '../lib/message';
 import { PageHeader, Segmented } from '../components/ui';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
@@ -206,6 +207,7 @@ export function BiblePage() {
 function AddToLineup({ passages, onClose, onDone }: { passages: Passage[]; onClose: () => void; onDone: (id: string) => void }) {
   const { sets, loaded, load, updateItems } = useSets();
   const [both, setBoth] = useState(passages.length > 1);
+  const [message, setMessage] = useState(true);
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
@@ -219,7 +221,7 @@ function AddToLineup({ passages, onClose, onDone }: { passages: Passage[]; onClo
       lines.push(...passageLines(p));
     }
     const title = `${passages[0]!.ref}${use.length === 1 ? ` (${use[0]!.translation.short})` : ''}`;
-    await updateItems(id, (items) => [...items, { ...noteItem(title, lines.join('\n')), perSlide: 2 }]);
+    await updateItems(id, (items) => (message ? insertMessage(items, messageItem({ msg: 'verse', title, text: lines.join('\n') })) : [...items, { ...noteItem(title, lines.join('\n')), perSlide: 2 }]));
     onDone(id);
   };
   return (
@@ -230,7 +232,10 @@ function AddToLineup({ passages, onClose, onDone }: { passages: Passage[]; onClo
             <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} /> Both translations ({passages.map((p) => p.translation.short).join(' + ')})
           </label>
         )}
-        <p className="text-xs text-muted px-1">Becomes slides with 2 verses each. You can change it in the lineup.</p>
+        <label className="flex items-center gap-2 text-sm px-1 cursor-pointer">
+          <input type="checkbox" checked={message} onChange={(e) => setMessage(e.target.checked)} /> In the Message (the pastor&apos;s section)
+        </label>
+        <p className="text-xs text-muted px-1">Long passages continue on more slides. You can change it in the lineup.</p>
         {list.map((s) => {
           const t = lineupTitle(s);
           return (

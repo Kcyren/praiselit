@@ -26,6 +26,9 @@ import { MenuItem, Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
 import { openFullPage } from '../lib/backStack';
 import { VerseSuggest, withVerses } from '../components/VerseSuggest';
+import { beforeMessage, insertMessage, isMessage, lineupBlocks, messageItem } from '../lib/message';
+import { MessageSection } from '../components/MessageSection';
+import { MessageSheet } from '../components/MessageSheet';
 
 export function SetPage() {
   const { id = '' } = useParams();
@@ -36,6 +39,7 @@ export function SetPage() {
   const folder = sets.find((s) => s.id === id);
   const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship'; inLineup?: Set<string> }>(null);
   const [notePicker, setNotePicker] = useState(false);
+  const [newMessage, setNewMessage] = useState(false);
   const pages = usePages((s) => s.pages);
   const [menu, setMenu] = useState(false);
   const [byTitle, setByTitle] = useState(false);
@@ -68,6 +72,7 @@ export function SetPage() {
 
   const [keyFor, setKeyFor] = useState<string | null>(null);
   const items = folder?.items ?? [];
+  const blocks = lineupBlocks(items);
   const songCount = items.filter((i) => i.kind === 'song').length;
   const lineupSongIds = () => new Set(items.flatMap((i) => (i.songId ? [i.songId] : [])));
   const totals = useMemo(() => {
@@ -96,9 +101,10 @@ export function SetPage() {
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
     void updateItems(folder.id, (list) => {
-      const from = list.findIndex((i) => i.uid === e.active.id);
-      const to = list.findIndex((i) => i.uid === e.over!.id);
-      return arrayMove(list, from, to);
+      // The message moves as one block.
+      const groups = lineupBlocks(list).map((b) => list.slice(b.first, b.first + b.count));
+      const from = groups.findIndex((g) => g[0]!.uid === e.active.id), to = groups.findIndex((g) => g[0]!.uid === e.over!.id);
+      return from < 0 || to < 0 ? list : arrayMove(groups, from, to).flat();
     });
   };
 
@@ -178,10 +184,17 @@ export function SetPage() {
           </div>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={items.map((i) => i.uid)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={blocks.map((b) => items[b.first]!.uid)} strategy={verticalListSortingStrategy}>
               <ol className="space-y-0">
-                {items.map((item, idx) => {
-                  const next = items[idx + 1];
+                {blocks.map((b, idx) => {
+                  const item = items[b.first]!, last = items[b.first + b.count - 1]!, next = items[b.first + b.count];
+                  const link = next && <Connector a={last} b={next} onNote={(t) => setItem(last.uid, { transition: t })} onUseKey={() => undefined} />;
+                  if (b.message) return (
+                    <li key="message">
+                      <MessageSection entries={items.slice(b.first, b.first + b.count)} index={idx} onItems={(fn) => void updateItems(folder.id, fn)} />
+                      {link}
+                    </li>
+                  );
                   return (
                     <li key={item.uid}>
                       <SortableItem item={item} index={idx} onKey={() => setKeyFor(item.uid)} onChange={(p) => setItem(item.uid, p)} onRemove={() => updateItems(folder.id, (l) => l.filter((i) => i.uid !== item.uid))} />
@@ -206,6 +219,12 @@ export function SetPage() {
           <AddBtn label="Song by title" sub="Not in the Library" onClick={() => setByTitle(true)} />
           <AddBtn label="Other item" sub="Prayer, offering…" onClick={() => setNotePicker(true)} />
         </div>
+        {!items.some(isMessage) && (
+          <button onClick={() => setNewMessage(true)} className="mt-2 w-full min-h-[64px] rounded-xl border-2 border-dashed border-accent/50 hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-3 text-center">
+            <span className="flex items-center gap-1 text-sm font-semibold"><Plus size={16} /> Message (for the pastor)</span>
+            <span className="text-[0.6875rem] text-muted">Topic, points and Bible verses in their own section, apart from the songs</span>
+          </button>
+        )}
         <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. A song added by title shows as a title slide until you add its words. Hold and drag ⋮⋮ to change the order.</p>
       </div>
 
@@ -237,6 +256,8 @@ export function SetPage() {
         />
       )}
 
+      {newMessage && <MessageSheet kind="topic" onClose={() => setNewMessage(false)} onSave={(d) => { void updateItems(folder.id, (l) => insertMessage(l, messageItem(d))); setNewMessage(false); }} />}
+
       {notePicker && (
         <Sheet title="Add a service item" onClose={() => setNotePicker(false)}>
           <div className="px-2 pb-3 space-y-2">
@@ -249,7 +270,7 @@ export function SetPage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {pages.map((p) => (
-                  <button key={p.id} className="btn-soft justify-start h-auto py-2 text-left" onClick={() => { void updateItems(folder.id, (l) => [...l, pageItem(p)]); setNotePicker(false); }}>
+                  <button key={p.id} className="btn-soft justify-start h-auto py-2 text-left" onClick={() => { void updateItems(folder.id, (l) => [...l.slice(0, beforeMessage(l)), pageItem(p), ...l.slice(beforeMessage(l))]); setNotePicker(false); }}>
                     <FileText size={16} className="shrink-0" />
                     <span className="min-w-0">
                       <span className="block truncate">{p.title}</span>
@@ -264,7 +285,12 @@ export function SetPage() {
           <div className="section-title px-2 pb-2 pt-1">Quick items</div>
           <div className="grid grid-cols-2 gap-2 px-2">
             {NOTE_PRESETS.map((p) => (
-              <button key={p} className="btn-soft justify-start" onClick={() => { void updateItems(folder.id, (l) => [...l, noteItem(p)]); setNotePicker(false); }}>
+              <button key={p} className="btn-soft justify-start" onClick={() => {
+                setNotePicker(false);
+                if (p === 'Sermon') return setNewMessage(true);
+                const at = (l: FolderItem[]) => (['Communion', 'Altar Call', 'Benediction'].includes(p) ? l.length : beforeMessage(l));
+                void updateItems(folder.id, (l) => [...l.slice(0, at(l)), noteItem(p), ...l.slice(at(l))]);
+              }}>
                 {p}
               </button>
             ))}
@@ -323,7 +349,7 @@ function insertByType(list: FolderItem[], item: FolderItem, type: string | undef
     const w = list.findIndex((i) => typeOf(i) === 'worship');
     if (w >= 0) at = w;
   }
-  if (at < 0) at = list.length;
+  if (at < 0) at = beforeMessage(list);
   return [...list.slice(0, at), item, ...list.slice(at)];
 }
 
