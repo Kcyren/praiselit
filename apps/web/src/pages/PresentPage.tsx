@@ -582,10 +582,11 @@ function OutputWindow({ id, deck, style, kind, look, loopSlides }: {
             textShadow: look === 'bar' ? 'none' : '0 2px 8px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9)',
             fontFamily: 'Inter, system-ui, sans-serif',
             fontWeight: 700,
-            fontSize: '4.2vh',
+            // Every line of the slide shows; longer slides use smaller words.
+            fontSize: lines.length <= 2 ? '4.2vh' : lines.length <= 4 ? '3.6vh' : lines.length <= 6 ? '2.9vh' : '2.4vh',
             lineHeight: 1.3,
           }}>
-            {lines.slice(0, 2).map((l, i) => <div key={i}>{l}</div>)}
+            {lines.map((l, i) => <div key={i}>{l}</div>)}
           </div>
         )}
       </div>

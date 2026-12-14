@@ -1,8 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X, Plus, Users, Music, Download, Share2, FileUp } from 'lucide-react';
-import { ShareSetSheet } from '../components/ShareSet';
-import { packLibrary } from '../lib/share';
+import { ShareSongsSheet } from '../components/ShareSongs';
 import { guessLanguage, type SongRecord } from '@psalter/core';
 import { useLibrary } from '../lib/library';
 import { daysSince, useUserData } from '../lib/userdata';
@@ -108,7 +107,7 @@ export function LibraryPage() {
         actions={
           <>
             <IconLabel to="/import" icon={<Download size={20} />} label="Receive" title="Songs or a lineup a friend shared (QR / file)" />
-            <IconLabel icon={<Share2 size={20} />} label="Share" disabled={mineCount === 0} onClick={() => setSharing(true)} title={mineCount ? `Share all ${mineCount} of my songs` : 'Add your own songs first'} />
+            <IconLabel icon={<Share2 size={20} />} label="Share" disabled={mineCount === 0} onClick={() => setSharing(true)} title={mineCount ? `Choose from my ${mineCount} songs, or send them all` : 'Add your own songs first'} />
             <IconLabel to="/library/import" icon={<FileUp size={20} />} label="From files" title="Add songs from PDF, Word, PowerPoint or photos" />
             <Link to="/song/new/edit" className="btn-primary h-10 px-3 ml-1 shrink-0" aria-label="Add a song">
               <Plus size={18} /> <span>Add<span className="hidden min-[380px]:inline"> song</span></span>
@@ -116,7 +115,7 @@ export function LibraryPage() {
           </>
         }
       />
-      {sharing && <ShareSetSheet packed={packLibrary(songs)} onClose={() => setSharing(false)} />}
+      {sharing && <ShareSongsSheet songs={songs} onClose={() => setSharing(false)} />}
 
       <div className="sticky top-0 z-20 glass px-4 md:px-8 pt-1 pb-3 space-y-3">
         <div className="relative">
