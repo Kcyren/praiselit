@@ -205,7 +205,8 @@ const TOPICS: Topic[] = [
     steps: [
       <>Leader: open a lineup and tap <b>Lead live</b>. A <b>4-digit code</b> and QR code appear.</>,
       <>Everyone else: <b>Lead → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
-      <>Sharing a joined phone's screen to the projector? Tap <b>Slides only</b>: the slide fills the whole screen, and the Android app hides the time, battery and bottom bar. Tap once for <b>Exit full screen</b>.</>,
+      <>Sharing a joined phone's screen to the projector? Tap <b>Slides only</b>: the slide fills the whole screen, and the Android app hides the time, battery and bottom bar. Press <b>back twice</b> to close it, or press and hold for an Exit button.</>,
+      <><b>Projector window (computer):</b> while leading or joined, click <b>Projector</b>. A separate window shows only the slides and follows the leader, so you can pick that window in Zoom, OBS or any screen share. With a 2nd monitor it opens full screen there. Keys in either window: <b>&lt;</b> back, <b>&gt;</b> next, <b>B</b> black screen. In the projector window: <b>F</b> full screen, <b>Esc</b> closes it. Don't minimize it while sharing.</>,
       <>The leader taps a section (Verse, Chorus…) and every screen jumps there.</>,
       <>At the top while leading: <b>Repeat</b> and every part of the song. One tap moves everyone there and shows “↺ REPEAT CHORUS” or “↺ BACK TO VERSE 1” on every phone and the stage screen at once (not on the projector). Blue messages go to everyone, the others only to the band.</>,
       <><b>The Message:</b> a lineup has its own section for the pastor: topic, points and Bible verses (type <b>John 3:16</b> and the words come in). Add it in the lineup, or in the slide editor with <b>New slide</b>.</>,

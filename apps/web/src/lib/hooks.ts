@@ -83,22 +83,27 @@ export function scrollToSection(index: number, instant = false): void {
 /**
  * Foot pedals (AirTurn, PageFlip) and keyboards send PageUp/PageDown/arrow keys.
  */
-export function usePedalKeys(handlers: { next: () => void; prev: () => void; toggle?: () => void }): void {
+/** Also `<` and `>` (with or without Shift), and B for a black screen when `black` is given. */
+export function usePedalKeys(handlers: { next: () => void; prev: () => void; toggle?: () => void; black?: () => void }): void {
   const ref = useRef(handlers);
   ref.current = handlers;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t instanceof Element && t.closest('input, textarea, select, [contenteditable]')) return;
-      if (['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key)) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (['PageDown', 'ArrowRight', 'ArrowDown', '>', '.'].includes(e.key)) {
         e.preventDefault();
         ref.current.next();
-      } else if (['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
+      } else if (['PageUp', 'ArrowLeft', 'ArrowUp', '<', ','].includes(e.key)) {
         e.preventDefault();
         ref.current.prev();
       } else if (e.key === ' ' && ref.current.toggle) {
         e.preventDefault();
         ref.current.toggle();
+      } else if (e.key.toLowerCase() === 'b' && ref.current.black && !e.repeat) {
+        e.preventDefault();
+        ref.current.black();
       }
     };
     window.addEventListener('keydown', onKey);

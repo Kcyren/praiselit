@@ -38,6 +38,8 @@ export function SlideStage({
   const key = `${slideKey}|${black ? 'b' : ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, slide, black, role: 'still' }]);
   const last = useRef(key);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (key === last.current) {
       // Same slide, new content (e.g. edited text): just update it.
@@ -45,13 +47,14 @@ export function SlideStage({
       return;
     }
     last.current = key;
+    // Only a new slide ends the running transition; a refresh of the same slide must not.
+    window.clearTimeout(timer.current);
     if (instant || t === 'none') {
       setLayers([{ key, slide, black, role: 'still' }]);
       return;
     }
     setLayers((ls) => [{ ...ls[ls.length - 1]!, role: 'out' }, { key, slide, black, role: 'in' }]);
-    const timer = setTimeout(() => setLayers((ls) => ls.filter((l) => l.key === key).map((l) => ({ ...l, role: 'still' }))), ms + 40);
-    return () => clearTimeout(timer);
+    timer.current = window.setTimeout(() => setLayers((ls) => ls.filter((l) => l.key === key).map((l) => ({ ...l, role: 'still' }))), ms + 40);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, slide, black]);
 

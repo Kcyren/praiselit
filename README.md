@@ -31,6 +31,7 @@ Updating an installed app: see [docs/DOWNLOAD-APPS.md](docs/DOWNLOAD-APPS.md#upd
 - **Two people can lead:** Connect → **The pastor leads the message** gives the pastor a remote for the Message only. They can add a verse or point while preaching and send the band a quick word, while the song leader keeps the songs.
 - **New slide asks where it goes:** this song, the Message or a new song. Slides after a song typed in the editor (offering, message) are no longer saved into that song's words.
 - **Slides only, full screen:** a phone that joined can tap **Slides only** and share its screen. The slide fills the whole screen in any direction, and the Android app hides the time, battery and bottom bar. Clean mode, Present and the projector window fill the screen the same way.
+- **Projector window:** while leading or joined on a computer, **Projector** opens a separate window with only the slides. It follows the leader, so it can be picked in any screen share, and opens full screen on a 2nd monitor. Keys: `<` back, `>` next, `B` black screen, `F` full screen, `Esc` closes it. On a phone the slides fill the screen, nothing pops up, and back twice closes them.
 - **Part names typed as words** ("II Stanza:", "2nd Chorus:") are read as parts of the song, not as lyrics.
 - **Slides:** edits save by themselves, and PDF and PowerPoint use the edited slides.
 - **Adding songs:** lyrics-only songs and several songs in one file or paste are recognised better, and they all go into My Songs.

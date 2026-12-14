@@ -44,7 +44,7 @@ export async function openOnSecondScreen(url: string, name: string): Promise<Ope
         const win = window.open(
           url,
           name,
-          `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`,
+          `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight},fullscreen`,
         );
         if (!win) return 'blocked';
         return 'second-screen';
@@ -55,6 +55,23 @@ export async function openOnSecondScreen(url: string, name: string): Promise<Ope
   }
   const win = window.open(url, name, 'popup,width=1280,height=720');
   return win ? 'window' : 'blocked';
+}
+
+/**
+ * The projector window: only the slides, following the leader. It is a window of its own, so it can be
+ * picked in a screen share. With `key` (the leader and helpers) its keys move the slides too.
+ * Returns what to tell the person.
+ */
+export async function openProjector(code: string, key?: string): Promise<{ result: OpenResult; say: string }> {
+  const url = `${location.origin}/live/${code}?role=display&win=1${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+  const result = await openOnSecondScreen(url, 'psalter-display');
+  const keys = key ? 'Keys: < > move the slides, B black screen, Esc closes it.' : 'B = black screen, Esc closes it.';
+  return {
+    result,
+    say: result === 'second-screen' ? `Projector opened on the other screen. ${keys}`
+      : result === 'window' ? `Projector window opened. Choose it in your screen share, or press F in it for full screen. ${keys}`
+        : 'The projector window was blocked: allow pop-ups for Psalter and try again.',
+  };
 }
 
 /** Device type, to show the connection options that fit. */

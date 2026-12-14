@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDoubleBack } from './backStack';
 import { IS_ANDROID_APP } from './platform';
 
 /**
@@ -57,6 +58,41 @@ export function useFullScreen(on = true, web = true): void {
       if (mine && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     };
   }, [on, web]);
+}
+
+let switching = false;
+/** Full screen on / off, staying on the slides (F or double-click). */
+export function toggleFullScreen(): void {
+  if (!document.fullscreenElement) return void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  switching = true;
+  void document.exitFullscreen().catch(() => undefined);
+}
+
+/**
+ * Leaving a slides-only screen: Esc, leaving the browser's full screen (it keeps Esc to itself), or
+ * the phone's back twice.
+ */
+export function useSlidesExit(onExit: () => void, active = true): void {
+  const ref = useRef(onExit);
+  ref.current = onExit;
+  useDoubleBack(onExit, active);
+  useEffect(() => {
+    if (!active) return;
+    let was = !!document.fullscreenElement;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && ref.current();
+    const onFull = () => {
+      const now = !!document.fullscreenElement;
+      if (was && !now && !switching) ref.current();
+      switching = false;
+      was = now;
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFull);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFull);
+    };
+  }, [active]);
 }
 
 /** Android app: a phone held sideways has little height, so its bars are hidden on every screen. */

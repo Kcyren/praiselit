@@ -1,4 +1,5 @@
-import { useFullScreen } from '../lib/fullscreen';
+import { useFullScreen, useSlidesExit } from '../lib/fullscreen';
+import { SlidesHint } from '../components/SlidesHint';
 import { webOrigin } from '../lib/platform';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -250,9 +251,9 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
-      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
-      else if (e.key.toLowerCase() === 'b' || e.key === '.') toggleBlack();
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', '>', '.'].includes(e.key)) { e.preventDefault(); go(1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', '<', ','].includes(e.key)) { e.preventDefault(); go(-1); }
+      else if (e.key.toLowerCase() === 'b') toggleBlack();
       else if (e.key.toLowerCase() === 'f') void document.documentElement.requestFullscreen?.().catch(() => {});
       else if (e.key === 'Home') jump(0);
       else if (e.key === 'End') jump(deck.length - 1);
@@ -617,8 +618,8 @@ function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
   children: React.ReactNode; onExit: () => void; onNext: () => void; onPrev: () => void; onBlack: () => void; black: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [chrome, setChrome] = useState(true);
-  useBackCloses(onExit);
+  const [chrome, setChrome] = useState(false);
+  useSlidesExit(onExit);
   useSwipe(box, { onNext, onPrev });
   useLongPress(box, () => setChrome(true));
   useEffect(() => {
@@ -645,7 +646,7 @@ function CleanPresent({ children, onExit, onNext, onPrev, onBlack, black }: {
           <button className="h-12 px-3 rounded-xl bg-white/15 hover:bg-white/25 flex items-center gap-1 text-sm font-semibold" onClick={onExit}><X size={16} /> Exit</button>
         </div>
       </div>
-      {chrome && <div className="absolute top-3 inset-x-0 text-center text-white/70 text-xs pointer-events-none">Swipe or tap the sides · press and hold for buttons</div>}
+      <SlidesHint />
     </div>
   );
 }

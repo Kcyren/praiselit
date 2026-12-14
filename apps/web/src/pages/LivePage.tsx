@@ -7,8 +7,10 @@ import {
   Pencil,
   Maximize,
 } from 'lucide-react';
-import { useFullScreen } from '../lib/fullscreen';
-import { useBackCloses } from '../lib/backStack';
+import { toggleFullScreen, useFullScreen, useSlidesExit } from '../lib/fullscreen';
+import { openProjector } from '../lib/screens';
+import { SlidesHint } from '../components/SlidesHint';
+import { closeFullPage, opensInPlace } from '../lib/backStack';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { cueText, liveDeck, liveParts, moveTo, partNow, repeatParts, slideAt, slideWords, type LivePart } from '../lib/liveDeck';
@@ -37,7 +39,7 @@ import { Tip } from '../components/Tip';
 import { SlideStage } from '../components/SlideStage';
 import { WelcomeLoop } from '../components/WelcomeLoop';
 import { EMPTY_PROFILE, parseLocalDateTime, type Announcement } from '../lib/church';
-import { useSwipe } from '../lib/swipe';
+import { useLongPress, useSwipe } from '../lib/swipe';
 import { IS_DESKTOP_APP, IS_ANDROID_APP } from '../lib/platform';
 import { TabletHubSwitch } from '../components/TabletHub';
 import { deviceKind } from '../lib/screens';
@@ -328,7 +330,8 @@ function LiveFollow({ code }: { code: string }) {
   const [addPerson, setAddPerson] = useState(false);
   // This phone shows only the slide (for sharing its screen to the projector).
   const [slidesOnly, setSlidesOnly] = useState(false);
-  useBackCloses(() => setSlidesOnly(false), slidesOnly);
+  // A window of its own with only the slides (opened by openProjector).
+  const win = params.get('win') === '1';
   const gotSet = useRef(false);
   const toast = useToasts();
   // Was this phone ever reached through a direct link or the hub? Then losing every link
@@ -357,7 +360,7 @@ function LiveFollow({ code }: { code: string }) {
         // The first lineup from the leader = this device is really connected: say so.
         if (!gotSet.current && role !== 'display' && role !== 'overlay') toast.push(`Connected! You're following the leader as ${ROLE_NAME[role]}.`);
         gotSet.current = true;
-        if (role !== 'overlay') rememberSession(code, role, role === 'controller' ? { key: ctlKey, ...(params.get('part') === 'message' ? { part: 'message' } : {}) } : undefined);
+        if (role !== 'overlay' && !win) rememberSession(code, role, role === 'controller' ? { key: ctlKey, ...(params.get('part') === 'message' ? { part: 'message' } : {}) } : undefined);
         setSet(m.set);
       } else if (m.t === 'pos') {
         setPos(m.pos);
@@ -469,6 +472,11 @@ function LiveFollow({ code }: { code: string }) {
       />
     );
 
+  const projector = () => {
+    if (opensInPlace()) return setSlidesOnly(true);
+    void openProjector(code, ctlKey || undefined).then((r) => (r.result === 'blocked' ? setSlidesOnly(true) : toast.push(r.say)));
+  };
+  if (!set && win) return <ProjectorWaiting onExit={() => closeFullPage(nav, '/live')} />;
   if (!set)
     return (
       <WaitingScreen
@@ -479,19 +487,22 @@ function LiveFollow({ code }: { code: string }) {
       />
     );
 
-  if (role === 'controller' && params.get('part') === 'message')
+  if (role === 'controller' && !slidesOnly && params.get('part') === 'message')
     return (
       <>
         <Toasts compact toasts={toast.toasts} />
         {cutOff && <div className="bg-danger text-white text-sm font-semibold py-2 px-4 text-center" role="alert">Lost the link to the leader. Reconnecting…</div>}
-        <PastorView set={set} parts={deckParts} pos={pos} style={style} title={cur?.song?.title ?? cur?.item.title} onLeave={leave}
+        <PastorView onProjector={projector} set={set} parts={deckParts} pos={pos} style={style} title={cur?.song?.title ?? cur?.item.title} onLeave={leave}
           send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) })}
           add={(draft, show) => transportRef.current?.send({ t: 'add', key: ctlKey, id: uid(), draft, show })} />
       </>
     );
-  if (role === 'controller')
+  if (role === 'controller' && !slidesOnly)
     return (
+      <>
+      <Toasts compact toasts={toast.toasts} />
       <ControllerView
+        onProjector={projector}
         set={set}
         resolved={resolved}
         parts={deckParts}
@@ -500,12 +511,13 @@ function LiveFollow({ code }: { code: string }) {
         // The leader checks the key, applies the move and re-broadcasts it to everyone.
         send={(patch) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) })}
       />
+      </>
     );
   const addBtn = transportRef.current ? (
     <>
       <div className="fixed bottom-4 right-4 z-[55] flex gap-2">
-        <button className="btn-soft h-11 px-3 text-sm shadow-lift" onClick={() => setSlidesOnly(true)} title="Only the slide, full screen (for sharing this screen)">
-          <Maximize size={16} /> Slides only
+        <button className="btn-soft h-11 px-3 text-sm shadow-lift" onClick={projector} title="Only the slides, full screen (for the projector or a screen share)">
+          <Maximize size={16} /> {opensInPlace() ? 'Slides only' : 'Projector window'}
         </button>
         {(status?.peers.length || status?.online !== 'on') && (
           <button className="btn-soft h-11 px-3 text-sm shadow-lift" onClick={() => setAddPerson(true)} title="Let the next person join through your phone (no internet needed)">
@@ -528,8 +540,9 @@ function LiveFollow({ code }: { code: string }) {
     // A projector window opened by the leader carries the control key: it can move the slides too.
     const sendCtl = (patch: Partial<LivePos>) => transportRef.current?.send({ t: 'ctl', key: ctlKey, pos: ctlPos(pos, patch, resolved) });
     const sections = cur?.parsed?.sections ?? [];
-    const control = role === 'display' && ctlKey
+    const control = (role === 'display' || slidesOnly) && ctlKey
       ? {
+          black: () => sendCtl({ black: !pos.black }),
           next: () => {
             if (at >= 0) return void (at + 1 < deckParts.length && sendCtl(moveTo(deckParts, at + 1)!));
             if (pos.title) sendCtl({ section: pos.section });
@@ -545,8 +558,8 @@ function LiveFollow({ code }: { code: string }) {
         }
       : undefined;
     const lock = params.get('lock') === '1';
-    const exit = slidesOnly ? () => setSlidesOnly(false) : role === 'display' && !ctlKey && !lock ? () => setRole(null) : undefined;
-    const lyrics = <BigLyrics onExit={exit} pos={pos} slide={slide} at={at} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={slidesOnly || role === 'display'} style={style} control={control} set={set} lock={lock} />;
+    const exit = win ? () => closeFullPage(nav, '/live') : slidesOnly ? () => setSlidesOnly(false) : role === 'display' && !ctlKey && !lock ? () => setRole(null) : undefined;
+    const lyrics = <BigLyrics onExit={exit} win={win} pos={pos} slide={slide} at={at} parsed={cur?.parsed} title={cur?.song?.title ?? cur?.item.title} artist={cur?.song?.artist} slides={slidesOnly || role === 'display'} style={style} control={control} set={set} lock={lock} />;
     // Congregation phones can add the next person too; a projector screen shows only slides.
     return role === 'audience' && !slidesOnly ? <>{notices}{lostBanner}{addBtn}{lyrics}</> : lyrics;
   }
@@ -586,6 +599,13 @@ function WaitingScreen({ code, status, onLeave, onScan }: { code: string; status
   );
 }
 
+/** The projector window before the lineup arrives. */
+function ProjectorWaiting({ onExit }: { onExit: () => void }) {
+  useSlidesExit(onExit);
+  useEffect(() => { document.title = 'Psalter projector'; }, []);
+  return <div className="fixed inset-0 bg-black grid place-items-center text-white/40 text-sm">Waiting for the leader… (Esc closes)</div>;
+}
+
 /** A helper's move, with the title slide rule applied (same as the leader's console). */
 function ctlPos(pos: LivePos, patch: Partial<LivePos>, resolved: ReturnType<typeof useResolved>): LivePos {
   const moved = patch.item !== undefined || patch.section !== undefined;
@@ -597,28 +617,41 @@ function sectionLines(parsed: ParsedSong | undefined, i: number): string[] {
   return (parsed?.sections[i]?.lines.filter((l) => l.kind === 'lyric') as { text: string }[] | undefined)?.map((l) => l.text) ?? [];
 }
 
-function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, control, set, lock, onExit }: {
+function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, control, set, lock, onExit, win = false }: {
   pos: LivePos; parsed?: ParsedSong; title?: string; artist?: string; slides: boolean; style: SlideStyle;
   /** The exact slide (and its number), when the leader's slides were edited by hand. */
   slide?: DeckSlide; at?: number;
   /** Present when this screen was opened by the leader: tap / arrow keys move the slides. */
-  control?: { next: () => void; prev: () => void };
+  control?: { next: () => void; prev: () => void; black: () => void };
   set?: SharedSet;
   /** Projector screen joined by QR: no hints, just slides. */
   lock?: boolean;
-  /** Only slides on a joined phone: a tap shows an Exit button for a moment. */
+  /** Leaves the slides-only screen: Esc, back twice, or press and hold for an Exit button. */
   onExit?: () => void;
+  /** A projector window: nothing ever shows over the slides; clicking it never moves them. */
+  win?: boolean;
 }) {
-  useFullScreen(slides);
-  const [exitShown, setExitShown] = useState(true);
+  useFullScreen(slides, !win);
+  useSlidesExit(() => onExit?.(), slides && !!onExit);
+  const [exitShown, setExitShown] = useState(false);
+  const screenRef = useRef<HTMLDivElement>(null);
+  useLongPress(screenRef, () => !win && setExitShown(true));
+  // Without the leader's key, B makes only this screen black.
+  const [dark, setDark] = useState(false);
   useEffect(() => {
-    if (!slides) return setExitShown(true);
+    if (!slides) return;
+    const onKey = (e: KeyboardEvent) => e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && toggleFullScreen();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [slides]);
+  useEffect(() => {
     if (!exitShown) return;
     const t = setTimeout(() => setExitShown(false), 3000);
     return () => clearTimeout(t);
-  }, [slides, exitShown]);
+  }, [exitShown]);
   // Welcome loop before the service. This screen also starts by itself at the service time
   // (in case the leader's phone is asleep), then stays on the first slide.
+  useEffect(() => { if (win) document.title = 'Psalter projector'; }, [win]);
   const startAt = useMemo(() => parseLocalDateTime(set?.scheduledAt), [set?.scheduledAt]);
   const [selfStarted, setSelfStarted] = useState(false);
   useEffect(() => {
@@ -668,22 +701,23 @@ function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, 
     if (pos.section > 0) setTitleUntil(0);
   }, [pos.section]);
   const [hintVisible, setHintVisible] = useState(false);
-  usePedalKeys(control ? { next: control.next, prev: control.prev } : { next: () => {}, prev: () => {} });
+  usePedalKeys({ next: () => control?.next(), prev: () => control?.prev(), black: slides ? () => (control ? control.black() : setDark((d) => !d)) : undefined });
   const showTitle = (pos.title !== undefined ? pos.title : Date.now() < titleUntil) && !!title;
 
   if (slides)
     return (
       <div
-        className={`fixed inset-0 bg-black ${control && !lock ? 'cursor-pointer' : 'cursor-none'}`}
-        onDoubleClick={() => void document.documentElement.requestFullscreen?.()}
+        ref={screenRef}
+        className={`fixed inset-0 bg-black select-none ${win ? (hintVisible ? 'cursor-default' : 'cursor-none') : control && !lock ? 'cursor-pointer' : 'cursor-none'}`}
+        onDoubleClick={() => (win ? toggleFullScreen() : void document.documentElement.requestFullscreen?.().catch(() => undefined))}
         onMouseMove={() => {
-          if (!control) return;
+          if (!control && !win) return;
           setHintVisible(true);
           window.clearTimeout((window as unknown as { __h?: number }).__h);
           (window as unknown as { __h?: number }).__h = window.setTimeout(() => setHintVisible(false), 2000);
         }}
         onClick={(e) => {
-          if (!control) return setExitShown(true);
+          if (!control || win || exitShown) return;
           const left = e.clientX < window.innerWidth / 3;
           if (left) control.prev();
           else control.next();
@@ -698,7 +732,7 @@ function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, 
               slide={slide ?? (showTitle ? { kind: 'title', title, subtitle: artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines, itemIndex: pos.item })}
               slideKey={slide ? `s${at}` : `${pos.item}-${pos.section}-${showTitle ? 't' : 'l'}`}
               style={showTitle && !slide ? { ...style, titleBox: style.titleBox ?? true } : style}
-              black={pos.black}
+              black={pos.black || dark}
               dir={dir}
               animate
             />
@@ -710,12 +744,13 @@ function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, 
             <X size={18} /> Exit full screen
           </button>
         )}
+        {onExit && !win && <SlidesHint move={!!control} />}
         {lock && !hidden && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/90 text-sm px-4 py-2 pointer-events-none">
             Projector screen · double-tap for full screen
           </div>
         )}
-        {control && hintVisible && !lock && (
+        {control && hintVisible && !lock && !win && !onExit && (
           <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/90 text-sm px-4 py-2">
             Click or tap: right side = next, left side = back · ← → keys work too · double-click = full screen
           </div>
@@ -926,7 +961,8 @@ function BandNote({ note }: { note: LivePos['band'] }) {
 }
 
 /** A helper who received the leader's "Share control" link: moves the slides for everyone. */
-function ControllerView({ set, resolved, parts, pos, onLeave, send }: {
+function ControllerView({ set, resolved, parts, pos, onLeave, send, onProjector }: {
+  onProjector: () => void;
   set: SharedSet; resolved: ReturnType<typeof useResolved>; parts: LivePart[]; pos: LivePos; onLeave: () => void; send: (patch: Partial<LivePos>) => void;
 }) {
   const cur = resolved[pos.item];
@@ -949,7 +985,7 @@ function ControllerView({ set, resolved, parts, pos, onLeave, send }: {
     else if (d === 1 && pos.item < resolved.length - 1) send({ item: pos.item + 1, section: 0 });
     else if (d === -1 && pos.item > 0) send({ item: pos.item - 1, section: 0 });
   };
-  usePedalKeys({ next: () => step(1), prev: () => step(-1) });
+  usePedalKeys({ next: () => step(1), prev: () => step(-1), black: () => send({ black: !pos.black }) });
   return (
     <div className="min-h-screen pb-28">
       <header className="sticky top-0 z-30 glass border-b border-line/60">
@@ -959,6 +995,7 @@ function ControllerView({ set, resolved, parts, pos, onLeave, send }: {
             <div className="font-semibold truncate">Helper control · {set.name}</div>
             <div className="text-xs text-muted">You are moving the slides for everyone</div>
           </div>
+          <button className="btn-soft h-11 px-3 text-sm" onClick={onProjector} title="Only the slides, full screen"><Tv size={17} /> Projector</button>
         </div>
       </header>
       <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Mic, Music, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Mic, Music, Plus, Tv, X } from 'lucide-react';
 import type { SharedSet } from '../lib/share';
 import type { LivePos } from '../lib/live';
 import type { SlideStyle } from '../lib/sets';
@@ -16,7 +16,8 @@ const CALLS = ['Band, please come up', 'Play softly', 'Get ready', 'Stop the mus
  * The pastor's own remote: only the Message. It never moves the songs, and the song leader keeps theirs;
  * both are connected at the same time and whoever taps shows their slide.
  */
-export function PastorView({ set, parts, pos, style, title, onLeave, send, add }: {
+export function PastorView({ set, parts, pos, style, title, onLeave, send, add, onProjector }: {
+  onProjector: () => void;
   set: SharedSet; parts: LivePart[]; pos: LivePos; style: SlideStyle;
   /** The song showing now, if any. */
   title?: string;
@@ -44,7 +45,7 @@ export function PastorView({ set, parts, pos, style, title, onLeave, send, add }
     if (m) send(m);
   };
   const step = (d: 1 | -1) => (on ? show(here + d) : d === 1 ? show(here) : undefined);
-  usePedalKeys({ next: () => step(1), prev: () => step(-1) });
+  usePedalKeys({ next: () => step(1), prev: () => step(-1), black: () => send({ black: !pos.black }) });
   const listBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (on) listBtn.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [on, here]);
   const slide = parts[mine[here] ?? -1]?.slide;
@@ -61,6 +62,7 @@ export function PastorView({ set, parts, pos, style, title, onLeave, send, add }
               {note || (pos.loop ? 'On the screens: the welcome loop' : pos.black ? 'The screens are black' : on ? `Your slide ${here + 1} of ${mine.length} is on the screens` : `On the screens: ${title ?? 'songs'}`)}
             </div>
           </div>
+          <button className="h-11 w-11 shrink-0 grid place-items-center rounded-xl bg-raised" onClick={onProjector} aria-label="Projector: only the slides, full screen" title="Only the slides, full screen"><Tv size={18} /></button>
           <button className={`h-11 px-3 rounded-xl text-sm font-semibold flex items-center gap-1.5 ${pos.black ? 'bg-ink text-bg' : 'bg-raised'}`} onClick={() => send({ black: !pos.black })}>
             {pos.black ? <Eye size={17} /> : <EyeOff size={17} />} {pos.black ? 'Show' : 'Black'}
           </button>

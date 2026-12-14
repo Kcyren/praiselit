@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useFullScreen } from '../lib/fullscreen';
-import { useBackCloses } from '../lib/backStack';
+import { useFullScreen, useSlidesExit } from '../lib/fullscreen';
+import { openProjector } from '../lib/screens';
+import { SlidesHint } from '../components/SlidesHint';
+import { opensInPlace } from '../lib/backStack';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Minus, Plus, EyeOff, Eye, Users, Guitar, MonitorSpeaker, Tv, Wifi, WifiOff,
@@ -364,7 +366,12 @@ export function LiveLeader({ setId }: { setId: string }) {
     if (pos.title || !hasTitle(pos.item) || pos.section !== 0) return jump(Math.max(0, active - 1));
     go({ item: pos.item, section: 0, black: false, title: true });
   }, [onDeck, at, deckParts, pos.title, pos.item, pos.section, hasTitle, go, jump, parts, active]);
-  usePedalKeys({ next: () => step(1), prev: () => step(-1) });
+  usePedalKeys({ next: () => step(1), prev: () => step(-1), black: () => go({ black: !pos.black }) });
+  /** Only the slides: a window of its own on a computer, this whole screen on a phone. */
+  const projector = () => {
+    if (opensInPlace()) { setSheet(null); return setClean(true); }
+    void openProjector(code, ctlKey).then((r) => toast.push(r.say));
+  };
   const countdown = useCountdown(pos.timer);
 
   /** The message entry last shown, to go on there after a song. */
@@ -515,6 +522,11 @@ export function LiveLeader({ setId }: { setId: string }) {
             aria-label={showSlide ? 'Hide the slide on this screen' : 'Show the slide on this screen'} title={showSlide ? 'Hide the slide on this screen' : 'Show the slide on this screen'}>
             <Presentation size={19} />
           </button>
+          {wide && (
+            <button className="btn-soft h-11 px-3" onClick={projector} title="Open a window with only the slides, for the projector or your screen share">
+              <Tv size={18} /> <span className="text-sm">Projector</span>
+            </button>
+          )}
           <button onClick={() => setSheet('connect')} className="btn-primary h-11 px-3 sm:px-4" title="Connect phones, projector, livestream">
             <Link2 size={18} />
             <span className="text-sm">Connect</span>
@@ -578,6 +590,9 @@ export function LiveLeader({ setId }: { setId: string }) {
                   </div>
                 )}
                 {showSlide && sizer}
+                <button className="h-9 px-2.5 rounded-xl bg-raised text-xs font-semibold flex items-center gap-1" onClick={projector} aria-label="Projector: only the slides, full screen" title="Only the slides, full screen">
+                  <Tv size={15} /> Full
+                </button>
               </div>
               <div className="text-xs text-muted line-clamp-2 leading-snug"><b className="text-ink">Next:</b> {next ? `${next.title !== parts[active]?.title ? `${next.title} · ` : ''}${next.short ?? next.label} · ${next.text}` : 'End of lineup'}</div>
             </div>
@@ -871,9 +886,9 @@ export function CleanMode({ lines, slide, titleSlide, style, black, index, onNex
   onNext: () => void; onPrev: () => void; onExit: () => void; onBlack: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [chrome, setChrome] = useState(true);
+  const [chrome, setChrome] = useState(false);
   useWakeLock(true);
-  useBackCloses(onExit);
+  useSlidesExit(onExit);
   useSwipe(box, { onNext, onPrev });
   useLongPress(box, () => setChrome(true));
   useEffect(() => {
@@ -882,7 +897,7 @@ export function CleanMode({ lines, slide, titleSlide, style, black, index, onNex
     return () => clearTimeout(t);
   }, [chrome]);
   useFullScreen();
-  usePedalKeys({ next: onNext, prev: onPrev });
+  usePedalKeys({ next: onNext, prev: onPrev, black: onBlack });
   return (
     <div className="fixed inset-0 z-[70] bg-black grid place-items-center select-none touch-pan-y">
       <div ref={box} className="w-full h-full grid place-items-center"
@@ -905,7 +920,7 @@ export function CleanMode({ lines, slide, titleSlide, style, black, index, onNex
           <button className="h-12 px-3 rounded-xl bg-white/15 hover:bg-white/25 flex items-center gap-1 text-sm font-semibold" onClick={onExit}><X size={16} /> Exit</button>
         </div>
       </div>
-      {chrome && <div className="absolute top-3 inset-x-0 text-center text-white/70 text-xs pointer-events-none">Swipe or tap the sides to move · press and hold for these buttons</div>}
+      <SlidesHint />
     </div>
   );
 }

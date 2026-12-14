@@ -97,6 +97,31 @@ export function closeTopPopup(): boolean {
 }
 if (typeof window !== 'undefined') (window as unknown as { __psalterBack?: () => boolean }).__psalterBack = closeTopPopup;
 
+/**
+ * Only slides show: one back does nothing (an accidental touch during the service), two quick ones
+ * close it. Nothing pops up on the screen people see.
+ */
+export function useDoubleBack(onClose: () => void, active = true) {
+  const ref = useRef(onClose);
+  ref.current = onClose;
+  useEffect(() => {
+    if (!active) return;
+    let last = 0;
+    const entry = {
+      current: () => {
+        if (Date.now() - last < 2000) return ref.current();
+        last = Date.now();
+        closers.push(entry); // stay on top, waiting for the second back
+      },
+    };
+    closers.push(entry);
+    return () => {
+      const i = closers.indexOf(entry);
+      if (i >= 0) closers.splice(i, 1);
+    };
+  }, [active]);
+}
+
 /** While `active`, the phone's back closes this pop-up (calls `onClose`) before it leaves the screen. */
 export function useBackCloses(onClose: () => void, active = true) {
   const ref = useRef(onClose);

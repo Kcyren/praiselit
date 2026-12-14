@@ -150,7 +150,7 @@ const CARDS: Card[] = [
       <>In <b>Present</b> or <b>Lead</b>: <b>More → Clean mode</b>.</>,
       <>Tap the right edge or swipe left for next. Tap the left edge or swipe right for back.</>,
       <>Long-press anywhere to show the controls for 3 seconds (Exit is there).</>,
-      <>On a phone that <b>joined</b>: tap <b>Slides only</b>. Tap the screen once to see <b>Exit full screen</b>.</>,
+      <>On a phone that <b>joined</b>: tap <b>Slides only</b>. Press back twice to close it, or press and hold for an Exit button.</>,
       <>Hold the phone sideways: the slide fills the whole screen. The Android app also hides the time, battery and bottom bar.</>,
     ],
   },

@@ -4,7 +4,7 @@
  * so songs, lineups and settings (IndexedDB / localStorage) live on this computer.
  * Built by .github/workflows/apps.yml.
  */
-const { app, BrowserWindow, protocol, net, shell, session, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, session, screen, Menu } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -20,10 +20,21 @@ protocol.registerSchemesAsPrivileged([
 // "Add a phone" (no internet) links this laptop and a phone directly (WebRTC). Chromium normally hides the
 // laptop's Wi-Fi address behind a random "….local" name that phones often can't look up on church Wi-Fi or a
 // hotspot, so the link never forms. The app shows its real address instead (it's only shared with paired phones).
-app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+//
+// CalculateNativeWinOcclusion: a projector window covered by the leader's window must keep drawing, because it
+// may be the window being shared in a call. Chromium would otherwise freeze it.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
 
 // One window set per computer: opening the app again focuses it.
 if (!app.requestSingleInstanceLock()) app.quit();
+
+/** The projector window: full screen on the other monitor when there is one, otherwise a normal window. */
+function projectorOptions(parent) {
+  const here = screen.getDisplayMatching(parent.getBounds());
+  const other = screen.getAllDisplays().find((d) => d.id !== here.id);
+  const base = { title: 'Psalter projector', minWidth: 320, minHeight: 180, webPreferences: { backgroundThrottling: false } };
+  return other ? { ...base, ...other.bounds, fullscreen: true } : { ...base, width: 1280, height: 720, fullscreen: false };
+}
 
 function createWindow(url = `${ORIGIN}/`) {
   const win = new BrowserWindow({
@@ -43,7 +54,11 @@ function createWindow(url = `${ORIGIN}/`) {
   // Psalter pages (Present, audience screen…) open in new app windows; web links open in the browser.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (target.startsWith(ORIGIN)) {
-      return { action: 'allow', overrideBrowserWindowOptions: { backgroundColor: '#000000', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png') } };
+      const projector = /[?&]win=1(&|$)/.test(target);
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: { backgroundColor: '#000000', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'), ...(projector ? projectorOptions(win) : {}) },
+      };
     }
     if (/^(https?|mailto):/.test(target)) void shell.openExternal(target);
     return { action: 'deny' };

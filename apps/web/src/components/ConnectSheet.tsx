@@ -8,7 +8,7 @@ import {
   Smartphone, Tv, Radio, KeyRound, Mic, Sun, ChevronLeft, Copy, Check, WifiOff, Wifi, Laptop, UserPlus, Monitor, Maximize, ShieldAlert, BookOpen,
 } from 'lucide-react';
 import { controlUrl, hubEnabled, hubInfo, joinUrl, setHubEnabled, type HubInfo, type LiveStatus, type Transport } from '../lib/live';
-import { deviceKind, openOnSecondScreen } from '../lib/screens';
+import { deviceKind, openProjector } from '../lib/screens';
 import { AddPersonSheet } from './PairSheet';
 import { Sheet } from '../pages/SongPage';
 
@@ -236,8 +236,6 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
   const path = `/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
   const { base } = useLinkBase();
   const url = base + path;
-  // The 2nd-screen window is on THIS device: open it from here (the Windows app has no internet then).
-  const here = location.origin + path;
   const qr = useQr(url);
   const [opened, setOpened] = useState<string | null>(null);
   const kind = deviceKind();
@@ -254,8 +252,7 @@ function Screens({ code, ctlKey, onCleanMode, onPair }: { code: string; ctlKey: 
             <Step n={2}>Tap the button: slides open full-screen on the other screen. Your controls stay here.</Step>
           </ol>
           <button className="btn-primary w-full" onClick={async () => {
-            const r = await openOnSecondScreen(here, 'psalter-display');
-            setOpened(r === 'second-screen' ? 'Opened on the other screen. Double-click it for full screen if needed.' : r === 'window' ? 'Opened a window: drag it to the projector, then press F11 (or double-click) for full screen.' : 'Your browser blocked the window: allow pop-ups for Psalter and try again.');
+            setOpened((await openProjector(code, ctlKey)).say);
           }}><Maximize size={16} /> Send slides to 2nd screen</button>
           {opened && <p className="text-xs text-muted">{opened}</p>}
         </section>
@@ -330,7 +327,6 @@ function Stream({ code }: { code: string }) {
 /** Everything for a Sunday on the church laptop, on one screen. */
 function Sunday({ code, ctlKey }: { code: string; ctlKey: string }) {
   const [opened, setOpened] = useState<string | null>(null);
-  const here = `${location.origin}/live/${code}?role=display&key=${encodeURIComponent(ctlKey)}&lock=1`;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Everyone on the <b>same hotspot or Wi-Fi</b> as this laptop (no internet needed). Then:</p>
@@ -338,8 +334,7 @@ function Sunday({ code, ctlKey }: { code: string; ctlKey: string }) {
         <h3 className="font-semibold flex items-center gap-2"><span className="step-dot">1</span> Slides on the monitor / projector</h3>
         <p className="text-sm text-muted">Monitor plugged in? Press <b>Windows + P → Extend</b> first.</p>
         <button className="btn-primary w-full" onClick={async () => {
-          const r = await openOnSecondScreen(here, 'psalter-display');
-          setOpened(r === 'second-screen' ? 'Opened on the other screen. Double-click it for full screen.' : r === 'window' ? 'Opened a window: drag it to the monitor, then double-click for full screen.' : 'The window was blocked: allow pop-ups and try again.');
+          setOpened((await openProjector(code, ctlKey)).say);
         }}><Maximize size={16} /> Send slides to 2nd screen</button>
         {opened && <p className="text-xs text-muted">{opened}</p>}
       </section>
