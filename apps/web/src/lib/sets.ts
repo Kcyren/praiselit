@@ -237,7 +237,7 @@ export interface SlideStyle {
   bold: boolean;
   shadow: boolean;
   uppercase: boolean;
-  align: 'center' | 'left' | 'right';
+  align: Align;
   valign: 'middle' | 'bottom';
   maxLines: number;
   titleSlides: boolean;
@@ -279,14 +279,65 @@ export interface FreeBox {
   italic?: boolean;
   underline?: boolean;
   color?: string;
-  align?: 'left' | 'center' | 'right';
+  align?: Align;
+  font?: string;
+  /** Lines highlighted and given a look of their own, by line. */
+  looks?: (BoxLook | null)[];
+  /** Words highlighted inside a line with a look of their own, by line. */
+  spans?: (Span[] | null)[];
 }
 
-/** One text box set apart: its size (times its usual size), bold, italic, underline, colour. */
+/** Where the words sit across a box or line. Justify: both edges even (lines that wrap). */
+export type Align = 'left' | 'center' | 'right' | 'justify';
+
+/**
+ * A look of its own: for a box (heading or words), a highlighted line, or highlighted words.
+ * Size is "times the usual size". Unset things come from around it.
+ */
 export interface BoxLook {
   scale?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string;
+  /** Font of its own. */
+  font?: string;
+  /** Boxes and lines: where the words sit. */
+  align?: Align;
+  /** Highlighted words: small and raised (x²) or lowered (x₂). */
+  script?: 'super' | 'sub';
   /** How wide the box is, as a share of the slide's width (dragged in the editor). Unset: as wide as its words. */
   width?: number;
+}
+
+/** How words look, worked out: size in points, bold, italic, underline, colour, font. */
+export interface TextLook { size: number; bold: boolean; italic: boolean; underline: boolean; color: string; font?: string; script?: 'super' | 'sub' }
+
+/** A look on top of another (a line on its box, words on their line). */
+export function withLook(t: TextLook, l?: BoxLook | null): TextLook {
+  if (!l) return t;
+  return {
+    size: t.size * (l.scale ?? 1), bold: l.bold ?? t.bold, italic: l.italic ?? t.italic, underline: l.underline ?? t.underline,
+    color: l.color ?? t.color, font: l.font ?? t.font, script: l.script ?? t.script,
+  };
+}
+
+/** The text of a slide that can have looks of its own: heading, subtitle, or the words. */
+export type TextField = 'title' | 'subtitle' | 'lines';
+/** Looks of the lines of one text, and of the highlighted words in them. */
+export interface Rich { looks?: (BoxLook | null)[]; spans?: (Span[] | null)[] }
+/** Which text a box holds: the heading, or the words (a title slide's subtitle). */
+export const fieldOf = (kind: string, box: BoxKey): TextField => (box === 'head' ? 'title' : kind === 'title' ? 'subtitle' : 'lines');
+export const fieldText = (s: DeckSlide, f: TextField): string => (f === 'lines' ? s.lines.join('\n') : s[f] ?? '');
+export function richOf(s: DeckSlide, f: TextField): Rich {
+  return f === 'lines' ? { looks: s.lineLooks, spans: s.lineSpans } : f === 'title' ? { looks: s.titleLooks, spans: s.titleSpans } : { looks: s.subLooks, spans: s.subSpans };
+}
+/** The slide with these looks for one of its texts (nothing stored when there are none). */
+export function withRich(s: DeckSlide, f: TextField, r: Rich): DeckSlide {
+  const looks = r.looks?.some(Boolean) ? r.looks : undefined, spans = r.spans?.some((x) => x?.length) ? r.spans : undefined;
+  if (f === 'lines') return { ...s, lineLooks: looks, lineSpans: spans };
+  if (f === 'title') return { ...s, titleLooks: looks, titleSpans: spans };
+  return { ...s, subLooks: looks, subSpans: spans };
+}
+/** How a text box's words look before anything is highlighted. */
+export function freeText(style: SlideStyle, b: FreeBox): TextLook {
+  return { size: b.size, bold: !!b.bold, italic: !!b.italic, underline: !!b.underline, color: b.color ?? style.color, font: b.font };
 }
 export type BoxKey = 'head' | 'body';
 
@@ -309,17 +360,13 @@ export function linePieces(text: string, spans?: Span[] | null): [string, BoxLoo
 }
 
 /** How highlighted words look: their line, changed by their own look. */
-export function spanText(style: SlideStyle, kind: string, line?: BoxLook | null, span?: BoxLook | null) {
-  const t = lineText(style, kind, line);
-  if (!span) return t;
-  return { size: t.size * (span.scale ?? 1), bold: span.bold ?? t.bold, italic: span.italic ?? t.italic, underline: span.underline ?? t.underline, color: span.color ?? t.color };
+export function spanText(style: SlideStyle, kind: string, line?: BoxLook | null, span?: BoxLook | null, box: BoxKey = 'body'): TextLook {
+  return withLook(lineText(style, kind, line, box), span);
 }
 
 /** How one line of the words looks: the words box, changed by the line's own look. */
-export function lineText(style: SlideStyle, kind: string, look?: BoxLook | null) {
-  const t = boxText(style, kind, 'body');
-  if (!look) return t;
-  return { size: t.size * (look.scale ?? 1), bold: look.bold ?? t.bold, italic: look.italic ?? t.italic, underline: look.underline ?? t.underline, color: look.color ?? t.color };
+export function lineText(style: SlideStyle, kind: string, look?: BoxLook | null, box: BoxKey = 'body'): TextLook {
+  return withLook(boxText(style, kind, box), look);
 }
 
 /** A box's usual size, as a share of the slide's font size. */
@@ -330,7 +377,7 @@ export function boxBase(kind: string, box: BoxKey, boxed = false): number {
 }
 
 /** How one box of a slide looks: size in points (before the slide's auto-fit), bold, italic, underline, colour. */
-export function boxText(style: SlideStyle, kind: string, box: BoxKey) {
+export function boxText(style: SlideStyle, kind: string, box: BoxKey): TextLook {
   const b = style[box] ?? {};
   const boxed = kind === 'title' && !!style.titleBox;
   return {
@@ -339,6 +386,7 @@ export function boxText(style: SlideStyle, kind: string, box: BoxKey) {
     italic: b.italic ?? !!style.italic,
     underline: b.underline ?? !!style.underline,
     color: b.color ?? style.color,
+    font: b.font,
   };
 }
 
@@ -438,6 +486,12 @@ export interface DeckSlide {
   lineLooks?: (BoxLook | null)[];
   /** Heading-and-text slides: words highlighted inside a line with a look of their own, by line. */
   lineSpans?: (Span[] | null)[];
+  /** The heading's lines and words with a look of their own. */
+  titleLooks?: (BoxLook | null)[];
+  titleSpans?: (Span[] | null)[];
+  /** A title slide's subtitle: lines and words with a look of their own. */
+  subLooks?: (BoxLook | null)[];
+  subSpans?: (Span[] | null)[];
   /** Hidden slides stay in the editor but are skipped when presenting and leading. */
   hidden?: boolean;
   /** Speaker notes: shown to the presenter only. */

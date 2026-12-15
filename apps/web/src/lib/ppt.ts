@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { boxText, linePieces, lineText, spanText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, freeText, linePieces, richOf, styleFor, withLook, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -111,34 +111,52 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       italic: !!style.italic, underline: style.underline ? ({ style: 'sng' } as const) : undefined,
     } as const;
 
-    /** Size, bold, italic, underline and colour of one box (the same as on screen). */
+    /** Size, bold, italic, underline, colour and font of one box (the same as on screen). */
     const box = (b: BoxKey) => {
       const t = boxText(style, s.kind, b);
-      return { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color) };
+      return {
+        fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color),
+        fontFace: t.font ?? style.font, ...(style[b]?.align ? { align: style[b]!.align } : {}),
+      };
     };
+    /**
+     * Lines as PowerPoint paragraphs: each with its own alignment, highlighted words with their own size, bold,
+     * font, colour, raised (x²) or lowered (x₂). The last piece of each line ends it.
+     */
+    const paras = (lines: string[], r: Rich, t0: TextLook, align: Align | undefined, endLast = false) =>
+      lines.flatMap((l, i) => {
+        const look = r.looks?.[i], t = withLook(t0, look);
+        const parts = linePieces(l, r.spans?.[i]);
+        return parts.map(([text, sl], k) => {
+          const u = withLook(t, sl);
+          return {
+            text,
+            options: {
+              fontSize: Math.round(u.size * (s.fontScale ?? 1)), bold: u.bold, italic: u.italic, underline: u.underline ? ({ style: 'sng' } as const) : undefined, color: hex(u.color),
+              fontFace: u.font ?? style.font, superscript: u.script === 'super' || undefined, subscript: u.script === 'sub' || undefined,
+              align: look?.align ?? align, breakLine: k === parts.length - 1 && (endLast || i < lines.length - 1),
+            },
+          };
+        });
+      });
+    const has = (r: Rich) => !!(r.looks?.some(Boolean) || r.spans?.some(Boolean));
+    const words = (text: string, r: Rich, b: BoxKey) => (has(r) ? paras(text.split('\n'), r, boxText(style, s.kind, b), style[b]?.align) : text);
     if (s.kind === 'title') {
-      slide.addText(s.title ?? '', { ...base, placeholder: 'songTitle', y: 2.2, h: 1.9, valign: 'bottom', ...box('head') });
+      slide.addText(words(s.title ?? '', richOf(s, 'title'), 'head'), { ...base, placeholder: 'songTitle', y: 2.2, h: 1.9, valign: 'bottom', ...box('head') });
       if (s.subtitle?.trim()) {
-        slide.addText(s.subtitle, { ...base, y: 4.2, h: 1.2, valign: 'top', ...box('body') });
+        slide.addText(words(s.subtitle, richOf(s, 'subtitle'), 'body'), { ...base, y: 4.2, h: 1.2, valign: 'top', ...box('body') });
       }
     } else if (s.kind === 'note') {
       slide.addText(
         [
-          { text: s.title ?? '', options: { ...box('head'), breakLine: true } },
-          ...s.lines.flatMap((l, i) => {
-            // Each piece of the line (highlighted words keep their own look); the last one ends the line.
-            const parts = linePieces(l, s.lineSpans?.[i]);
-            return parts.map(([text, sl], k) => {
-              const t = spanText(style, s.kind, s.lineLooks?.[i], sl);
-              return { text, options: { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color), breakLine: k === parts.length - 1 } };
-            });
-          }),
+          ...paras((s.title ?? '').split('\n'), richOf(s, 'title'), boxText(style, s.kind, 'head'), style.head?.align, true),
+          ...paras(s.lines, richOf(s, 'lines'), boxText(style, s.kind, 'body'), style.body?.align, true),
         ],
         { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },
       );
     } else {
       const chordMode = s.lines.some((l) => l.includes('\n'));
-      slide.addText(s.lines.join('\n'), {
+      slide.addText(chordMode ? s.lines.join('\n') : words(s.lines.join('\n'), richOf(s, 'lines'), 'body'), {
         ...base,
         y: style.valign === 'bottom' ? H * 0.45 : 0.5,
         h: style.valign === 'bottom' ? H * 0.45 : H - 1.4,
@@ -151,9 +169,10 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     // Text boxes placed anywhere on the slide.
     for (const b of s.boxes ?? []) {
       if (!b.text.trim()) continue;
-      slide.addText(b.text, {
+      const r = { looks: b.looks, spans: b.spans };
+      slide.addText(has(r) ? paras(b.text.split('\n'), r, { ...freeText(style, b), size: b.size / (s.fontScale ?? 1) }, b.align ?? 'center') : b.text, {
         x: b.x * W, y: b.y * H, w: b.w * W, h: Math.min(H, (b.text.split('\n').length * b.size * (style.lineSpacing ?? 1.3)) / 72 + 0.2),
-        fontFace: style.font, fontSize: Math.round(b.size), bold: !!b.bold, italic: !!b.italic, underline: b.underline ? { style: 'sng' } : undefined,
+        fontFace: b.font ?? style.font, fontSize: Math.round(b.size), bold: !!b.bold, italic: !!b.italic, underline: b.underline ? { style: 'sng' } : undefined,
         color: hex(b.color ?? style.color), align: b.align ?? 'center', valign: 'top', shadow, margin: 0,
       });
     }
