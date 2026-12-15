@@ -1,7 +1,7 @@
 /** PDF of the slides: each slide is painted like it looks on screen, one per page. No print window, works offline. */
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
-import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -28,27 +28,28 @@ async function picture(bg: SlideBackground, cache: Pictures): Promise<HTMLImageE
   return cache.get(key)!;
 }
 
-interface Row { text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number }
+interface Row { text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string }
 
 /** The lines of a slide with their sizes (the same numbers as SlideView). */
 function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
   const fs = (n: number) => pt(n * (slide.fontScale ?? 1));
-  const bold = style.bold ? 700 : 400;
+  /** Size, weight, italic, underline and colour of one box (the same as SlideView). */
+  const box = (b: BoxKey, weight = 700) => {
+    const t = boxText(style, slide.kind, b);
+    return { size: fs(t.size), weight: t.bold ? weight : 400, italic: t.italic, underline: t.underline, color: style[b]?.color };
+  };
   if (slide.kind === 'title') {
-    const rows: Row[] = [{
-      text: boxed ? (slide.title ?? '').toUpperCase() : slide.title ?? '', size: fs(style.fontSize * (boxed ? 1.2 : 1.35)),
-      weight: boxed && style.bold ? 600 : bold, lh: boxed ? 1.1 : 1.15, gap: 0,
-    }];
-    if (slide.subtitle?.trim()) rows.push({ text: slide.subtitle, size: fs(style.fontSize * (boxed ? 0.55 : 0.6)), weight: 400, lh: 1.5, gap: pt(boxed ? 14 : 10), alpha: 0.88 });
+    const rows: Row[] = [{ text: boxed ? (slide.title ?? '').toUpperCase() : slide.title ?? '', ...box('head', boxed ? 600 : 700), lh: boxed ? 1.1 : 1.15, gap: 0 }];
+    if (slide.subtitle?.trim()) rows.push({ text: slide.subtitle, ...box('body'), lh: 1.5, gap: pt(boxed ? 14 : 10), alpha: 0.88 });
     return rows;
   }
   if (slide.kind === 'note')
     return [
-      { text: slide.title ?? '', size: fs(style.fontSize * 1.2), weight: bold, lh: 1.5, gap: 0 },
-      ...slide.lines.map((text) => ({ text, size: fs(style.fontSize * 0.75), weight: 400, lh: 1.5, gap: pt(6) })),
+      { text: slide.title ?? '', ...box('head'), lh: 1.5, gap: 0 },
+      ...slide.lines.map((text) => ({ text, ...box('body'), lh: 1.5, gap: pt(6) })),
     ];
   if (slide.kind === 'lyrics')
-    return slide.lines.map((text) => ({ text, size: fs(style.fontSize), weight: bold, lh: style.lineSpacing ?? 1.3, gap: 0, pre: text.includes('\n') }));
+    return slide.lines.map((text) => ({ text, ...box('body'), lh: style.lineSpacing ?? 1.3, gap: 0, pre: text.includes('\n') }));
   return [];
 }
 
@@ -92,7 +93,7 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
   const style = styleFor(base, slide);
   const img = await picture(style.background, cache);
   const boxed = slide.kind === 'title' && !!style.titleBox;
-  const font = (r: Row) => `${style.italic ? 'italic ' : ''}${r.weight} ${r.size}px ${r.pre ? '"JetBrains Mono", monospace' : family(style.font)}`;
+  const font = (r: Row) => `${r.italic ? 'italic ' : ''}${r.weight} ${r.size}px ${r.pre ? '"JetBrains Mono", monospace' : family(style.font)}`;
   const max = boxed ? W * 0.78 - pt(88) : W * 0.88;
   const out: (Row & { w: number })[] = [];
   for (const r of rowsOf(slide, style, boxed)) {
@@ -131,10 +132,11 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     y += r.gap;
     c.font = font(r);
     c.globalAlpha = r.alpha ?? 1;
+    c.fillStyle = r.color ?? (boxed ? '#FFFFFF' : style.color);
     const x = align === 'left' ? W * 0.06 : align === 'right' ? W * 0.94 - r.w : (W - r.w) / 2;
     const mid = y + (r.size * r.lh) / 2;
     c.fillText(r.text, x, mid);
-    if (style.underline && r.text.trim()) c.fillRect(x, mid + r.size * 0.42, r.w, Math.max(1, r.size * 0.05));
+    if (r.underline && r.text.trim()) c.fillRect(x, mid + r.size * 0.42, r.w, Math.max(1, r.size * 0.05));
     y += r.size * r.lh;
   }
   c.restore();

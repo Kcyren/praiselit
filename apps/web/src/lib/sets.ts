@@ -260,6 +260,34 @@ export interface SlideStyle {
   textAnimMs?: number;
   /** Wait before the words come in, in ms. */
   textAnimDelay?: number;
+  /** The heading (title) box, when it is set apart from the rest of the slide. */
+  head?: BoxLook;
+  /** The words box (text under a heading, a subtitle, song words), when it is set apart. */
+  body?: BoxLook;
+}
+
+/** One text box set apart: its size (times its usual size), bold, italic, underline, colour. */
+export interface BoxLook { scale?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string }
+export type BoxKey = 'head' | 'body';
+
+/** A box's usual size, as a share of the slide's font size. */
+export function boxBase(kind: string, box: BoxKey, boxed = false): number {
+  if (kind === 'title') return box === 'head' ? (boxed ? 1.2 : 1.35) : boxed ? 0.55 : 0.6;
+  if (kind === 'note') return box === 'head' ? 1.2 : 0.75;
+  return 1;
+}
+
+/** How one box of a slide looks: size in points (before the slide's auto-fit), bold, italic, underline, colour. */
+export function boxText(style: SlideStyle, kind: string, box: BoxKey) {
+  const b = style[box] ?? {};
+  const boxed = kind === 'title' && !!style.titleBox;
+  return {
+    size: style.fontSize * boxBase(kind, box, boxed) * (b.scale ?? 1),
+    bold: b.bold ?? (box === 'head' || kind === 'lyrics' ? style.bold : false),
+    italic: b.italic ?? !!style.italic,
+    underline: b.underline ?? !!style.underline,
+    color: b.color ?? style.color,
+  };
 }
 
 /** Fonts offered in the font list. The first four ship with the app; the rest are common on Windows, Mac and phones. */
@@ -294,7 +322,11 @@ export const BG_PRESETS: { name: string; bg: SlideBackground }[] = [
 /** The style a given slide should use (title slides can have their own cover theme; any slide can have its own formatting). */
 export function styleFor(style: SlideStyle, slide?: { kind: string; style?: Partial<SlideStyle> }): SlideStyle {
   const base = slide?.kind === 'title' && style.cover ? { ...style, ...style.cover, cover: style.cover } : style;
-  return slide?.style ? { ...base, ...slide.style, cover: style.cover } : base;
+  if (!slide?.style) return base;
+  const out = { ...base, ...slide.style, cover: style.cover };
+  if (slide.style.head) out.head = { ...base.head, ...slide.style.head };
+  if (slide.style.body) out.body = { ...base.body, ...slide.style.body };
+  return out;
 }
 
 export const DEFAULT_STYLE: SlideStyle = {
@@ -304,7 +336,7 @@ export const DEFAULT_STYLE: SlideStyle = {
   fontSize: 40,
   color: '#FFFFFF',
   bold: true,
-  shadow: true,
+  shadow: false,
   uppercase: false,
   align: 'center',
   valign: 'middle',
@@ -318,6 +350,12 @@ export const DEFAULT_STYLE: SlideStyle = {
 
 export async function loadSlideStyle(): Promise<SlideStyle> {
   const saved = (await db.meta.get('slideStyle'))?.value as Partial<SlideStyle> | undefined;
+  // Once: the text shadow that every lineup used to get by itself is taken off (it can be put back with S).
+  if (saved?.shadow && !(await db.meta.get('noAutoShadow'))) {
+    saved.shadow = false;
+    await db.meta.put({ key: 'slideStyle', value: saved });
+  }
+  if (!(await db.meta.get('noAutoShadow'))) await db.meta.put({ key: 'noAutoShadow', value: true });
   return { ...DEFAULT_STYLE, ...saved };
 }
 

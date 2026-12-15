@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { cssBackground, styleFor, type DeckSlide, type SlideStyle } from '../lib/sets';
+import { boxText, cssBackground, styleFor, type BoxKey, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { isLive, renderDesign } from '../lib/designs';
 import { LiveBackground } from './LiveBackground';
 import { LoopCanvas, VideoBackground } from './LoopCanvas';
@@ -45,8 +45,12 @@ if (typeof window !== 'undefined') {
  * each change, when the box loses focus, and when the slide goes away (the phone's back button…).
  * `done`: the person left the box (not just a pause in typing).
  */
-function EditText({ value, onSave, className, style, placeholder }: {
+function EditText({ value, onSave, className, style, placeholder, box, marked }: {
   value: string; onSave: (v: string, done: boolean) => void; className?: string; style?: CSSProperties; placeholder?: string;
+  /** Which box this is (the editor sets the size, bold… of just this box when it was clicked). */
+  box?: BoxKey;
+  /** This box is the one the formatting buttons change: keep its outline. */
+  marked?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const save = useRef(onSave);
@@ -75,7 +79,8 @@ function EditText({ value, onSave, className, style, placeholder }: {
       aria-multiline
       spellCheck
       data-placeholder={placeholder}
-      className={`ps-edit outline-none cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
+      data-box={box}
+      className={`ps-edit ${marked ? 'outline-dashed outline-1 outline-white/70' : 'outline-none'} cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
       style={{ whiteSpace: 'pre-wrap', ...style }}
       onInput={(e) => {
         text.current = e.currentTarget.innerText.replace(/\n$/, '');
@@ -85,13 +90,16 @@ function EditText({ value, onSave, className, style, placeholder }: {
         timer.current = window.setTimeout(() => unsaved === pending.current && flushTyping(), 500);
       }}
       onBlur={() => finish.current()}
-      onKeyDown={(e) => e.stopPropagation()}
+      // The editor's formatting keys (Ctrl+B, Ctrl+Shift+>…) still work while typing; other keys stay in the box.
+      onKeyDown={(e) => { if (!((e.ctrlKey || e.metaKey) && /^(Key[BIULER]|Period|Comma|BracketLeft|BracketRight)$/.test(e.code))) e.stopPropagation(); }}
     />
   );
 }
 
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false }: {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false, marked }: {
+  /** Editor: the box the formatting buttons change (heading or words). */
+  marked?: BoxKey | null;
   slide?: DeckSlide;
   style: SlideStyle;
   black?: boolean;
@@ -136,6 +144,11 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const anim = (order: number) => (animate && !editing ? textAnimation(style, order) : undefined);
   const textDeco: CSSProperties = { fontStyle: style.italic ? 'italic' : undefined, textDecoration: style.underline ? 'underline' : undefined };
   const lh = style.lineSpacing ?? 1.3;
+  /** Size, bold, italic, underline and colour of one box (heading or words). */
+  const boxCss = (box: BoxKey, weight = 700): CSSProperties => {
+    const t = boxText(style, slide?.kind ?? 'lyrics', box);
+    return { fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: style[box]?.color };
+  };
   const chords = !!slide?.lines.some((l) => l.includes('\n'));
   // Full screen: where the 16:9 slide sits. A picture with no words on it may have its own words: show all of it.
   const frame: CSSProperties | undefined = fill ? { inset: 'auto', left: (box.w - w) / 2, top: (box.h - (w * 9) / 16) / 2, width: w, height: (w * 9) / 16 } : undefined;
@@ -184,47 +197,46 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
                   ...anim(0),
                 }}
               >
-                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
-                  style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 600 : 400, lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }} />
+                <Txt edit={editing} box="head" marked={marked} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
+                  style={{ ...boxCss('head', 600), lineHeight: 1.1, letterSpacing: '0.01em', textTransform: 'uppercase' }} />
                 {(slide.subtitle || editing) && (
-                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
-                    style={{ fontSize: fs(style.fontSize * 0.55), opacity: 0.9, marginTop: pt(14) }} />
+                  <Txt edit={editing} box="body" marked={marked} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
+                    style={{ ...boxCss('body'), opacity: 0.9, marginTop: pt(14) }} />
                 )}
               </div>
             ) : (
               <>
-                <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
-                  style={{ fontSize: fs(style.fontSize * 1.35), fontWeight: style.bold ? 700 : 400, lineHeight: 1.15, ...anim(0) }} />
+                <Txt edit={editing} box="head" marked={marked} value={slide.title ?? ''} placeholder="Click to add title" onSave={(v, done) => onEdit?.({ title: v }, done)}
+                  style={{ ...boxCss('head'), lineHeight: 1.15, ...anim(0) }} />
                 {(slide.subtitle || editing) && (
-                  <Txt edit={editing} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
-                    style={{ fontSize: fs(style.fontSize * 0.6), opacity: 0.85, marginTop: pt(10), ...anim(1) }} />
+                  <Txt edit={editing} box="body" marked={marked} value={slide.subtitle ?? ''} placeholder="Click to add subtitle" onSave={(v, done) => onEdit?.({ subtitle: v }, done)}
+                    style={{ ...boxCss('body'), opacity: 0.85, marginTop: pt(10), ...anim(1) }} />
                 )}
               </>
             )
           ) : slide.kind === 'note' ? (
             <>
-              <Txt edit={editing} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v, done) => onEdit?.({ title: v }, done)}
-                style={{ fontSize: fs(style.fontSize * 1.2), fontWeight: style.bold ? 700 : 400, ...anim(0) }} />
+              <Txt edit={editing} box="head" marked={marked} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v, done) => onEdit?.({ title: v }, done)}
+                style={{ ...boxCss('head'), ...anim(0) }} />
               {editing ? (
-                <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
-                  style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6), lineHeight: lh }} />
+                <EditText box="body" marked={marked === 'body'} value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
+                  style={{ ...boxCss('body'), marginTop: pt(6), lineHeight: lh }} />
               ) : (
                 slide.lines.map((l, i) => (
-                  <div key={i} style={{ fontSize: fs(style.fontSize * 0.75), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
+                  <div key={i} style={{ ...boxCss('body'), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
                 ))
               )}
             </>
           ) : slide.kind === 'lyrics' ? (
             editing && !chords ? (
               <EditText value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
-                style={{ fontSize: fs(style.fontSize), fontWeight: style.bold ? 700 : 400, lineHeight: lh }} />
+                style={{ ...boxCss('body'), lineHeight: lh }} />
             ) : (
               slide.lines.map((l, i) => (
                 <div
                   key={i}
                   style={{
-                    fontSize: fs(style.fontSize),
-                    fontWeight: style.bold ? 700 : 400,
+                    ...boxCss('body'),
                     lineHeight: lh,
                     whiteSpace: l.includes('\n') ? 'pre' : 'normal',
                     fontFamily: l.includes('\n') ? '"JetBrains Mono", monospace' : undefined,
@@ -248,6 +260,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   );
 }
 
-function Txt({ edit, value, onSave, style, placeholder }: { edit: boolean; value: string; onSave: (v: string, done: boolean) => void; style: CSSProperties; placeholder: string }) {
-  return edit ? <EditText value={value} onSave={onSave} style={style} placeholder={placeholder} /> : <div style={style}>{value}</div>;
+function Txt({ edit, value, onSave, style, placeholder, box, marked }: {
+  edit: boolean; value: string; onSave: (v: string, done: boolean) => void; style: CSSProperties; placeholder: string; box: BoxKey; marked?: BoxKey | null;
+}) {
+  return edit ? <EditText value={value} onSave={onSave} style={style} placeholder={placeholder} box={box} marked={marked === box} /> : <div style={style}>{value}</div>;
 }

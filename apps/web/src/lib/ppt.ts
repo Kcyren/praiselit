@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { styleFor, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -111,20 +111,21 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       italic: !!style.italic, underline: style.underline ? ({ style: 'sng' } as const) : undefined,
     } as const;
 
+    /** Size, bold, italic, underline and colour of one box (the same as on screen). */
+    const box = (b: BoxKey) => {
+      const t = boxText(style, s.kind, b);
+      return { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color) };
+    };
     if (s.kind === 'title') {
-      const size = style.fontSize * (s.fontScale ?? 1);
-      slide.addText(s.title ?? '', {
-        ...base, placeholder: 'songTitle', y: 2.2, h: 1.9, valign: 'bottom',
-        fontSize: Math.round(size * 1.35), bold: true,
-      });
+      slide.addText(s.title ?? '', { ...base, placeholder: 'songTitle', y: 2.2, h: 1.9, valign: 'bottom', ...box('head') });
       if (s.subtitle?.trim()) {
-        slide.addText(s.subtitle, { ...base, y: 4.2, h: 1.2, valign: 'top', fontSize: Math.round(size * 0.6) });
+        slide.addText(s.subtitle, { ...base, y: 4.2, h: 1.2, valign: 'top', ...box('body') });
       }
     } else if (s.kind === 'note') {
       slide.addText(
         [
-          { text: s.title ?? '', options: { fontSize: Math.round(style.fontSize * (s.fontScale ?? 1) * 1.2), bold: true, breakLine: true } },
-          ...s.lines.map((l) => ({ text: l, options: { fontSize: Math.round(style.fontSize * (s.fontScale ?? 1) * 0.75), breakLine: true } })),
+          { text: s.title ?? '', options: { ...box('head'), breakLine: true } },
+          ...s.lines.map((l) => ({ text: l, options: { ...box('body'), breakLine: true } })),
         ],
         { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },
       );
@@ -135,8 +136,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         y: style.valign === 'bottom' ? H * 0.45 : 0.5,
         h: style.valign === 'bottom' ? H * 0.45 : H - 1.4,
         valign: style.valign === 'bottom' ? 'bottom' : 'middle',
-        fontSize: Math.round(style.fontSize * (s.fontScale ?? 1)),
-        bold: style.bold,
+        ...box('body'),
         fontFace: chordMode ? 'Consolas' : style.font,
         lineSpacingMultiple: (style.lineSpacing ?? 1.3) - 0.2,
       });

@@ -37,7 +37,7 @@ import { slideCredit } from '../lib/credits';
 import { goBack } from '../lib/backStack';
 import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
-  BG_PRESETS, DEFAULT_STYLE, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
+  BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
   type DeckSlide, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
@@ -84,6 +84,31 @@ const omit = <T extends object>(o: T, keys: string[]): T => {
   for (const k of keys) delete n[k];
   return n as T;
 };
+/** What a box (heading or words) can have of its own. */
+const BOX_FIELDS = ['bold', 'italic', 'underline', 'color'] as const;
+/**
+ * A formatting change on a slide's own style (or on the whole look): for one box (heading or words)
+ * when one was clicked, else for the whole slide. A box's size is kept as "times its usual size", so
+ * making the whole slide bigger later still keeps the heading bigger than the words.
+ */
+function restyle(own: Partial<SlideStyle>, patch: Partial<SlideStyle>, look: SlideStyle, kind: string, box: BoxKey | null): Partial<SlideStyle> {
+  if (box) {
+    const rest = { ...patch } as Record<string, unknown>;
+    const b: Record<string, unknown> = { ...own[box] };
+    if (patch.fontSize !== undefined) {
+      b.scale = patch.fontSize / (look.fontSize * boxBase(kind, box, kind === 'title' && !!look.titleBox));
+      delete rest.fontSize;
+    }
+    for (const k of BOX_FIELDS) if (k in rest) { b[k] = rest[k]; delete rest[k]; }
+    return { ...own, ...(rest as Partial<SlideStyle>), [box]: b as BoxLook };
+  }
+  const o: Partial<SlideStyle> = { ...own, ...patch };
+  const cleared = BOX_FIELDS.filter((k) => k in patch);
+  for (const k of ['head', 'body'] as const) if (o[k] && cleared.length) o[k] = omit(o[k]!, cleared);
+  // Bold on the whole slide makes the words under a heading bold too (not just the heading).
+  if ('bold' in patch) o.body = { ...o.body, bold: patch.bold };
+  return o;
+}
 
 export function DeckEditorPage() {
   const { id = '' } = useParams();
@@ -265,21 +290,42 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
 
   // ---------------- formatting: this slide or all slides ----------------
   const [scope, setScope] = useState<'slide' | 'song' | 'all'>('slide');
+  // Several slides picked in the list (Ctrl+click, Shift+click): "This slide" formatting changes them all.
+  const [picked, setPicked] = useState<number[]>([]);
+  useEffect(() => setPicked([]), [cur.length]);
+  const targets = picked.length > 1 ? picked.filter((k) => k < cur.length) : [idx];
+  // The box clicked on the slide (heading or words): formatting changes only that box.
+  const [focusBox, setFocusBox] = useState<BoxKey | null>(null);
+  useEffect(() => setFocusBox(null), [idx]);
+  const boxOn = focusBox && slide && (slide.kind === 'note' || slide.kind === 'title') ? focusBox : null;
+  /** What the font buttons show: the clicked box, or the slide. */
+  const shown = (() => {
+    const t = boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
+    return t ? { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color } : look;
+  })();
   const fmt = (patch: Partial<SlideStyle>, sc: 'slide' | 'song' | 'all' = scope) => {
     if (!slide && sc === 'slide') return;
     const keys = Object.keys(patch);
+    const box = boxOn;
     if (sc === 'all') {
       pushHistory();
-      setStyleState((s) => ({ ...s, ...patch, cover: s.cover ? omit(s.cover, keys) : undefined }));
-      if (edited && deckRef.current.some((d) => d.style && keys.some((k) => k in d.style!)))
-        writeDeck(deckRef.current.map((d) => (d.style ? { ...d, style: omit(d.style, keys) } : d)));
+      setStyleState((s) => ({ ...s, ...restyle(s, patch, look, slide?.kind ?? 'lyrics', box), cover: s.cover ? omit(s.cover, keys) : undefined }) as SlideStyle);
+      // The slides' own changes of the same thing give way to the whole look.
+      const fields = [...BOX_FIELDS.filter((k) => k in patch), ...('fontSize' in patch ? ['scale'] : [])];
+      const strip = (st: Partial<SlideStyle>): Partial<SlideStyle> => {
+        if (box) return st[box] ? { ...st, [box]: omit(st[box]!, fields) } : st;
+        const o = omit(st, keys);
+        for (const k of ['head', 'body'] as const) if (o[k]) o[k] = omit(o[k]!, fields.filter((f) => f !== 'scale'));
+        return o;
+      };
+      if (edited && deckRef.current.some((d) => d.style)) writeDeck(deckRef.current.map((d) => (d.style ? { ...d, style: strip(d.style) } : d)));
     } else if (sc === 'song' && slide) {
       // Every slide of the song (or service item) this slide belongs to.
       const item = secOf(slide.itemIndex);
-      edit((d) => d.map((s) => (secOf(s.itemIndex) === item ? { ...s, style: { ...s.style, ...patch } } : s)));
+      edit((d) => d.map((s) => (secOf(s.itemIndex) === item ? { ...s, style: restyle(s.style ?? {}, patch, styleFor(style, s), s.kind, box) } : s)));
     } else {
       edit((d) => {
-        d[idx] = { ...d[idx]!, style: { ...d[idx]!.style, ...patch } };
+        for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: restyle(d[k]!.style ?? {}, patch, styleFor(style, d[k]), d[k]!.kind, box) };
         return d;
       });
     }
@@ -293,7 +339,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       : scope === 'all'
       ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined })))
       : edit((d) => {
-          d[idx] = { ...d[idx]!, style: undefined, fontScale: undefined };
+          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: undefined, fontScale: undefined };
           return d;
         });
 
@@ -664,6 +710,17 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); setPane('find'); return; }
     if (mod && e.key.toLowerCase() === 'm') { e.preventDefault(); ops.add(); return; }
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flushTyping(); say('Saved. Changes save by themselves.'); return; }
+    // PowerPoint's formatting keys: also while typing in a box (then they change that box).
+    if (mod && !e.altKey && slide) {
+      const bigger = (e.shiftKey && (e.code === 'Period' || e.key === '>')) || (!e.shiftKey && (e.code === 'BracketRight' || e.key === ']'));
+      const smaller = (e.shiftKey && (e.code === 'Comma' || e.key === '<')) || (!e.shiftKey && (e.code === 'BracketLeft' || e.key === '['));
+      const n = shown.fontSize;
+      const f: Partial<SlideStyle> | null = bigger ? { fontSize: e.code.startsWith('Bracket') ? n + 1 : FONT_SIZES.find((s) => s > n) ?? n + 8 }
+        : smaller ? { fontSize: e.code.startsWith('Bracket') ? Math.max(6, n - 1) : [...FONT_SIZES].reverse().find((s) => s < n) ?? Math.max(6, n - 2) }
+        : e.shiftKey ? null
+        : ({ b: { bold: !shown.bold }, i: { italic: !shown.italic }, u: { underline: !shown.underline }, l: { align: 'left' }, e: { align: 'center' }, r: { align: 'right' } } as Record<string, Partial<SlideStyle>>)[e.key.toLowerCase()] ?? null;
+      if (f) { e.preventDefault(); flushTyping(); fmt(f); return; }
+    }
     if (typing) return;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -688,7 +745,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const scopeGroup = (
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
-          <SmallBtn icon={<RectangleHorizontal size={15} />} label="This slide" active={scope === 'slide'} onClick={() => setScope('slide')} />
+          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
           <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>
@@ -740,15 +797,15 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-1">
                   <FontSelect value={look.font} onChange={(f) => fmt({ font: f })} onMore={() => setPane('fonts')} />
-                  <SizeBox value={look.fontSize} onChange={(n) => fmt({ fontSize: n })} />
-                  <IconBtn label="Increase font size" onClick={() => fmt({ fontSize: FONT_SIZES.find((s) => s > look.fontSize) ?? look.fontSize + 8 })}><span className="text-[15px] font-bold leading-none">A<sup>+</sup></span></IconBtn>
-                  <IconBtn label="Decrease font size" onClick={() => fmt({ fontSize: [...FONT_SIZES].reverse().find((s) => s < look.fontSize) ?? Math.max(6, look.fontSize - 2) })}><span className="text-[12px] font-bold leading-none">A<sup>−</sup></span></IconBtn>
+                  <SizeBox value={shown.fontSize} onChange={(n) => fmt({ fontSize: n })} />
+                  <IconBtn label="Increase font size (Ctrl+Shift+>)" onClick={() => fmt({ fontSize: FONT_SIZES.find((s) => s > shown.fontSize) ?? shown.fontSize + 8 })}><span className="text-[15px] font-bold leading-none">A<sup>+</sup></span></IconBtn>
+                  <IconBtn label="Decrease font size (Ctrl+Shift+<)" onClick={() => fmt({ fontSize: [...FONT_SIZES].reverse().find((s) => s < shown.fontSize) ?? Math.max(6, shown.fontSize - 2) })}><span className="text-[12px] font-bold leading-none">A<sup>−</sup></span></IconBtn>
                   <IconBtn label="Clear formatting" onClick={clearFormatting}><Eraser size={16} /></IconBtn>
                 </div>
                 <div className="flex items-center gap-1">
-                  <IconBtn label="Bold" active={look.bold} onClick={() => fmt({ bold: !look.bold })}><Bold size={16} /></IconBtn>
-                  <IconBtn label="Italic" active={!!look.italic} onClick={() => fmt({ italic: !look.italic })}><Italic size={16} /></IconBtn>
-                  <IconBtn label="Underline" active={!!look.underline} onClick={() => fmt({ underline: !look.underline })}><Underline size={16} /></IconBtn>
+                  <IconBtn label="Bold (Ctrl+B)" active={shown.bold} onClick={() => fmt({ bold: !shown.bold })}><Bold size={16} /></IconBtn>
+                  <IconBtn label="Italic (Ctrl+I)" active={!!shown.italic} onClick={() => fmt({ italic: !shown.italic })}><Italic size={16} /></IconBtn>
+                  <IconBtn label="Underline (Ctrl+U)" active={!!shown.underline} onClick={() => fmt({ underline: !shown.underline })}><Underline size={16} /></IconBtn>
                   <IconBtn label="Text shadow" active={look.shadow} onClick={() => fmt({ shadow: !look.shadow })}><span className="text-[15px] font-bold leading-none" style={{ textShadow: '1px 1px 0 rgba(0,0,0,.6), 2px 2px 2px rgba(0,0,0,.4)' }}>S</span></IconBtn>
                   <Menu trigger={(open) => <IconBtn label="Change case" caret onClick={open}><CaseSensitive size={17} /></IconBtn>}>
                     {(close) => (
@@ -760,7 +817,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                       </div>
                     )}
                   </Menu>
-                  <ColorMenu label="Font colour" value={look.color} onPick={(c) => fmt({ color: c })} />
+                  <ColorMenu label="Font colour" value={shown.color} onPick={(c) => fmt({ color: c })} />
                 </div>
               </div>
             </Group>
@@ -1182,6 +1239,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const onDragEnd = (e: DragEndEvent) => {
+    setPicked([]);
     if (!e.over || e.active.id === e.over.id) return;
     const from = Number(String(e.active.id).slice(1));
     const to = Number(String(e.over.id).slice(1));
@@ -1206,7 +1264,24 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const thumbProps = (k: number) => ({
     k, slide: cur[k]!, part: slidePartName(cur, k), style, active: k === idx, tooFull: tooFull[k]!, filter,
     group: k === 0 || secOf(cur[k]!.itemIndex) !== secOf(cur[k - 1]!.itemIndex) ? groupOf(k) : undefined,
-    onPick: () => setSel(k),
+    picked: picked.length > 1 && picked.includes(k),
+    onPick: (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
+      if (e.shiftKey) {
+        // Shift+click: every slide from the current one to this one.
+        const a = Math.min(idx, k), b = Math.max(idx, k);
+        return setPicked(Array.from({ length: b - a + 1 }, (_, n) => a + n));
+      }
+      if (e.ctrlKey || e.metaKey) {
+        // Ctrl+click: add or take away this slide.
+        const base = picked.length ? picked : [idx];
+        const next = base.includes(k) ? base.filter((n) => n !== k) : [...base, k].sort((x, y) => x - y);
+        setPicked(next);
+        if (next.includes(k)) setSel(k);
+        return;
+      }
+      setPicked([]);
+      setSel(k);
+    },
     onOpen: () => { setSel(k); setView('normal'); },
     onMenu: (x: number, y: number) => { setSel(k); setCtx({ x, y, k }); },
   });
@@ -1339,7 +1414,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 <PartBar deck={cur} k={idx} onName={(p) => namePart(idx, p)} onContinue={ops.continueNext}
                   onSaveSong={!draft && !folder.items[slide.itemIndex]?.songId ? saveWordsAsSong : undefined} />
               )}
-              <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onClick={(e) => { if (e.target === e.currentTarget) (document.activeElement as HTMLElement)?.blur?.(); }}>
+              <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onFocusCapture={(e) => { const b = (e.target as HTMLElement).closest?.('[data-box]')?.getAttribute('data-box'); if (b === 'head' || b === 'body') setFocusBox(b); }}
+                onClick={(e) => { if (e.target === e.currentTarget) { (document.activeElement as HTMLElement)?.blur?.(); setFocusBox(null); } }}>
                 {slide ? (
                   <div className="relative shadow-2xl" style={{ width: slideW, filter }}>
                     {previewTransition ? (
@@ -1351,6 +1427,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                         style={style}
                         animate={preview?.kind === 'animation'}
                         liveBg
+                        marked={boxOn}
                         onEdit={preview?.kind === 'animation' ? undefined : (p, done) => typeOn(idx, p, done)}
                       />
                     )}
@@ -2086,9 +2163,9 @@ function badgeOf(d: DeckSlide): string {
   return d.sectionCode;
 }
 
-function Thumb({ k, slide, part, style, active, tooFull, filter, onPick, onOpen, onMenu, vertical, strip, group }: {
-  k: number; slide: DeckSlide; part?: string; style: SlideStyle; active: boolean; tooFull: boolean; filter?: string; group?: string;
-  onPick: () => void; onOpen: () => void; onMenu: (x: number, y: number) => void; vertical?: boolean; strip?: boolean;
+function Thumb({ k, slide, part, style, active, picked, tooFull, filter, onPick, onOpen, onMenu, vertical, strip, group }: {
+  k: number; slide: DeckSlide; part?: string; style: SlideStyle; active: boolean; picked?: boolean; tooFull: boolean; filter?: string; group?: string;
+  onPick: (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => void; onOpen: () => void; onMenu: (x: number, y: number) => void; vertical?: boolean; strip?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: `s${k}` });
   return (
@@ -2103,11 +2180,12 @@ function Thumb({ k, slide, part, style, active, tooFull, filter, onPick, onOpen,
         onDoubleClick={onOpen}
         onContextMenu={(e) => { e.preventDefault(); onMenu(e.clientX, e.clientY); }}
         aria-label={`Slide ${k + 1}`}
-        className={`relative block ${vertical ? 'flex-1 min-w-0' : 'w-full'} rounded-md overflow-hidden ring-2 transition touch-manipulation ${active ? 'ring-accent' : 'ring-line/40 hover:ring-accent/50'}`}
+        className={`relative block ${vertical ? 'flex-1 min-w-0' : 'w-full'} rounded-md overflow-hidden ring-2 transition touch-manipulation ${active ? 'ring-accent' : picked ? 'ring-accent/70' : 'ring-line/40 hover:ring-accent/50'}`}
         style={{ filter }}
       >
         <SlideView slide={slide} style={style} />
         {slide.hidden && <span className="absolute inset-0 bg-black/55 grid place-items-center text-white"><EyeOff size={16} /></span>}
+        {picked && <span className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-accent text-white grid place-items-center"><Check size={11} strokeWidth={3} /></span>}
         {tooFull && <span className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-black/40" />}
         {badgeOf(slide) && <span className={`absolute top-0.5 right-0.5 rounded bg-black/70 text-white font-bold ${vertical ? "text-[8px] leading-3 px-0.5 md:text-[9px] md:leading-4 md:px-1" : "text-[9px] leading-4 px-1"}`}>{badgeOf(slide)}</span>}
         {!vertical && <span className="absolute bottom-0.5 left-1 text-[10px] font-semibold text-white drop-shadow">{k + 1}</span>}
@@ -2279,6 +2357,9 @@ function Shortcuts() {
   const rows = [
     ['F5', 'Present from the beginning'], ['Shift + F5', 'Present from this slide'], ['Ctrl + M', 'New slide'], ['Ctrl + D', 'Duplicate slide'],
     ['Ctrl + C / X / V', 'Copy, cut, paste slide'], ['Delete', 'Delete slide'], ['Ctrl + Z', 'Undo'], ['Ctrl + Y', 'Redo'], ['Ctrl + F', 'Find & Replace'],
+    ['Ctrl + Shift + > / <', 'Bigger / smaller text'], ['Ctrl + ] / [', 'Text one point bigger / smaller'], ['Ctrl + B / I / U', 'Bold, italic, underline'],
+    ['Ctrl + L / E / R', 'Align left, centre, right'], ['Click a box first', 'Then the keys and buttons change only that box (heading or words)'],
+    ['Ctrl + click / Shift + click', 'Pick several slides in the list'],
     ['↑ ↓ / Page Up, Page Down', 'Previous / next slide'], ['Home / End', 'First / last slide'], ['Esc', 'Close a panel or Reading view'],
   ];
   return (
