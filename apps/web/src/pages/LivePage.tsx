@@ -10,6 +10,7 @@ import {
 import { toggleFullScreen, useFullScreen, useSlidesExit } from '../lib/fullscreen';
 import { openProjector } from '../lib/screens';
 import { SlidesHint } from '../components/SlidesHint';
+import { realLineups, type LoopSlide } from '../lib/welcomeDeck';
 import { closeFullPage, opensInPlace } from '../lib/backStack';
 import { transposeKey, transposeSong, toNashville, type ParsedSong, type SongRecord } from '@psalter/core';
 import { useSets, resolveItems, songItem, loadSlideStyle, DEFAULT_STYLE, type DeckSlide, type SlideStyle } from '../lib/sets';
@@ -94,7 +95,8 @@ function HubHomeCard() {
 }
 
 function LiveHome() {
-  const { sets, loaded, load } = useSets();
+  const { sets: all, loaded, load } = useSets();
+  const sets = useMemo(() => realLineups(all), [all]);
   const nav = useNavigate();
   const [code, setCode] = useState('');
   const [params] = useSearchParams();
@@ -503,6 +505,7 @@ function LiveFollow({ code }: { code: string }) {
       <Toasts compact toasts={toast.toasts} />
       <ControllerView
         onProjector={projector}
+        style={style}
         set={set}
         resolved={resolved}
         parts={deckParts}
@@ -599,6 +602,27 @@ function WaitingScreen({ code, status, onLeave, onScan }: { code: string; status
   );
 }
 
+/** What the screens show now, and the next slide: the second leader sees the slides too. */
+function SlidesNowNext({ now, next, style, pos }: { now: DeckSlide; next?: DeckSlide; style: SlideStyle; pos: LivePos }) {
+  const [big, setBig] = useState(() => localStorage.getItem('psalter-coleader-big') !== '0');
+  const toggle = () => { localStorage.setItem('psalter-coleader-big', big ? '0' : '1'); setBig(!big); };
+  const state = pos.loop ? 'Welcome loop showing' : pos.black ? 'Black screen' : 'On the screens';
+  return (
+    <div className="flex items-end gap-3" aria-label="What the screens show">
+      <div className={big ? 'w-[64%] shrink-0' : 'w-[42%] shrink-0'}>
+        <div className={`text-[0.6875rem] font-bold uppercase tracking-wider mb-1 ${pos.loop || pos.black ? 'text-praise' : 'text-ok'}`}>{state}</div>
+        <button className="block w-full rounded-xl overflow-hidden ring-2 ring-ok/70" onClick={toggle} title={big ? 'Smaller preview' : 'Bigger preview'}>
+          <SlideView slide={now} style={now.kind === 'title' && !now.style ? { ...style, titleBox: style.titleBox ?? true } : style} black={pos.black} />
+        </button>
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[0.6875rem] font-bold uppercase tracking-wider mb-1 text-muted">Next</div>
+        {next ? <div className="rounded-lg overflow-hidden opacity-80"><SlideView slide={next} style={style} /></div> : <div className="text-xs text-muted">End of the lineup</div>}
+      </div>
+    </div>
+  );
+}
+
 /** The projector window before the lineup arrives. */
 function ProjectorWaiting({ onExit }: { onExit: () => void }) {
   useSlidesExit(onExit);
@@ -657,14 +681,17 @@ function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, 
   useEffect(() => {
     if (!pos.loop) return setSelfStarted(false);
     if (set?.autoStart === false || !startAt) return;
-    const t = setTimeout(() => setSelfStarted(true), Math.max(0, Math.min(startAt.getTime() - Date.now(), 2 ** 31 - 1)));
+    const ms = startAt.getTime() - Date.now();
+    // Already past the service time: the leader started the loop by hand. It plays until they stop it.
+    if (ms <= 0) return;
+    const t = setTimeout(() => setSelfStarted(true), Math.min(ms, 2 ** 31 - 1));
     return () => clearTimeout(t);
   }, [pos.loop, set?.autoStart, startAt]);
   const showLoop = !!pos.loop && !selfStarted;
-  const loopSlides = useMemo<(Announcement | null)[]>(
+  const loopSlides = useMemo<LoopSlide[]>(
     () => [
       ...(set?.loop?.welcome !== undefined ? [null] : []),
-      ...(set?.loop?.slides ?? []).map((a, i) => ({ id: `a${i}`, ...a })),
+      ...(set?.loop?.slides ?? []).map((a, i) => (a.deck ? { id: `d${i}`, deck: a.deck, style: { ...DEFAULT_STYLE, ...a.style } } : { id: `a${i}`, ...a })),
     ],
     [set?.loop],
   );
@@ -961,8 +988,8 @@ function BandNote({ note }: { note: LivePos['band'] }) {
 }
 
 /** A helper who received the leader's "Share control" link: moves the slides for everyone. */
-function ControllerView({ set, resolved, parts, pos, onLeave, send, onProjector }: {
-  onProjector: () => void;
+function ControllerView({ set, resolved, parts, pos, onLeave, send, onProjector, style }: {
+  onProjector: () => void; style: SlideStyle;
   set: SharedSet; resolved: ReturnType<typeof useResolved>; parts: LivePart[]; pos: LivePos; onLeave: () => void; send: (patch: Partial<LivePos>) => void;
 }) {
   const cur = resolved[pos.item];
@@ -992,7 +1019,7 @@ function ControllerView({ set, resolved, parts, pos, onLeave, send, onProjector 
         <div className="max-w-3xl mx-auto px-3 h-14 flex items-center gap-2">
           <button className="icon-btn" onClick={onLeave} aria-label="Leave"><X size={20} /></button>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">Helper control · {set.name}</div>
+            <div className="font-semibold truncate">Co-leader · {set.name}</div>
             <div className="text-xs text-muted">You are moving the slides for everyone</div>
           </div>
           <button className="btn-soft h-11 px-3 text-sm" onClick={onProjector} title="Only the slides, full screen"><Tv size={17} /> Projector</button>
@@ -1008,7 +1035,10 @@ function ControllerView({ set, resolved, parts, pos, onLeave, send, onProjector 
           ))}
         </div>
         <div className="card p-4">
-          <div className="text-xs font-semibold text-accent uppercase tracking-wider">{inMessage ? 'Message' : 'Now playing'}</div>
+          <SlidesNowNext style={style} pos={pos}
+            now={at >= 0 && all[at] ? all[at] : pos.title && cur?.song ? { kind: 'title', title: cur.song.title, subtitle: cur.song.artist, lines: [], itemIndex: pos.item } : { kind: 'lyrics', lines: sectionLines(cur?.parsed, pos.section), itemIndex: pos.item }}
+            next={at >= 0 ? all[at + 1] : undefined} />
+          <div className="text-xs font-semibold text-accent uppercase tracking-wider mt-3">{inMessage ? 'Message' : 'Now playing'}</div>
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-1">{cur?.song?.title ?? cur?.item.title}</h1>
           {pos.title && cur?.song && <p className="text-sm text-accent font-semibold mt-1">The title slide is showing. Tap Next part (or a part) for the lyrics.</p>}
         </div>

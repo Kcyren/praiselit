@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Announcement, ChurchProfile } from '../lib/church';
+import type { ChurchProfile } from '../lib/church';
+import { isDesigned, type LoopSlide } from '../lib/welcomeDeck';
+import { SlideView } from './SlideView';
 import { AnnouncementSlide } from './AnnouncementSlide';
 
 export const fmtCountdown = (ms: number) => {
@@ -30,8 +32,8 @@ function Countdown({ to, render }: { to: Date | null; render: (text: string | nu
 export function WelcomeLoop({
   slides, church, seconds, countdownTo, index: controlled, className = '', fill = false,
 }: {
-  /** null = the church welcome slide. */
-  slides: (Announcement | null)[];
+  /** null = the church welcome slide; or slides designed in the slide editor. */
+  slides: LoopSlide[];
   church: ChurchProfile;
   seconds: number;
   countdownTo?: Date | null;
@@ -56,7 +58,18 @@ export function WelcomeLoop({
         to={countdownTo ?? null}
         render={(text) => (
           <div key={`${at}`} className={fill ? 'h-full w-full' : undefined} style={{ animation: 'ps-fade-in 700ms ease-out' }}>
-            <AnnouncementSlide item={cur} church={church} countdown={text} fill={fill} />
+            {isDesigned(cur) ? (
+              <div className={`relative ${fill ? 'h-full w-full' : ''}`}>
+                <SlideView slide={cur.deck} style={cur.style} animate fill={fill} />
+                {text && (
+                  <div className="absolute inset-x-0 bottom-0 text-center font-semibold" style={{ fontSize: 'clamp(12px, 2.2vmin, 28px)', padding: '0.6vmin', background: 'rgba(0,0,0,.45)', color: '#fff' }}>
+                    Service starts in <span className="font-mono">{text}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <AnnouncementSlide item={cur} church={church} countdown={text} fill={fill} />
+            )}
           </div>
         )}
       />
@@ -74,10 +87,12 @@ export function useAutoStart(startAt: Date | null, enabled: boolean, initiallyLo
   useEffect(() => {
     if (!looping || !enabled || !startAt) return;
     const ms = startAt.getTime() - Date.now();
+    // Started by hand after the service time: it plays until it is stopped.
+    if (ms <= 0) return;
     const t = setTimeout(() => {
       setLooping(false);
       setStartedAt(Date.now());
-    }, Math.max(0, Math.min(ms, 2 ** 31 - 1)));
+    }, Math.min(ms, 2 ** 31 - 1));
     return () => clearTimeout(t);
   }, [looping, enabled, startAt]);
   return { looping, setLooping, startedAt };

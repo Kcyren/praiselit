@@ -18,6 +18,7 @@ import type { DeckSlide, SlideStyle } from './sets';
 import { packSet, type SharedSet } from './share';
 import type { MessageDraft } from './message';
 import { useChurch } from './church';
+import { isDesigned, loopSlidesNow } from './welcomeDeck';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase';
 
 export type Role = 'leader' | 'musician' | 'audience' | 'stage' | 'display' | 'controller' | 'overlay';
@@ -152,7 +153,7 @@ export const setMyName = (n: string) => localStorage.setItem('psalter-my-name', 
 
 export const ROLE_NAME: Record<Role, string> = {
   leader: 'Leader', musician: 'Musician', audience: 'Congregation phone', stage: 'Stage screen',
-  display: 'Projector screen', controller: 'Helper', overlay: 'Livestream',
+  display: 'Projector screen', controller: 'Co-leader', overlay: 'Livestream',
 };
 
 export function randomId(n = 10): string {
@@ -546,13 +547,17 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>, look
   // Pictures only when they're small enough for every connection.
   const shown = announcements.filter((a) => !a.hidden);
   const size = shown.reduce((n, a) => n + (a.image?.length ?? 0), 0);
-  const slides = shown.map((a) => ({ title: a.title, body: a.body, layout: a.layout, ...(size < 180_000 && a.image ? { image: a.image } : {}) }));
+  const designed = loopSlidesNow().filter(isDesigned);
+  const full = designed.map((d) => ({ title: d.deck.title ?? '', body: d.deck.lines.join('\n'), layout: 'cover' as const, deck: d.deck, style: d.style }));
+  // Designed slides: pictures only when they're small enough for every connection.
+  const light = JSON.stringify(full).length <= SLIDES_MAX ? full : full.map((d) => ({ ...d, style: noPicture(d.style), deck: d.deck.style ? { ...d.deck, style: noPicture(d.deck.style) } : d.deck }));
+  const slides = designed.length ? light : shown.map((a) => ({ title: a.title, body: a.body, layout: a.layout, ...(size < 180_000 && a.image ? { image: a.image } : {}) }));
   return {
     ...base,
     ...(look ? liveLook(folder.id, look) : {}),
     songs: [...new Map(songs.map((s) => [s.id, s])).values()],
     church: name ? { name, color } : undefined,
-    loop: { seconds: loop.seconds, slides, welcome: loop.showWelcome ? profile.welcome : undefined },
+    loop: { seconds: loop.seconds, slides, welcome: loop.showWelcome && !designed.length ? profile.welcome : undefined },
   };
 }
 

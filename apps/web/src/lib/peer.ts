@@ -159,7 +159,7 @@ function newPc(): { pc: RTCPeerConnection; dc: RTCDataChannel } {
 
 const LABEL: Record<Role, string> = {
   leader: 'Leader', musician: 'Musician', audience: 'Congregation phone', stage: 'Stage screen',
-  display: 'Projector screen', controller: 'Helper', overlay: 'Livestream',
+  display: 'Projector screen', controller: 'Co-leader', overlay: 'Livestream',
 };
 
 /** Big messages (a whole lineup) are cut into pieces so every phone can take them. */

@@ -7,7 +7,10 @@ import { PageHeader, Segmented, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
 import { WelcomeLoop } from '../components/WelcomeLoop';
+import { SlideView } from '../components/SlideView';
+import { Presentation } from 'lucide-react';
 import { useFullScreen } from '../lib/fullscreen';
+import { ensureWelcomeDeck, isDesigned, useLoopSlides, WELCOME_ID } from '../lib/welcomeDeck';
 import { closeFullPage, openFullPage, useBackCloses } from '../lib/backStack';
 import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
@@ -33,7 +36,15 @@ export function AnnouncementsPage() {
     list.splice(i + d, 0, x);
     update(list);
   };
-  const visible = announcements.filter((a) => !a.hidden).length + (loop.showWelcome ? 1 : 0);
+  const playing = useLoopSlides();
+  const designed = playing.filter(isDesigned);
+  const visible = loop.designed ? designed.length : announcements.filter((a) => !a.hidden).length + (loop.showWelcome ? 1 : 0);
+  /** Design the welcome slides like PowerPoint: the slide editor, with their own look. */
+  const design = async () => {
+    await ensureWelcomeDeck();
+    await saveLoop({ designed: true });
+    nav(`/lineups/${WELCOME_ID}/slides`);
+  };
 
   return (
     <div className="max-w-3xl mx-auto pb-16">
@@ -73,9 +84,35 @@ export function AnnouncementsPage() {
           </Row>
         </section>
 
-        <section className="space-y-3">
+        <section className="card p-4 space-y-3" aria-label="Designed slides">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 icon-tile shrink-0"><Presentation size={19} /></div>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-semibold">Design like PowerPoint</h2>
+              <p className="text-sm text-muted">Backgrounds, fonts, colours, pictures, moving loops and transitions, in the same slide editor as your lineups. It has its own look, so your song slides don't change.</p>
+            </div>
+          </div>
+          {loop.designed && designed.length > 0 && (
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {designed.map((d) => <div key={d.id} className="rounded-lg overflow-hidden"><SlideView slide={d.deck} style={d.style} /></div>)}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-primary" onClick={() => void design()}><Pencil size={16} /> {loop.designed ? 'Edit the designed slides' : 'Design the welcome slides'}</button>
+            {loop.designed && (
+              <label className="flex items-center gap-2 text-sm ml-auto">
+                Play the designed slides
+                <Toggle label="Play the designed slides" checked={!!loop.designed} onChange={(v) => void saveLoop({ designed: v })} />
+              </label>
+            )}
+          </div>
+          {!loop.designed && <p className="text-xs text-muted">Your slides below are copied in to start with, pictures too.</p>}
+        </section>
+
+        <section className={`space-y-3 ${loop.designed ? 'opacity-60' : ''}`}>
+          {loop.designed && <p className="text-sm text-muted px-1">The designed slides play instead of these. Turn off <b>Play the designed slides</b> to use these again.</p>}
           <div className="flex items-center justify-between px-1">
-            <h2 className="section-title">Your slides ({announcements.length})</h2>
+            <h2 className="section-title">Simple slides ({announcements.length})</h2>
             <button className="btn-soft h-9 px-3 text-sm" onClick={() => setEditing({ id: newId(), title: '', body: '', layout: 'cover' })}>
               <Plus size={16} /> New slide
             </button>
@@ -198,10 +235,7 @@ function SlideEditor({ initial, isNew, onClose, onSave, onDelete }: {
 export function AnnouncementLoop() {
   const { announcements, loop, profile, loaded } = useChurch();
   const nav = useNavigate();
-  const slides = useMemo(
-    () => [...(loop.showWelcome ? [null] : []), ...announcements.filter((a) => !a.hidden)] as (Announcement | null)[],
-    [announcements, loop.showWelcome],
-  );
+  const slides = useLoopSlides();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [chrome, setChrome] = useState(true);

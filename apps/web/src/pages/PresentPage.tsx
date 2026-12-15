@@ -1,5 +1,6 @@
 import { useFullScreen, useSlidesExit } from '../lib/fullscreen';
 import { SlidesHint } from '../components/SlidesHint';
+import { useLoopSlides, useWelcomeLook, WELCOME_ID, type LoopSlide } from '../lib/welcomeDeck';
 import { webOrigin } from '../lib/platform';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -56,7 +57,8 @@ export function PresentPage() {
 
   useEffect(() => {
     if (!loaded) void load();
-    void loadSlideStyle().then(setStyle);
+    // The welcome loop slides have a look of their own.
+    void (id === WELCOME_ID ? useWelcomeLook.getState().load() : loadSlideStyle()).then(setStyle);
     if (!church.loaded) void church.load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, load]);
@@ -68,10 +70,7 @@ export function PresentPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [folder, byId, style, ccli, pagesVersion],
   );
-  const loopSlides = useMemo(
-    () => [...(church.loop.showWelcome ? [null] : []), ...church.announcements.filter((a) => !a.hidden)] as (Announcement | null)[],
-    [church.announcements, church.loop.showWelcome],
-  );
+  const loopSlides = useLoopSlides();
 
   // Deleted lineup or an old link: say so, with a way out (not an endless black screen).
   if (loaded && !folder && !view)
@@ -190,7 +189,7 @@ function railItems(deck: DeckSlide[], titles: (i: number) => string): RailItem[]
 // ------------------------------------------------------------------ operator (phone, laptop, presenter)
 
 function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
-  id: string; deck: DeckSlide[]; style: SlideStyle; setStyle: (s: SlideStyle) => void; loopSlides: (Announcement | null)[]; presenter: boolean;
+  id: string; deck: DeckSlide[]; style: SlideStyle; setStyle: (s: SlideStyle) => void; loopSlides: LoopSlide[]; presenter: boolean;
 }) {
   const nav = useNavigate();
   const [, setParams] = useSearchParams();
@@ -345,7 +344,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
             <h5 className="text-[11px] font-semibold uppercase tracking-wide text-muted px-1 pb-1.5">{g}</h5>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {TRANSITIONS.filter((t) => t.group === g).map((t) => (
-                <button key={t.value} onClick={() => { const next = { ...style, transition: t.value as SlideTransition }; setStyle(next); void saveSlideStyle(next); }}
+                <button key={t.value} onClick={() => { const next = { ...style, transition: t.value as SlideTransition }; setStyle(next); void (id === WELCOME_ID ? useWelcomeLook.getState().save(next) : saveSlideStyle(next)); }}
                   className={`rounded-xl p-2.5 text-left border-2 min-w-0 ${(style.transition ?? 'fade') === t.value ? 'border-accent bg-accent/10' : 'border-line/60'}`}>
                   <div className="font-semibold text-sm truncate">{t.label}</div>
                   <div className="text-xs text-muted line-clamp-2">{t.hint}</div>
@@ -552,7 +551,7 @@ function Outputs({ id, state, setState, openOutput }: {
 // ------------------------------------------------------------------ output windows
 
 function OutputWindow({ id, deck, style, kind, look, loopSlides }: {
-  id: string; deck: DeckSlide[]; style: SlideStyle; kind: 'audience' | 'stream'; look: string; loopSlides: (Announcement | null)[];
+  id: string; deck: DeckSlide[]; style: SlideStyle; kind: 'audience' | 'stream'; look: string; loopSlides: LoopSlide[];
 }) {
   const [state] = useSharedState(id, false);
   const church = useChurch();

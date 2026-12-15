@@ -3,6 +3,7 @@ import { useFullScreen, useSlidesExit } from '../lib/fullscreen';
 import { openProjector } from '../lib/screens';
 import { SlidesHint } from '../components/SlidesHint';
 import { opensInPlace } from '../lib/backStack';
+import { useLoopSignature } from '../lib/welcomeDeck';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Repeat, Timer, Minus, Plus, EyeOff, Eye, Users, Guitar, MonitorSpeaker, Tv, Wifi, WifiOff,
@@ -136,7 +137,10 @@ export function LiveLeader({ setId }: { setId: string }) {
   // Everyone sees exactly the slides of the slide editor.
   const ccli = church.profile.ccli;
   const deck = useMemo(() => (folder && styleReady ? liveDeck(folder, byId, style, ccli) : undefined), [folder, byId, style, styleReady, ccli]);
-  const snapshot = useMemo(() => (folder && styleReady ? liveSnapshot(folder, byId, { style, deck }) : null), [folder, byId, style, styleReady, deck]);
+  // The welcome slides travel with the lineup: changed welcome slides reach the screens at once.
+  const loopSig = useLoopSignature();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const snapshot = useMemo(() => (folder && styleReady ? liveSnapshot(folder, byId, { style, deck }) : null), [folder, byId, style, styleReady, deck, loopSig]);
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
   useWakeLock(true);
@@ -202,6 +206,8 @@ export function LiveLeader({ setId }: { setId: string }) {
   useEffect(() => {
     if (!pos.loop || !autoStart || !startAt) return;
     const ms = startAt.getTime() - Date.now();
+    // The service time has passed: the leader turned the loop on by hand, so it stays on until they stop it.
+    if (ms <= 0) return;
     const t = setTimeout(() => {
       setPos((p) => ({ ...p, loop: false, item: 0, section: 0, black: false, title: true }));
       setStartedBanner(true);

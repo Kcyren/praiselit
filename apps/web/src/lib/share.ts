@@ -12,7 +12,12 @@ export interface SharedSet {
   scheduledAt?: string;
   autoStart?: boolean;
   /** Welcome loop for projector screens before the service (announcements travel with the lineup). */
-  loop?: { seconds: number; slides: { title: string; body: string; image?: string; layout: 'cover' | 'side' }[]; welcome?: string };
+  loop?: {
+    seconds: number;
+    /** `deck` + `style`: a slide designed in the slide editor (older apps show its title only). */
+    slides: { title: string; body: string; image?: string; layout: 'cover' | 'side'; deck?: import('./sets').DeckSlide; style?: import('./sets').SlideStyle }[];
+    welcome?: string;
+  };
   items: Omit<FolderItem, 'uid'>[];
   /** Personal songs embedded so teammates get them too. */
   songs: SongRecord[];

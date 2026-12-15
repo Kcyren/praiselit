@@ -35,6 +35,7 @@ import { useLibrary } from '../lib/library';
 import { useChurch } from '../lib/church';
 import { slideCredit } from '../lib/credits';
 import { goBack } from '../lib/backStack';
+import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
   BG_PRESETS, DEFAULT_STYLE, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
@@ -107,7 +108,7 @@ export function DeckEditorPage() {
       </div>
     );
   void libLoaded;
-  return <DeckEditor folder={folder} onClose={() => goBack(nav, `/lineups/${folder.id}`)} />;
+  return <DeckEditor folder={folder} onClose={() => (isWelcomeDeck(folder) ? nav('/announcements') : goBack(nav, `/lineups/${folder.id}`))} />;
 }
 
 function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }) {
@@ -119,15 +120,17 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // ---------------- style (theme for the whole deck) ----------------
   const [style, setStyleState] = useState<SlideStyle>(DEFAULT_STYLE);
   const [styleLoaded, setStyleLoaded] = useState(false);
+  // The welcome loop has a look of its own: designing it never changes the lineups' slides.
+  const welcome = isWelcomeDeck(folder);
   useEffect(() => {
-    void loadSlideStyle().then((s) => {
+    void (welcome ? useWelcomeLook.getState().load() : loadSlideStyle()).then((s) => {
       setStyleState(s);
       setStyleLoaded(true);
     });
-  }, []);
+  }, [welcome]);
   useEffect(() => {
-    if (styleLoaded) saveSlideStyle(style).catch(() => useSets.setState({ saveState: 'error' }));
-  }, [style, styleLoaded]);
+    if (styleLoaded) (welcome ? useWelcomeLook.getState().save(style) : saveSlideStyle(style)).catch(() => useSets.setState({ saveState: 'error' }));
+  }, [style, styleLoaded, welcome]);
   const styleRef = useRef(style);
   styleRef.current = style;
 
@@ -972,7 +975,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <BigBtn icon={<Presentation size={22} />} label="From" sub="Beginning" onClick={() => present('start')} />
               <BigBtn icon={<Play size={22} />} label="From" sub="Current Slide" onClick={() => present('current')} />
               <BigBtn icon={<MonitorPlay size={22} />} label="Presenter" sub="View" onClick={() => present('current', true)} />
-              <BigBtn icon={<Radio size={22} />} label="Lead" sub="Live" onClick={() => nav(`/live?set=${folder.id}`)} />
+              {!welcome && <BigBtn icon={<Radio size={22} />} label="Lead" sub="Live" onClick={() => nav(`/live?set=${folder.id}`)} />}
             </Group>
             <Group label="Set Up">
               <BigBtn icon={slide?.hidden ? <Eye size={22} /> : <EyeOff size={22} />} label={slide?.hidden ? 'Show' : 'Hide'} sub="Slide" active={!!slide?.hidden} onClick={ops.hide} disabled={!slide} />

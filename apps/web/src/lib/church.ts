@@ -36,6 +36,8 @@ export interface LoopSettings {
   seconds: number;
   showWelcome: boolean;
   showCountdown: boolean;
+  /** Play the slides designed in the slide editor (lib/welcomeDeck) instead of the announcement slides. */
+  designed?: boolean;
 }
 
 export const EMPTY_PROFILE: ChurchProfile = {

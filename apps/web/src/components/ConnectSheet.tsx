@@ -54,7 +54,7 @@ export function ConnectSheet({
     phones: 'Phones & tablets follow along',
     screen: 'Projector or TV',
     stream: 'Livestream (OBS)',
-    helper: 'Let a helper control the slides',
+    helper: 'A co-leader or helper moves the slides',
     pastor: 'The pastor leads the message',
     sunday: 'Sunday setup',
   };
@@ -83,7 +83,7 @@ export function ConnectSheet({
               <Choice icon={<Tv size={22} />} title="Projector or TV" sub="Cable, TranScreen, another phone or laptop as the screen" onClick={() => setTopic('screen')} />
               <Choice icon={<Radio size={22} />} title="Livestream (OBS)" sub="Lyrics on your Facebook / YouTube Live" onClick={() => setTopic('stream')} />
               <Choice icon={<Mic size={22} />} title="The pastor leads the message" sub="Their own phone moves the topic, points and verses. You keep the songs" onClick={() => setTopic('pastor')} />
-              <Choice icon={<KeyRound size={22} />} title="A helper controls the slides" sub="e.g. the media person moves the slides for you" onClick={() => setTopic('helper')} />
+              <Choice icon={<KeyRound size={22} />} title="A co-leader or helper" sub="Another leader or the media person moves the slides and sees them" onClick={() => setTopic('helper')} />
             </div>
             <Link to="/help/connect" className="text-sm text-accent font-semibold flex items-center gap-1.5 px-1"><BookOpen size={15} /> Not sure? Read “How to connect”</Link>
           </>
@@ -359,8 +359,8 @@ function Helper({ code, ctlKey, message = false }: { code: string; ctlKey: strin
         {message
           ? <>The pastor scans this with the phone camera, or opens the link. {viaHub ? <>Use the <b>same Wi-Fi or hotspot</b> as this laptop; no internet needed.</> : <>With internet it works from anywhere, also on other mobile data or Wi-Fi.</>} Their phone shows only the <b>Message</b>: topic, points and verses. They can add a verse while preaching. You keep leading the songs on yours.</>
           : viaHub
-          ? <>Your helper (e.g. the worship leader) joins the <b>same Wi-Fi or hotspot</b> as this laptop, then scans this with the phone camera. <b>No internet needed.</b> Their phone gets Next / Back and every part, and moves the slides for everyone.</>
-          : <>Your helper scans this with the phone camera. Their phone gets Next / Back and every part, and moves the slides for everyone.</>}
+          ? <>Your helper (e.g. the worship leader) joins the <b>same Wi-Fi or hotspot</b> as this laptop, then scans this with the phone camera. <b>No internet needed.</b> Their phone shows the slides (now and next), gets Next / Back and every part, and moves the slides for everyone.</>
+          : <>Your helper scans this with the phone camera. Their phone shows the slides (now and next), gets Next / Back and every part, and moves the slides for everyone.</>}
       </p>
       <div className="rounded-xl bg-praise/10 text-sm p-3 text-left flex gap-2">
         <ShieldAlert size={18} className="text-praise shrink-0 mt-0.5" />

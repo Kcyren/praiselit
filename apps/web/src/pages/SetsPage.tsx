@@ -8,6 +8,7 @@ import { parseLocalDateTime } from '../lib/church';
 import { PageHeader, EmptyState } from '../components/ui';
 import { Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
+import { realLineups } from '../lib/welcomeDeck';
 
 export function formatSchedule(iso?: string): string | undefined {
   const d = parseLocalDateTime(iso);
@@ -23,7 +24,7 @@ const dayKey = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.get
 export function groupLineups(sets: Folder[], now = new Date()) {
   const today: Folder[] = [], upcoming: Folder[] = [], past: Folder[] = [], undated: Folder[] = [];
   const tk = dayKey(now);
-  for (const s of sets) {
+  for (const s of realLineups(sets)) {
     const d = parseLocalDateTime(s.scheduledAt);
     if (!d) undated.push(s);
     else if (dayKey(d) === tk) today.push(s);
