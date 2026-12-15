@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { boxText, lineText, cssBackground, styleFor, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type SlideStyle } from '../lib/sets';
+import { boxText, linePieces, lineText, spanText, cssBackground, styleFor, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle } from '../lib/sets';
 import { isLive, renderDesign } from '../lib/designs';
 import { LiveBackground } from './LiveBackground';
 import { LoopCanvas, VideoBackground } from './LoopCanvas';
@@ -45,10 +45,13 @@ if (typeof window !== 'undefined') {
  * each change, when the box loses focus, and when the slide goes away (the phone's back button…).
  * `done`: the person left the box (not just a pause in typing).
  */
-function EditText({ value, onSave, className, style, placeholder, box, marked, looks, lineCss, freeId }: {
+function EditText({ value, onSave, className, style, placeholder, box, marked, looks, lineCss, freeId, spans, spanCss }: {
+  /** Highlighted words with a look of their own, by line. */
+  spans?: (Span[] | null)[];
+  spanCss?: (line: BoxLook | null | undefined, span: BoxLook) => CSSProperties;
   /** A text box placed anywhere (Insert → Text box). */
   freeId?: string;
-  value: string; onSave: (v: string, done: boolean, looks?: (BoxLook | null)[]) => void; className?: string; style?: CSSProperties; placeholder?: string;
+  value: string; onSave: (v: string, done: boolean, looks?: (BoxLook | null)[], spans?: (Span[] | null)[]) => void; className?: string; style?: CSSProperties; placeholder?: string;
   /** Lines with a look of their own: the box holds one line per row, each with its own size, bold… */
   looks?: (BoxLook | null)[];
   lineCss?: (look: BoxLook | null | undefined) => CSSProperties;
@@ -68,16 +71,35 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
   looksRef.current = looks;
   const cssRef = useRef(lineCss);
   cssRef.current = lineCss;
-  /** Give each row its look (its own size, bold…), without touching the words (so a highlight stays). */
-  const dress = (d: HTMLElement, look: BoxLook | null | undefined) => {
-    const c = cssRef.current?.(look) ?? {};
+  const spansRef = useRef(spans);
+  spansRef.current = spans;
+  const spanCssRef = useRef(spanCss);
+  spanCssRef.current = spanCss;
+  const paint = (d: HTMLElement, c: CSSProperties) => {
     d.style.fontSize = typeof c.fontSize === 'number' ? `${c.fontSize}px` : '';
     d.style.fontWeight = c.fontWeight !== undefined ? String(c.fontWeight) : '';
     d.style.fontStyle = c.fontStyle ? String(c.fontStyle) : '';
     d.style.textDecoration = c.textDecoration ? String(c.textDecoration) : '';
     d.style.color = c.color ? String(c.color) : '';
+  };
+  /** Put a line's words in its row: plain words, and highlighted words in a SPAN with their look. */
+  const fillRow = (d: HTMLElement, l: string, sp: Span[] | null | undefined, look: BoxLook | null | undefined) => {
+    if (!l) { d.replaceChildren(document.createElement('br')); return; }
+    d.replaceChildren(...linePieces(l, sp).map(([t, sl]) => {
+      if (!sl) return document.createTextNode(t);
+      const s = document.createElement('span');
+      s.textContent = t;
+      s.dataset.look = JSON.stringify(sl);
+      paint(s, spanCssRef.current?.(look, sl) ?? {});
+      return s;
+    }));
+  };
+  /** Give each row its look (its own size, bold…), without touching the words (so a highlight stays). */
+  const dress = (d: HTMLElement, look: BoxLook | null | undefined) => {
+    paint(d, cssRef.current?.(look) ?? {});
     if (look) d.dataset.look = JSON.stringify(look);
     else delete d.dataset.look;
+    d.querySelectorAll<HTMLElement>('span[data-look]').forEach((s) => paint(s, spanCssRef.current?.(look, JSON.parse(s.dataset.look!) as BoxLook) ?? {}));
   };
   /** The looks of the rows as they are now (a new row made with Enter keeps the look of the row it came from). */
   const readLooks = (): (BoxLook | null)[] | undefined => {
@@ -87,6 +109,14 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     const n = text.current.split('\n').length;
     if (kids.length !== n || kids.some((k) => k.tagName !== 'DIV')) return looksRef.current;
     return kids.map((k) => (k.dataset.look ? (JSON.parse(k.dataset.look) as BoxLook) : null));
+  };
+  /** The highlighted words of each row as they are now (typing inside them keeps them together). */
+  const readSpans = (): (Span[] | null)[] | undefined => {
+    const el = ref.current;
+    if (!lined || !el) return undefined;
+    const kids = [...el.children] as HTMLElement[];
+    if (kids.length !== text.current.split('\n').length || kids.some((k) => k.tagName !== 'DIV')) return spansRef.current;
+    return kids.map((k) => { const s = rowSpans(k); return s.length ? s : null; });
   };
   /** Make the rows again from what the box shows (after a paste or odd typing), keeping each row's look and the cursor. */
   const tidy = (): string => {
@@ -105,19 +135,18 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     if (!lined) { el.innerText = v; return; }
     el.replaceChildren(...(v ? v.split('\n') : []).map((l, i) => {
       const d = document.createElement('div');
-      if (l) d.textContent = l;
-      else d.appendChild(document.createElement('br'));
+      fillRow(d, l, spansRef.current?.[i], looksRef.current?.[i]);
       dress(d, looksRef.current?.[i]);
       return d;
     }));
   };
-  const pending = useRef<() => void>(() => save.current(text.current, false, readLooks()));
+  const pending = useRef<() => void>(() => save.current(text.current, false, readLooks(), readSpans()));
   const finish = useRef(() => {
     window.clearTimeout(timer.current);
     if (unsaved === pending.current) unsaved = null;
     if (!dirty.current) return;
     dirty.current = false;
-    save.current(text.current, true, readLooks());
+    save.current(text.current, true, readLooks(), readSpans());
   });
   useEffect(() => () => finish.current(), []);
   useEffect(() => {
@@ -132,6 +161,18 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     if (!tidyRows(el, n)) {
       if (document.activeElement !== el) write(value);
       else if (readRows(el).text === value) tidy();
+    }
+    // Highlighted words changed by a button or key: their rows are made again, the highlight kept.
+    const rows = [...el.children] as HTMLElement[];
+    const lines = value ? value.split('\n') : [];
+    if (rows.length === lines.length && readRows(el).text === value) {
+      const stale = rows.map((k, i) => JSON.stringify(rowSpans(k)) !== JSON.stringify(cleanSpans(lines[i]!, spansRef.current?.[i])));
+      if (stale.some(Boolean)) {
+        const r = readRows(el);
+        const had = el.contains(window.getSelection()?.anchorNode ?? null);
+        rows.forEach((k, i) => { if (stale[i]) fillRow(k, lines[i]!, spansRef.current?.[i], looksRef.current?.[i]); });
+        if (had) placeCaret(el, r.anchor, r.focus);
+      }
     }
     ([...el.children] as HTMLElement[]).forEach((k, i) => dress(k, looksRef.current?.[i]));
   });
@@ -174,7 +215,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
  * The words of a box as lines, and where the highlight starts and ends in them. Pasting or typing can leave
  * loose words and line breaks in the box; this reads them the way they look.
  */
-function readRows(el: HTMLElement): { text: string; anchor: number; focus: number } {
+export function readRows(el: HTMLElement): { text: string; anchor: number; focus: number } {
   const sel = window.getSelection();
   let out = '';
   let anchor = -1, focus = -1;
@@ -212,10 +253,50 @@ function readRows(el: HTMLElement): { text: string; anchor: number; focus: numbe
   return { text: out, anchor, focus };
 }
 
-/** The box holds one plain row (a DIV with only words) per line. */
+/** The box holds one plain row (a DIV with only words, and highlighted words in their own SPAN) per line. */
 function tidyRows(el: HTMLElement, lines: number): boolean {
   const kids = [...el.childNodes];
-  return kids.length === lines && kids.every((k) => k instanceof HTMLDivElement && [...k.childNodes].every((c) => c.nodeType === Node.TEXT_NODE || (c instanceof HTMLBRElement && !c.nextSibling)));
+  const words = (c: Node) => c.nodeType === Node.TEXT_NODE || (c instanceof HTMLSpanElement && !!c.dataset.look && [...c.childNodes].every((t) => t.nodeType === Node.TEXT_NODE));
+  return kids.length === lines && kids.every((k) => k instanceof HTMLDivElement && [...k.childNodes].every((c) => words(c) || (c instanceof HTMLBRElement && !c.nextSibling)));
+}
+
+/** The highlighted words of a row as the box shows them now. */
+function rowSpans(row: HTMLElement): Span[] {
+  const out: Span[] = [];
+  let p = 0;
+  const walk = (n: Node, look: BoxLook | null) => {
+    if (n.nodeType === Node.TEXT_NODE) {
+      const len = (n as Text).data.replace(/\r/g, '').length;
+      if (look && len) {
+        const last = out[out.length - 1];
+        if (last && last.to === p && JSON.stringify(last.look) === JSON.stringify(look)) last.to += len;
+        else out.push({ from: p, to: p + len, look });
+      }
+      p += len;
+      return;
+    }
+    if (n instanceof HTMLElement) {
+      const l = n.tagName === 'SPAN' && n.dataset.look ? (JSON.parse(n.dataset.look) as BoxLook) : look;
+      n.childNodes.forEach((c) => walk(c, l));
+    }
+  };
+  row.childNodes.forEach((c) => walk(c, null));
+  return out;
+}
+
+/** The highlighted words of a line, the same way rowSpans reads them (joined, inside the line). */
+function cleanSpans(text: string, spans?: Span[] | null): Span[] {
+  const out: Span[] = [];
+  let p = 0;
+  for (const [t, look] of linePieces(text, spans)) {
+    if (look && t) {
+      const last = out[out.length - 1];
+      if (last && last.to === p && JSON.stringify(last.look) === JSON.stringify(look)) last.to += t.length;
+      else out.push({ from: p, to: p + t.length, look });
+    }
+    p += t.length;
+  }
+  return out;
 }
 
 /** Put the cursor (or highlight) back at these places in the lines, after the rows were made again. */
@@ -224,7 +305,16 @@ function placeCaret(el: HTMLElement, anchor: number, focus: number) {
     const kids = [...el.children];
     for (const k of kids) {
       const len = (k.textContent ?? '').length;
-      if (n <= len) return k.firstChild && k.firstChild.nodeType === Node.TEXT_NODE ? [k.firstChild, n] : [k, 0];
+      if (n <= len) {
+        const w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT);
+        let m = n;
+        for (let t = w.nextNode(); t; t = w.nextNode()) {
+          const l = (t as Text).data.length;
+          if (m <= l) return [t, m];
+          m -= l;
+        }
+        return [k, 0];
+      }
       n -= len + 1;
     }
     const last = kids[kids.length - 1];
@@ -293,6 +383,11 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const lh = style.lineSpacing ?? 1.3;
   /** Size, bold, italic, underline and colour of one box (heading or words). */
   /** One line of the words with its own look (highlighted and made bigger, bold…). */
+  /** Highlighted words with a look of their own, inside a line. */
+  const spanCss = (line: BoxLook | null | undefined, span: BoxLook): CSSProperties => {
+    const t = spanText(style, slide?.kind ?? 'note', line, span);
+    return { fontSize: fs(t.size), fontWeight: t.bold ? 700 : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: span.color ?? line?.color ?? style.body?.color };
+  };
   const lineCss = (look: BoxLook | null | undefined): CSSProperties => {
     const t = lineText(style, slide?.kind ?? 'note', look);
     return { fontSize: fs(t.size), fontWeight: t.bold ? 700 : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: look?.color ?? style.body?.color };
@@ -459,12 +554,14 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
               <Txt edit={editing} box="head" marked={marked} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v, done) => onEdit?.({ title: v }, done)}
                 style={{ ...boxCss('head'), ...anim(0) }} />
               {editing ? (
-                <EditText box="body" marked={marked === 'body'} value={slide.lines.join('\n')} placeholder="Click to add text" looks={slide.lineLooks} lineCss={lineCss}
-                  onSave={(v, done, looks) => onEdit?.({ lines: v.split('\n'), lineLooks: looks?.some(Boolean) ? looks : undefined }, done)}
+                <EditText box="body" marked={marked === 'body'} value={slide.lines.join('\n')} placeholder="Click to add text" looks={slide.lineLooks} lineCss={lineCss} spans={slide.lineSpans} spanCss={spanCss}
+                  onSave={(v, done, looks, spans) => onEdit?.({ lines: v.split('\n'), lineLooks: looks?.some(Boolean) ? looks : undefined, lineSpans: spans?.some(Boolean) ? spans : undefined }, done)}
                   style={{ ...boxCss('body'), marginTop: pt(6), lineHeight: lh }} />
               ) : (
                 slide.lines.map((l, i) => (
-                  <div key={i} style={{ ...boxCss('body'), ...lineCss(slide.lineLooks?.[i]), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
+                  <div key={i} style={{ ...boxCss('body'), ...lineCss(slide.lineLooks?.[i]), marginTop: pt(6), ...anim(i + 1) }}>
+                    {linePieces(l, slide.lineSpans?.[i]).map(([t, sl], k) => (sl ? <span key={k} style={spanCss(slide.lineLooks?.[i], sl)}>{t}</span> : t))}
+                  </div>
                 ))
               )}
             </>

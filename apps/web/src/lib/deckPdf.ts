@@ -1,7 +1,7 @@
 /** PDF of the slides: each slide is painted like it looks on screen, one per page. No print window, works offline. */
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
-import { boxText, lineText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, linePieces, lineText, spanText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -28,7 +28,9 @@ async function picture(bg: SlideBackground, cache: Pictures): Promise<HTMLImageE
   return cache.get(key)!;
 }
 
-interface Row { text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string; max?: number }
+/** Words of a line drawn with their own look (highlighted words). */
+interface Run { text: string; size: number; weight: number; italic?: boolean; underline?: boolean; color?: string; w?: number }
+interface Row { runs?: Run[]; text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string; max?: number }
 
 /** The lines of a slide with their sizes (the same numbers as SlideView). */
 function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
@@ -49,7 +51,15 @@ function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
       ...slide.lines.map((text, i) => {
         const l = slide.lineLooks?.[i];
         const t = lineText(style, slide.kind, l);
-        return { text, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline, color: l?.color ?? style.body?.color, max: style.body?.width ? style.body.width * W : undefined, lh: 1.5, gap: pt(6) };
+        const sp = slide.lineSpans?.[i];
+        const runs: Run[] | undefined = sp?.length
+          ? linePieces(text, sp).map(([tx, sl]) => {
+              const u = spanText(style, slide.kind, l, sl);
+              return { text: tx, size: fs(u.size), weight: u.bold ? 700 : 400, italic: u.italic, underline: u.underline, color: sl?.color ?? l?.color ?? style.body?.color };
+            })
+          : undefined;
+        return {
+          runs, text, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline, color: l?.color ?? style.body?.color, max: style.body?.width ? style.body.width * W : undefined, lh: 1.5, gap: pt(6) };
       }),
     ];
   if (slide.kind === 'lyrics')
@@ -101,6 +111,16 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
   const max = boxed ? W * 0.78 - pt(88) : W * 0.88;
   const out: (Row & { w: number })[] = [];
   for (const r of rowsOf(slide, style, boxed)) {
+    if (r.runs) {
+      // Highlighted words keep their own look on one line (made a little smaller if the line is too wide).
+      for (const u of r.runs) await document.fonts?.load(font({ ...r, ...u }), u.text || 'a').catch(() => undefined);
+      const widths = r.runs.map((u) => { c.font = font({ ...r, ...u }); return c.measureText(u.text).width; });
+      const total = widths.reduce((a, b) => a + b, 0), lim = r.max ?? max;
+      const k = total > lim ? lim / total : 1;
+      const runs = r.runs.map((u, i) => ({ ...u, size: u.size * k, w: widths[i]! * k }));
+      out.push({ ...r, runs, size: Math.max(...runs.map((u) => u.size)), w: total * k });
+      continue;
+    }
     await document.fonts?.load(font(r), r.text || 'a').catch(() => undefined);
     c.font = font(r);
     r.text.split('\n').forEach((line, n) => {
@@ -139,6 +159,18 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     c.fillStyle = r.color ?? (boxed ? '#FFFFFF' : style.color);
     const x = align === 'left' ? W * 0.06 : align === 'right' ? W * 0.94 - r.w : (W - r.w) / 2;
     const mid = y + (r.size * r.lh) / 2;
+    if (r.runs) {
+      let rx = x;
+      for (const u of r.runs) {
+        c.font = font({ ...r, ...u });
+        c.fillStyle = u.color ?? r.color ?? style.color;
+        c.fillText(u.text, rx, mid);
+        if (u.underline && u.text.trim()) c.fillRect(rx, mid + u.size * 0.42, u.w ?? 0, Math.max(1, u.size * 0.05));
+        rx += u.w ?? 0;
+      }
+      y += r.size * r.lh;
+      continue;
+    }
     c.fillText(r.text, x, mid);
     if (r.underline && r.text.trim()) c.fillRect(x, mid + r.size * 0.42, r.w, Math.max(1, r.size * 0.05));
     y += r.size * r.lh;

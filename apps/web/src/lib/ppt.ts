@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { boxText, lineText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, linePieces, lineText, spanText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -125,9 +125,13 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       slide.addText(
         [
           { text: s.title ?? '', options: { ...box('head'), breakLine: true } },
-          ...s.lines.map((l, i) => {
-            const t = lineText(style, s.kind, s.lineLooks?.[i]);
-            return { text: l, options: { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color), breakLine: true } };
+          ...s.lines.flatMap((l, i) => {
+            // Each piece of the line (highlighted words keep their own look); the last one ends the line.
+            const parts = linePieces(l, s.lineSpans?.[i]);
+            return parts.map(([text, sl], k) => {
+              const t = spanText(style, s.kind, s.lineLooks?.[i], sl);
+              return { text, options: { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color), breakLine: k === parts.length - 1 } };
+            });
           }),
         ],
         { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },

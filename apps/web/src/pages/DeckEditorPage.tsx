@@ -37,7 +37,7 @@ import { slideCredit } from '../lib/credits';
 import { goBack } from '../lib/backStack';
 import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
-  BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, lineText, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
+  BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, lineText, spanText, type Span, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
   type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
@@ -45,7 +45,7 @@ import { DESIGNS } from '../lib/designs';
 import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
 import { MessageSheet, MsgIcon } from '../components/MessageSheet';
 import { Sheet } from './SongPage';
-import { SlideView, flushTyping, fontStack } from '../components/SlideView';
+import { SlideView, flushTyping, fontStack, readRows } from '../components/SlideView';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
 import { SongPicker } from '../components/SongPicker';
@@ -84,6 +84,28 @@ const omit = <T extends object>(o: T, keys: string[]): T => {
   for (const k of keys) delete n[k];
   return n as T;
 };
+/** Words of a line with a look of their own, after some of their own things (bold…) were taken away. */
+function plainSpans(spans: Span[] | null | undefined, fields: string[]): Span[] | null {
+  if (!spans?.length || !fields.length) return spans ?? null;
+  const out = spans.map((s) => ({ ...s, look: omit(s.look, fields) })).filter((s) => Object.keys(s.look).length);
+  return out.length ? out : null;
+}
+
+/** Give words from…to of a line a look (on top of the look they had), and keep the line's pieces tidy. */
+function paintSpans(text: string, spans: Span[] | null | undefined, from: number, to: number, look: BoxLook): Span[] | null {
+  const chars: (BoxLook | null)[] = Array.from({ length: text.length }, () => null);
+  for (const s of spans ?? []) for (let i = Math.max(0, s.from); i < Math.min(text.length, s.to); i++) chars[i] = s.look;
+  for (let i = Math.max(0, from); i < Math.min(text.length, to); i++) chars[i] = { ...chars[i], ...look };
+  const out: Span[] = [];
+  chars.forEach((c, i) => {
+    if (!c || !Object.keys(c).length) return;
+    const last = out[out.length - 1];
+    if (last && last.to === i && JSON.stringify(last.look) === JSON.stringify(c)) last.to = i + 1;
+    else out.push({ from: i, to: i + 1, look: c });
+  });
+  return out.length ? out : null;
+}
+
 /** What a box (heading or words) can have of its own. */
 const BOX_FIELDS = ['bold', 'italic', 'underline', 'color'] as const;
 /**
@@ -312,10 +334,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     setFocusBox(null);
     window.setTimeout(() => document.querySelector<HTMLElement>(`main [data-free="${id}"]`)?.focus(), 80);
   };
-  // Lines highlighted in the words of a heading-and-text slide: formatting changes only those lines.
-  const [selLines, setSelLines] = useState<number[] | null>(null);
-  useEffect(() => setSelLines(null), [idx]);
-  useEffect(() => { if (focusBox !== 'body') setSelLines(null); }, [focusBox]);
+  // Words highlighted in the words box of a heading-and-text slide: formatting changes only those words
+  // (whole lines highlighted: those lines).
+  const [selRanges, setSelRanges] = useState<{ line: number; from: number; to: number }[] | null>(null);
+  useEffect(() => setSelRanges(null), [idx]);
+  useEffect(() => { if (focusBox !== 'body') setSelRanges(null); }, [focusBox]);
   useEffect(() => {
     const h = () => {
       const s = window.getSelection();
@@ -324,32 +347,47 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       const r = s.getRangeAt(0);
       // A click on the ribbon leaves the highlight where it is.
       if (!el.contains(r.commonAncestorContainer)) return;
-      if (s.isCollapsed) return setSelLines(null);
-      const kids = [...el.children];
-      const lines = kids.flatMap((k, i) => {
-        if (!s.containsNode(k, true)) return [];
-        // A highlight that ends at the very start of a line doesn't take that line.
-        if (k.contains(r.endContainer) && r.endOffset === 0 && !k.contains(r.startContainer)) return [];
-        return [i];
+      if (s.isCollapsed) return setSelRanges(null);
+      const rows = readRows(el);
+      if (rows.anchor < 0 || rows.focus < 0) return setSelRanges(null);
+      const a = Math.min(rows.anchor, rows.focus), b = Math.max(rows.anchor, rows.focus);
+      const lines = rows.text.split('\n');
+      const out: { line: number; from: number; to: number }[] = [];
+      let p = 0;
+      lines.forEach((l, i) => {
+        const from = Math.max(a, p) - p, to = Math.min(b, p + l.length) - p;
+        if (to > from) out.push({ line: i, from, to });
+        p += l.length + 1;
       });
-      setSelLines(lines.length && lines.length < kids.length ? lines : null);
+      // Everything highlighted: that's the whole box.
+      const all = out.length === lines.length && out.every((x) => x.from === 0 && x.to === lines[x.line]!.length);
+      setSelRanges(out.length && !all ? out : null);
     };
     document.addEventListener('selectionchange', h);
     return () => document.removeEventListener('selectionchange', h);
   }, []);
-  const lineSel = boxOn === 'body' && slide?.kind === 'note' && selLines?.length ? selLines.filter((i) => i < slide.lines.length) : null;
+  const ranges = boxOn === 'body' && slide?.kind === 'note' && selRanges?.length ? selRanges.filter((r) => r.line < slide.lines.length) : null;
+  const wholeLine = (r: { line: number; from: number; to: number }) => r.from === 0 && r.to >= (slide?.lines[r.line]?.length ?? 0);
+  const lineSel = ranges?.length ? ranges.filter(wholeLine).map((r) => r.line) : null;
+  const wordSel = ranges?.length ? ranges.filter((r) => !wholeLine(r)) : null;
+  /** The look of the words at a place in a line (their own look, if they were highlighted and changed). */
+  const spanAt = (s: DeckSlide, line: number, at: number) => s.lineSpans?.[line]?.find((x) => x.from <= at && at < x.to)?.look ?? null;
   /** What the font buttons show: the highlighted lines, the clicked box, or the slide. */
   const shown = (() => {
     if (freeBox) return { ...look, fontSize: freeBox.size, bold: !!freeBox.bold, italic: !!freeBox.italic, underline: !!freeBox.underline, color: freeBox.color ?? look.color, align: freeBox.align ?? 'center' };
-    const t = lineSel && slide ? lineText(look, slide.kind, slide.lineLooks?.[lineSel[0]!]) : boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
+    const w = wordSel?.[0];
+    const t = w && slide ? spanText(look, slide.kind, slide.lineLooks?.[w.line], spanAt(slide, w.line, w.from))
+      : lineSel?.length && slide ? lineText(look, slide.kind, slide.lineLooks?.[lineSel[0]!])
+      : boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
     return t ? { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color } : look;
   })();
   /** Lines that had their own bold, italic… give way when the whole box or slide gets it. */
   const plainLines = (s: DeckSlide, patch: Partial<SlideStyle>, box: BoxKey | null): DeckSlide => {
     const f = BOX_FIELDS.filter((k) => k in patch);
-    if (!s.lineLooks || !f.length || box === 'head') return s;
-    const looks = s.lineLooks.map((l) => (l ? omit(l, f) : l)).map((l) => (l && Object.keys(l).length ? l : null));
-    return { ...s, lineLooks: looks.some(Boolean) ? looks : undefined };
+    if ((!s.lineLooks && !s.lineSpans) || !f.length || box === 'head') return s;
+    const looks = s.lineLooks?.map((l) => (l ? omit(l, f) : l)).map((l) => (l && Object.keys(l).length ? l : null));
+    const spans = s.lineSpans?.map((sp) => plainSpans(sp, f));
+    return { ...s, lineLooks: looks?.some(Boolean) ? looks : undefined, lineSpans: spans?.some(Boolean) ? spans : undefined };
   };
   const fmt = (patch: Partial<SlideStyle>, sc: 'slide' | 'song' | 'all' = scope) => {
     if (!slide && sc === 'slide') return;
@@ -364,20 +402,37 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       edit((d) => { d[idx] = { ...d[idx]!, boxes: d[idx]!.boxes?.map((b) => (b.id === freeBox.id ? { ...b, ...p } : b)) }; return d; });
       return;
     }
-    if (lineSel && sc === 'slide') {
-      // Only the highlighted lines: size, bold, italic, underline, colour. Anything else is for the whole slide.
+    if (ranges?.length && sc === 'slide') {
+      // Only the highlighted words (or whole lines): size, bold, italic, underline, colour. Anything else is for the whole slide.
       const rest = omit(patch, ['fontSize', ...BOX_FIELDS]);
+      const f = BOX_FIELDS.filter((k) => k in patch);
       edit((d) => {
         const s = d[idx]!;
+        const look0 = styleFor(style, s);
         const looks = Array.from({ length: s.lines.length }, (_, i) => s.lineLooks?.[i] ?? null);
-        const bodySize = boxText(styleFor(style, s), s.kind, 'body').size;
-        for (const i of lineSel) {
+        const spans = Array.from({ length: s.lines.length }, (_, i) => s.lineSpans?.[i] ?? null);
+        const bodySize = boxText(look0, s.kind, 'body').size;
+        for (const i of lineSel ?? []) {
           const l: Record<string, unknown> = { ...looks[i] };
           if (patch.fontSize !== undefined) l.scale = patch.fontSize / bodySize;
-          for (const k of BOX_FIELDS) if (k in patch) l[k] = patch[k];
+          for (const k of f) l[k] = patch[k];
           looks[i] = l as BoxLook;
+          // Words in the line that had their own bold… take the line's new one.
+          spans[i] = plainSpans(spans[i], [...f, ...(patch.fontSize !== undefined ? ['scale'] : [])]);
         }
-        d[idx] = { ...s, lineLooks: looks, style: Object.keys(rest).length ? restyle(s.style ?? {}, rest, styleFor(style, s), s.kind, null) : s.style };
+        for (const r of wordSel ?? []) {
+          const lineSize = lineText(look0, s.kind, looks[r.line]).size;
+          const p: Record<string, unknown> = {};
+          if (patch.fontSize !== undefined) p.scale = patch.fontSize / lineSize;
+          for (const k of f) p[k] = patch[k];
+          spans[r.line] = paintSpans(s.lines[r.line] ?? '', spans[r.line], r.from, r.to, p as BoxLook);
+        }
+        d[idx] = {
+          ...s,
+          lineLooks: looks.some(Boolean) ? looks : undefined,
+          lineSpans: spans.some(Boolean) ? spans : undefined,
+          style: Object.keys(rest).length ? restyle(s.style ?? {}, rest, look0, s.kind, null) : s.style,
+        };
         return d;
       });
       return;
@@ -410,11 +465,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const applyBg = (bg: SlideBackground, ink?: string) => fmt(ink ? { background: bg, color: ink } : { background: bg });
   const clearFormatting = () =>
     scope === 'song' && slide
-      ? edit((d) => d.map((s) => (secOf(s.itemIndex) === secOf(slide.itemIndex) ? { ...s, style: undefined, fontScale: undefined, lineLooks: undefined } : s)))
+      ? edit((d) => d.map((s) => (secOf(s.itemIndex) === secOf(slide.itemIndex) ? { ...s, style: undefined, fontScale: undefined, lineLooks: undefined, lineSpans: undefined } : s)))
       : scope === 'all'
-      ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined, lineLooks: undefined })))
+      ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined, lineLooks: undefined, lineSpans: undefined })))
       : edit((d) => {
-          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: undefined, fontScale: undefined, lineLooks: undefined };
+          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: undefined, fontScale: undefined, lineLooks: undefined, lineSpans: undefined };
           return d;
         });
 
@@ -827,7 +882,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const scopeGroup = (
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
-          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${freeBox ? ' · text box' : lineSel ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
+          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${freeBox ? ' · text box' : wordSel?.length ? ' · highlighted words' : lineSel?.length ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
           <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>

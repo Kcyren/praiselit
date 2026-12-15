@@ -290,6 +290,31 @@ export interface BoxLook {
 }
 export type BoxKey = 'head' | 'body';
 
+/** Words inside a line (from, to: places in the line) with a look of their own. */
+export interface Span { from: number; to: number; look: BoxLook }
+
+/** A line cut into its pieces: words with no look of their own, and highlighted words with theirs. */
+export function linePieces(text: string, spans?: Span[] | null): [string, BoxLook | null][] {
+  if (!spans?.length) return [[text, null]];
+  const out: [string, BoxLook | null][] = [];
+  let p = 0;
+  for (const s of [...spans].sort((a, b) => a.from - b.from)) {
+    const a = Math.max(p, Math.min(s.from, text.length)), b = Math.min(text.length, s.to);
+    if (a > p) out.push([text.slice(p, a), null]);
+    if (b > a) out.push([text.slice(a, b), s.look]);
+    p = Math.max(p, b);
+  }
+  if (p < text.length) out.push([text.slice(p), null]);
+  return out;
+}
+
+/** How highlighted words look: their line, changed by their own look. */
+export function spanText(style: SlideStyle, kind: string, line?: BoxLook | null, span?: BoxLook | null) {
+  const t = lineText(style, kind, line);
+  if (!span) return t;
+  return { size: t.size * (span.scale ?? 1), bold: span.bold ?? t.bold, italic: span.italic ?? t.italic, underline: span.underline ?? t.underline, color: span.color ?? t.color };
+}
+
 /** How one line of the words looks: the words box, changed by the line's own look. */
 export function lineText(style: SlideStyle, kind: string, look?: BoxLook | null) {
   const t = boxText(style, kind, 'body');
@@ -411,6 +436,8 @@ export interface DeckSlide {
   boxes?: FreeBox[];
   /** Heading-and-text slides: lines highlighted and given a look of their own (bigger, bold…), by line. */
   lineLooks?: (BoxLook | null)[];
+  /** Heading-and-text slides: words highlighted inside a line with a look of their own, by line. */
+  lineSpans?: (Span[] | null)[];
   /** Hidden slides stay in the editor but are skipped when presenting and leading. */
   hidden?: boolean;
   /** Speaker notes: shown to the presenter only. */
