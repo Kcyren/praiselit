@@ -9,6 +9,7 @@ import {
   GripVertical, Plus, Minus, Trash2, Presentation, BookOpen, Radio, MoreHorizontal, Printer, Copy, CheckCheck,
   Music, MessageSquareText, AlertTriangle, CheckCircle2, Info, CalendarDays, Link2, X, Guitar, Download, QrCode,
   FileText, Pencil, BookmarkPlus, Check, Megaphone, CalendarPlus, MonitorPlay, Timer,
+  ClipboardPaste,
 } from 'lucide-react';
 import { checkFlow, transposeKey } from '@psalter/core';
 import type { FolderItem } from '../lib/db';
@@ -26,9 +27,10 @@ import { MenuItem, Sheet } from './SongPage';
 import { Tip } from '../components/Tip';
 import { openFullPage } from '../lib/backStack';
 import { VerseSuggest, withVerses } from '../components/VerseSuggest';
-import { beforeMessage, insertMessage, isMessage, lineupBlocks, messageItem } from '../lib/message';
+import { addToMessage, beforeMessage, insertMessage, isMessage, lineupBlocks, messageItem } from '../lib/message';
 import { MessageSection } from '../components/MessageSection';
 import { MessageSheet } from '../components/MessageSheet';
+import { SermonSheet } from '../components/SermonSheet';
 
 export function SetPage() {
   const { id = '' } = useParams();
@@ -40,6 +42,7 @@ export function SetPage() {
   const [picker, setPicker] = useState<null | { type?: 'praise' | 'worship'; inLineup?: Set<string> }>(null);
   const [notePicker, setNotePicker] = useState(false);
   const [newMessage, setNewMessage] = useState(false);
+  const [pasteSermon, setPasteSermon] = useState(false);
   const pages = usePages((s) => s.pages);
   const [menu, setMenu] = useState(false);
   const [byTitle, setByTitle] = useState(false);
@@ -220,10 +223,16 @@ export function SetPage() {
           <AddBtn label="Other item" sub="Prayer, offering…" onClick={() => setNotePicker(true)} />
         </div>
         {!items.some(isMessage) && (
-          <button onClick={() => setNewMessage(true)} className="mt-2 w-full min-h-[64px] rounded-xl border-2 border-dashed border-accent/50 hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-3 text-center">
+          <div className="mt-2 grid sm:grid-cols-2 gap-2">
+          <button onClick={() => setNewMessage(true)} className="w-full min-h-[64px] rounded-xl border-2 border-dashed border-accent/50 hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-3 text-center">
             <span className="flex items-center gap-1 text-sm font-semibold"><Plus size={16} /> Message (for the pastor)</span>
             <span className="text-[0.6875rem] text-muted">Topic, points and Bible verses in their own section, apart from the songs</span>
           </button>
+          <button onClick={() => setPasteSermon(true)} className="w-full min-h-[64px] rounded-xl border-2 border-dashed border-accent/50 hover:bg-raised transition flex flex-col items-center justify-center gap-0.5 px-3 text-center">
+            <span className="flex items-center gap-1 text-sm font-semibold"><ClipboardPaste size={16} /> Paste sermon notes</span>
+            <span className="text-[0.6875rem] text-muted">The pastor's notes become the Message slides. You check them first.</span>
+          </button>
+          </div>
         )}
         <p className="text-xs text-muted mt-2 px-1">Praise songs go after the other praise songs, worship songs after worship. A song added by title shows as a title slide until you add its words. Hold and drag ⋮⋮ to change the order.</p>
       </div>
@@ -256,6 +265,7 @@ export function SetPage() {
         />
       )}
 
+      {pasteSermon && <SermonSheet hasMessage={items.some(isMessage)} onClose={() => setPasteSermon(false)} onAdd={(d, replace) => { void updateItems(folder.id, (l) => addToMessage(l, d, replace)); setPasteSermon(false); }} />}
       {newMessage && <MessageSheet kind="topic" onClose={() => setNewMessage(false)} onSave={(d) => { void updateItems(folder.id, (l) => insertMessage(l, messageItem(d))); setNewMessage(false); }} />}
 
       {notePicker && (

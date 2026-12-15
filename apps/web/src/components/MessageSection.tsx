@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Mic, Plus, X } from 'lucide-react';
+import { ClipboardPaste, GripVertical, Mic, Plus, X } from 'lucide-react';
 import type { FolderItem } from '../lib/db';
-import { MSG_KINDS, insertMessage, messageItem, messageSlides, msgLabel, type MsgKind } from '../lib/message';
+import { MSG_KINDS, addToMessage, insertMessage, messageItem, messageSlides, msgLabel, type MsgKind } from '../lib/message';
 import { MessageSheet, MsgIcon } from './MessageSheet';
+import { SermonSheet } from './SermonSheet';
 
 /** The Message in the lineup: one block (drag it as a whole), with its topic, points and verses inside. */
 export function MessageSection({ entries, index, onItems }: {
@@ -15,6 +16,7 @@ export function MessageSection({ entries, index, onItems }: {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const [add, setAdd] = useState<MsgKind | null>(null);
   const [edit, setEdit] = useState<FolderItem | null>(null);
+  const [paste, setPaste] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
@@ -47,7 +49,9 @@ export function MessageSection({ entries, index, onItems }: {
         {MSG_KINDS.map((k) => (
           <button key={k.kind} className="btn-soft h-10 px-3 text-sm flex-1 whitespace-nowrap" onClick={() => setAdd(k.kind)}><Plus size={15} /> {k.label}</button>
         ))}
+        <button className="btn-soft h-10 px-3 text-sm w-full" onClick={() => setPaste(true)}><ClipboardPaste size={15} /> Paste sermon notes</button>
       </div>
+      {paste && <SermonSheet hasMessage onClose={() => setPaste(false)} onAdd={(d, replace) => { onItems((l) => addToMessage(l, d, replace)); setPaste(false); }} />}
       {add && <MessageSheet kind={add} onClose={() => setAdd(null)} onSave={(d) => { onItems((l) => insertMessage(l, messageItem(d))); setAdd(null); }} />}
       {edit && (
         <MessageSheet initial={{ msg: edit.msg!, title: edit.title ?? '', text: edit.text ?? '' }} onClose={() => setEdit(null)}

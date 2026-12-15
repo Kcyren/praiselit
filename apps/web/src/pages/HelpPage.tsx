@@ -210,6 +210,7 @@ const TOPICS: Topic[] = [
       <>The leader taps a section (Verse, Chorus…) and every screen jumps there.</>,
       <>At the top while leading: <b>Repeat</b> and every part of the song. One tap moves everyone there and shows “↺ REPEAT CHORUS” or “↺ BACK TO VERSE 1” on every phone and the stage screen at once (not on the projector). Blue messages go to everyone, the others only to the band.</>,
       <><b>The Message:</b> a lineup has its own section for the pastor: topic, points and Bible verses (type <b>John 3:16</b> and the words come in). Add it in the lineup, or in the slide editor with <b>New slide</b>.</>,
+      <><b>Sermon notes:</b> tap <b>Paste sermon notes</b> and paste the pastor's notes (TITLE, POINT 1, POINT 1 VERSE, *1 Hari 18:21*). Psalter makes the slides; check them, fix any, then add. A helper can do it from the pastor's remote too.</>,
       <><b>Two leaders:</b> <b>Connect → The pastor leads the message</b>. The pastor&apos;s phone moves only the Message and can add a verse while preaching; you keep the songs. With internet it works from anywhere, on any Wi-Fi or mobile data.</>,
       <><b>− +</b> beside the slide makes your own preview smaller or bigger. At the bottom, every song of the lineup is one tap away.</>,
       <><b>Wrap up</b> (yellow) and <b>Transition</b> (red) are silent cues for the band.</>,

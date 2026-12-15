@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Mic, Music, Plus, Tv, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Mic, Music, Plus, Tv, X, ClipboardPaste } from 'lucide-react';
 import type { SharedSet } from '../lib/share';
 import type { LivePos } from '../lib/live';
 import type { SlideStyle } from '../lib/sets';
@@ -7,6 +7,7 @@ import { moveTo, slideAt, type LivePart } from '../lib/liveDeck';
 import { MSG_KINDS, isMessage, msgLabel, type MessageDraft, type MsgKind } from '../lib/message';
 import { usePedalKeys, useWakeLock } from '../lib/hooks';
 import { MessageSheet, MsgIcon } from './MessageSheet';
+import { SermonSheet } from './SermonSheet';
 import { SlideView } from './SlideView';
 
 /** Quick words from the pastor to the band and the song leader (never on the projector). */
@@ -25,6 +26,7 @@ export function PastorView({ set, parts, pos, style, title, onLeave, send, add, 
 }) {
   useWakeLock(true);
   const [form, setForm] = useState<MsgKind | null>(null);
+  const [paste, setPaste] = useState(false);
   const [note, setNote] = useState('');
   useEffect(() => {
     if (!note) return;
@@ -91,6 +93,7 @@ export function PastorView({ set, parts, pos, style, title, onLeave, send, add, 
             <button key={k.kind} className="btn-soft h-11 px-1 text-xs !gap-1" onClick={() => setForm(k.kind)}><Plus size={14} className="shrink-0" /> {k.kind === 'verse' ? 'Verse' : k.label}</button>
           ))}
         </div>
+        <button className="btn-soft h-11 w-full text-sm" onClick={() => setPaste(true)}><ClipboardPaste size={16} /> Paste sermon notes</button>
 
         <ol className="space-y-1.5" aria-label="Message slides">
           {mine.map((i, n) => {
@@ -129,6 +132,10 @@ export function PastorView({ set, parts, pos, style, title, onLeave, send, add, 
         </div>
       </div>
 
+      {paste && (
+        <SermonSheet hasMessage={false} onClose={() => setPaste(false)}
+          onAdd={(ds) => { ds.forEach((d) => add(d, false)); setPaste(false); setNote(`Added ${ds.length} slides to the message`); }} />
+      )}
       {form && (
         <MessageSheet kind={form} onClose={() => setForm(null)}
           onSave={(d) => { add(d, false); setForm(null); setNote('Added to the message'); }}

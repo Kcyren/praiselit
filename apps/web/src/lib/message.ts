@@ -37,6 +37,26 @@ export function insertMessage(items: FolderItem[], item: FolderItem, afterUid?: 
   return [...items.slice(0, at + 1), item, ...items.slice(at + 1)];
 }
 
+/**
+ * Many entries at once (pasted sermon notes), in order: after the Message's last entry, or in place of
+ * all of it (`replace`). With no Message yet they make a new section at the end.
+ */
+export function addToMessage(items: FolderItem[], drafts: MessageDraft[], replace: boolean): FolderItem[] {
+  let list = items;
+  let after: string | undefined;
+  if (replace && items.some(isMessage)) {
+    const at = items.findIndex(isMessage);
+    // Keep the place of the Message: the new entries go where the old ones started.
+    const placeholder: FolderItem = { uid: uid(), kind: 'note', msg: 'text', title: '', text: '' };
+    list = [...items.slice(0, at), placeholder, ...items.slice(at).filter((i) => !isMessage(i))];
+    after = placeholder.uid;
+    for (const d of drafts) { const it = messageItem(d); list = insertMessage(list, it, after); after = it.uid; }
+    return list.filter((i) => i !== placeholder);
+  }
+  for (const d of drafts) { const it = messageItem(d); list = insertMessage(list, it, after); after = it.uid; }
+  return list;
+}
+
 /** Where a song or service item goes when it has no better place: before the message. */
 export function beforeMessage(items: FolderItem[]): number {
   const k = items.findIndex(isMessage);
