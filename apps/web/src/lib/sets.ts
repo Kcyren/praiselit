@@ -270,6 +270,13 @@ export interface SlideStyle {
 export interface BoxLook { scale?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string }
 export type BoxKey = 'head' | 'body';
 
+/** How one line of the words looks: the words box, changed by the line's own look. */
+export function lineText(style: SlideStyle, kind: string, look?: BoxLook | null) {
+  const t = boxText(style, kind, 'body');
+  if (!look) return t;
+  return { size: t.size * (look.scale ?? 1), bold: look.bold ?? t.bold, italic: look.italic ?? t.italic, underline: look.underline ?? t.underline, color: look.color ?? t.color };
+}
+
 /** A box's usual size, as a share of the slide's font size. */
 export function boxBase(kind: string, box: BoxKey, boxed = false): number {
   if (kind === 'title') return box === 'head' ? (boxed ? 1.2 : 1.35) : boxed ? 0.55 : 0.6;
@@ -380,6 +387,8 @@ export interface DeckSlide {
   fontScale?: number;
   /** This slide's own formatting (font, colour, background, transition…), on top of the deck's style. */
   style?: Partial<SlideStyle>;
+  /** Heading-and-text slides: lines highlighted and given a look of their own (bigger, bold…), by line. */
+  lineLooks?: (BoxLook | null)[];
   /** Hidden slides stay in the editor but are skipped when presenting and leading. */
   hidden?: boolean;
   /** Speaker notes: shown to the presenter only. */

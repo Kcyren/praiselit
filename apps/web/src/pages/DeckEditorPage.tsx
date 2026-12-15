@@ -37,7 +37,7 @@ import { slideCredit } from '../lib/credits';
 import { goBack } from '../lib/backStack';
 import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
-  BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
+  BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, lineText, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
   type DeckSlide, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
@@ -298,15 +298,66 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [focusBox, setFocusBox] = useState<BoxKey | null>(null);
   useEffect(() => setFocusBox(null), [idx]);
   const boxOn = focusBox && slide && (slide.kind === 'note' || slide.kind === 'title') ? focusBox : null;
-  /** What the font buttons show: the clicked box, or the slide. */
+  // Lines highlighted in the words of a heading-and-text slide: formatting changes only those lines.
+  const [selLines, setSelLines] = useState<number[] | null>(null);
+  useEffect(() => setSelLines(null), [idx]);
+  useEffect(() => { if (focusBox !== 'body') setSelLines(null); }, [focusBox]);
+  useEffect(() => {
+    const h = () => {
+      const s = window.getSelection();
+      const el = canvasRef.current?.querySelector<HTMLElement>('[data-box=body][data-lined]');
+      if (!s || !s.rangeCount || !el) return;
+      const r = s.getRangeAt(0);
+      // A click on the ribbon leaves the highlight where it is.
+      if (!el.contains(r.commonAncestorContainer)) return;
+      if (s.isCollapsed) return setSelLines(null);
+      const kids = [...el.children];
+      const lines = kids.flatMap((k, i) => {
+        if (!s.containsNode(k, true)) return [];
+        // A highlight that ends at the very start of a line doesn't take that line.
+        if (k.contains(r.endContainer) && r.endOffset === 0 && !k.contains(r.startContainer)) return [];
+        return [i];
+      });
+      setSelLines(lines.length && lines.length < kids.length ? lines : null);
+    };
+    document.addEventListener('selectionchange', h);
+    return () => document.removeEventListener('selectionchange', h);
+  }, []);
+  const lineSel = boxOn === 'body' && slide?.kind === 'note' && selLines?.length ? selLines.filter((i) => i < slide.lines.length) : null;
+  /** What the font buttons show: the highlighted lines, the clicked box, or the slide. */
   const shown = (() => {
-    const t = boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
+    const t = lineSel && slide ? lineText(look, slide.kind, slide.lineLooks?.[lineSel[0]!]) : boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
     return t ? { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color } : look;
   })();
+  /** Lines that had their own bold, italic… give way when the whole box or slide gets it. */
+  const plainLines = (s: DeckSlide, patch: Partial<SlideStyle>, box: BoxKey | null): DeckSlide => {
+    const f = BOX_FIELDS.filter((k) => k in patch);
+    if (!s.lineLooks || !f.length || box === 'head') return s;
+    const looks = s.lineLooks.map((l) => (l ? omit(l, f) : l)).map((l) => (l && Object.keys(l).length ? l : null));
+    return { ...s, lineLooks: looks.some(Boolean) ? looks : undefined };
+  };
   const fmt = (patch: Partial<SlideStyle>, sc: 'slide' | 'song' | 'all' = scope) => {
     if (!slide && sc === 'slide') return;
     const keys = Object.keys(patch);
     const box = boxOn;
+    if (lineSel && sc === 'slide') {
+      // Only the highlighted lines: size, bold, italic, underline, colour. Anything else is for the whole slide.
+      const rest = omit(patch, ['fontSize', ...BOX_FIELDS]);
+      edit((d) => {
+        const s = d[idx]!;
+        const looks = Array.from({ length: s.lines.length }, (_, i) => s.lineLooks?.[i] ?? null);
+        const bodySize = boxText(styleFor(style, s), s.kind, 'body').size;
+        for (const i of lineSel) {
+          const l: Record<string, unknown> = { ...looks[i] };
+          if (patch.fontSize !== undefined) l.scale = patch.fontSize / bodySize;
+          for (const k of BOX_FIELDS) if (k in patch) l[k] = patch[k];
+          looks[i] = l as BoxLook;
+        }
+        d[idx] = { ...s, lineLooks: looks, style: Object.keys(rest).length ? restyle(s.style ?? {}, rest, styleFor(style, s), s.kind, null) : s.style };
+        return d;
+      });
+      return;
+    }
     if (sc === 'all') {
       pushHistory();
       setStyleState((s) => ({ ...s, ...restyle(s, patch, look, slide?.kind ?? 'lyrics', box), cover: s.cover ? omit(s.cover, keys) : undefined }) as SlideStyle);
@@ -318,14 +369,14 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         for (const k of ['head', 'body'] as const) if (o[k]) o[k] = omit(o[k]!, fields.filter((f) => f !== 'scale'));
         return o;
       };
-      if (edited && deckRef.current.some((d) => d.style)) writeDeck(deckRef.current.map((d) => (d.style ? { ...d, style: strip(d.style) } : d)));
+      if (edited && deckRef.current.some((d) => d.style || d.lineLooks)) writeDeck(deckRef.current.map((d) => plainLines(d.style ? { ...d, style: strip(d.style) } : d, patch, box)));
     } else if (sc === 'song' && slide) {
       // Every slide of the song (or service item) this slide belongs to.
       const item = secOf(slide.itemIndex);
-      edit((d) => d.map((s) => (secOf(s.itemIndex) === item ? { ...s, style: restyle(s.style ?? {}, patch, styleFor(style, s), s.kind, box) } : s)));
+      edit((d) => d.map((s) => (secOf(s.itemIndex) === item ? plainLines({ ...s, style: restyle(s.style ?? {}, patch, styleFor(style, s), s.kind, box) }, patch, box) : s)));
     } else {
       edit((d) => {
-        for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: restyle(d[k]!.style ?? {}, patch, styleFor(style, d[k]), d[k]!.kind, box) };
+        for (const k of targets) if (d[k]) d[k] = plainLines({ ...d[k]!, style: restyle(d[k]!.style ?? {}, patch, styleFor(style, d[k]), d[k]!.kind, box) }, patch, box);
         return d;
       });
     }
@@ -335,11 +386,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const applyBg = (bg: SlideBackground, ink?: string) => fmt(ink ? { background: bg, color: ink } : { background: bg });
   const clearFormatting = () =>
     scope === 'song' && slide
-      ? edit((d) => d.map((s) => (secOf(s.itemIndex) === secOf(slide.itemIndex) ? { ...s, style: undefined, fontScale: undefined } : s)))
+      ? edit((d) => d.map((s) => (secOf(s.itemIndex) === secOf(slide.itemIndex) ? { ...s, style: undefined, fontScale: undefined, lineLooks: undefined } : s)))
       : scope === 'all'
-      ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined })))
+      ? edit((d) => d.map((s) => ({ ...s, style: undefined, fontScale: undefined, lineLooks: undefined })))
       : edit((d) => {
-          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: undefined, fontScale: undefined };
+          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: undefined, fontScale: undefined, lineLooks: undefined };
           return d;
         });
 
@@ -745,7 +796,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const scopeGroup = (
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
-          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
+          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${lineSel ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
           <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>
@@ -2359,6 +2410,7 @@ function Shortcuts() {
     ['Ctrl + C / X / V', 'Copy, cut, paste slide'], ['Delete', 'Delete slide'], ['Ctrl + Z', 'Undo'], ['Ctrl + Y', 'Redo'], ['Ctrl + F', 'Find & Replace'],
     ['Ctrl + Shift + > / <', 'Bigger / smaller text'], ['Ctrl + ] / [', 'Text one point bigger / smaller'], ['Ctrl + B / I / U', 'Bold, italic, underline'],
     ['Ctrl + L / E / R', 'Align left, centre, right'], ['Click a box first', 'Then the keys and buttons change only that box (heading or words)'],
+    ['Highlight lines', 'Only those lines get bigger, bold…'],
     ['Ctrl + click / Shift + click', 'Pick several slides in the list'],
     ['↑ ↓ / Page Up, Page Down', 'Previous / next slide'], ['Home / End', 'First / last slide'], ['Esc', 'Close a panel or Reading view'],
   ];

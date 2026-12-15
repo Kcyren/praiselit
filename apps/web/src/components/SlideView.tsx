@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { boxText, cssBackground, styleFor, type BoxKey, type DeckSlide, type SlideStyle } from '../lib/sets';
+import { boxText, lineText, cssBackground, styleFor, type BoxKey, type BoxLook, type DeckSlide, type SlideStyle } from '../lib/sets';
 import { isLive, renderDesign } from '../lib/designs';
 import { LiveBackground } from './LiveBackground';
 import { LoopCanvas, VideoBackground } from './LoopCanvas';
@@ -45,8 +45,11 @@ if (typeof window !== 'undefined') {
  * each change, when the box loses focus, and when the slide goes away (the phone's back button…).
  * `done`: the person left the box (not just a pause in typing).
  */
-function EditText({ value, onSave, className, style, placeholder, box, marked }: {
-  value: string; onSave: (v: string, done: boolean) => void; className?: string; style?: CSSProperties; placeholder?: string;
+function EditText({ value, onSave, className, style, placeholder, box, marked, looks, lineCss }: {
+  value: string; onSave: (v: string, done: boolean, looks?: (BoxLook | null)[]) => void; className?: string; style?: CSSProperties; placeholder?: string;
+  /** Lines with a look of their own: the box holds one line per row, each with its own size, bold… */
+  looks?: (BoxLook | null)[];
+  lineCss?: (look: BoxLook | null | undefined) => CSSProperties;
   /** Which box this is (the editor sets the size, bold… of just this box when it was clicked). */
   box?: BoxKey;
   /** This box is the one the formatting buttons change: keep its outline. */
@@ -58,18 +61,63 @@ function EditText({ value, onSave, className, style, placeholder, box, marked }:
   const text = useRef(value);
   const dirty = useRef(false);
   const timer = useRef(0);
-  const pending = useRef<() => void>(() => save.current(text.current, false));
+  const lined = !!lineCss;
+  const looksRef = useRef(looks);
+  looksRef.current = looks;
+  const cssRef = useRef(lineCss);
+  cssRef.current = lineCss;
+  /** Give each row its look (its own size, bold…), without touching the words (so a highlight stays). */
+  const dress = (d: HTMLElement, look: BoxLook | null | undefined) => {
+    const c = cssRef.current?.(look) ?? {};
+    d.style.fontSize = typeof c.fontSize === 'number' ? `${c.fontSize}px` : '';
+    d.style.fontWeight = c.fontWeight !== undefined ? String(c.fontWeight) : '';
+    d.style.fontStyle = c.fontStyle ? String(c.fontStyle) : '';
+    d.style.textDecoration = c.textDecoration ? String(c.textDecoration) : '';
+    d.style.color = c.color ? String(c.color) : '';
+    if (look) d.dataset.look = JSON.stringify(look);
+    else delete d.dataset.look;
+  };
+  /** The looks of the rows as they are now (a new row made with Enter keeps the look of the row it came from). */
+  const readLooks = (): (BoxLook | null)[] | undefined => {
+    const el = ref.current;
+    if (!lined || !el) return undefined;
+    const kids = [...el.children] as HTMLElement[];
+    const n = text.current.split('\n').length;
+    if (kids.length !== n || kids.some((k) => k.tagName !== 'DIV')) return looksRef.current;
+    return kids.map((k) => (k.dataset.look ? (JSON.parse(k.dataset.look) as BoxLook) : null));
+  };
+  const write = (v: string) => {
+    const el = ref.current;
+    if (!el) return;
+    if (!lined) { el.innerText = v; return; }
+    el.replaceChildren(...(v ? v.split('\n') : []).map((l, i) => {
+      const d = document.createElement('div');
+      if (l) d.textContent = l;
+      else d.appendChild(document.createElement('br'));
+      dress(d, looksRef.current?.[i]);
+      return d;
+    }));
+  };
+  const pending = useRef<() => void>(() => save.current(text.current, false, readLooks()));
   const finish = useRef(() => {
     window.clearTimeout(timer.current);
     if (unsaved === pending.current) unsaved = null;
     if (!dirty.current) return;
     dirty.current = false;
-    save.current(text.current, true);
+    save.current(text.current, true, readLooks());
   });
   useEffect(() => () => finish.current(), []);
   useEffect(() => {
-    if (ref.current && document.activeElement !== ref.current && ref.current.innerText !== value) ref.current.innerText = value;
+    if (ref.current && document.activeElement !== ref.current && ref.current.innerText.replace(/\n$/, '') !== value) write(value);
   }, [value]);
+  // Rows keep their looks up to date (also while typing, so a highlighted line can be made bigger again and again).
+  useEffect(() => {
+    const el = ref.current;
+    if (!lined || !el) return;
+    const kids = [...el.children] as HTMLElement[];
+    if (kids.length === value.split('\n').length && kids.every((k) => k.tagName === 'DIV')) kids.forEach((k, i) => dress(k, looksRef.current?.[i]));
+    else if (document.activeElement !== el) write(value);
+  });
   return (
     <div
       ref={ref}
@@ -82,6 +130,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked }:
       data-box={box}
       className={`ps-edit ${marked ? 'outline-dashed outline-1 outline-white/70' : 'outline-none'} cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
       style={{ whiteSpace: 'pre-wrap', ...style }}
+      data-lined={lined || undefined}
       onInput={(e) => {
         text.current = e.currentTarget.innerText.replace(/\n$/, '');
         dirty.current = true;
@@ -145,6 +194,11 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const textDeco: CSSProperties = { fontStyle: style.italic ? 'italic' : undefined, textDecoration: style.underline ? 'underline' : undefined };
   const lh = style.lineSpacing ?? 1.3;
   /** Size, bold, italic, underline and colour of one box (heading or words). */
+  /** One line of the words with its own look (highlighted and made bigger, bold…). */
+  const lineCss = (look: BoxLook | null | undefined): CSSProperties => {
+    const t = lineText(style, slide?.kind ?? 'note', look);
+    return { fontSize: fs(t.size), fontWeight: t.bold ? 700 : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: look?.color ?? style.body?.color };
+  };
   const boxCss = (box: BoxKey, weight = 700): CSSProperties => {
     const t = boxText(style, slide?.kind ?? 'lyrics', box);
     return { fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: style[box]?.color };
@@ -219,11 +273,12 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
               <Txt edit={editing} box="head" marked={marked} value={slide.title ?? ''} placeholder="Click to add heading" onSave={(v, done) => onEdit?.({ title: v }, done)}
                 style={{ ...boxCss('head'), ...anim(0) }} />
               {editing ? (
-                <EditText box="body" marked={marked === 'body'} value={slide.lines.join('\n')} placeholder="Click to add text" onSave={(v, done) => onEdit?.({ lines: v.split('\n') }, done)}
+                <EditText box="body" marked={marked === 'body'} value={slide.lines.join('\n')} placeholder="Click to add text" looks={slide.lineLooks} lineCss={lineCss}
+                  onSave={(v, done, looks) => onEdit?.({ lines: v.split('\n'), lineLooks: looks?.some(Boolean) ? looks : undefined }, done)}
                   style={{ ...boxCss('body'), marginTop: pt(6), lineHeight: lh }} />
               ) : (
                 slide.lines.map((l, i) => (
-                  <div key={i} style={{ ...boxCss('body'), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
+                  <div key={i} style={{ ...boxCss('body'), ...lineCss(slide.lineLooks?.[i]), marginTop: pt(6), ...anim(i + 1) }}>{l}</div>
                 ))
               )}
             </>

@@ -1,7 +1,7 @@
 /** PDF of the slides: each slide is painted like it looks on screen, one per page. No print window, works offline. */
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
-import { boxText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, lineText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -46,7 +46,11 @@ function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
   if (slide.kind === 'note')
     return [
       { text: slide.title ?? '', ...box('head'), lh: 1.5, gap: 0 },
-      ...slide.lines.map((text) => ({ text, ...box('body'), lh: 1.5, gap: pt(6) })),
+      ...slide.lines.map((text, i) => {
+        const l = slide.lineLooks?.[i];
+        const t = lineText(style, slide.kind, l);
+        return { text, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline, color: l?.color ?? style.body?.color, lh: 1.5, gap: pt(6) };
+      }),
     ];
   if (slide.kind === 'lyrics')
     return slide.lines.map((text) => ({ text, ...box('body'), lh: style.lineSpacing ?? 1.3, gap: 0, pre: text.includes('\n') }));

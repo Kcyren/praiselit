@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { boxText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
+import { boxText, lineText, styleFor, type BoxKey, type DeckSlide, type SlideBackground, type SlideStyle } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -125,7 +125,10 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       slide.addText(
         [
           { text: s.title ?? '', options: { ...box('head'), breakLine: true } },
-          ...s.lines.map((l) => ({ text: l, options: { ...box('body'), breakLine: true } })),
+          ...s.lines.map((l, i) => {
+            const t = lineText(style, s.kind, s.lineLooks?.[i]);
+            return { text: l, options: { fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color), breakLine: true } };
+          }),
         ],
         { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },
       );
