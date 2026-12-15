@@ -39,7 +39,7 @@ import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
   BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, lineText, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
-  type DeckSlide, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
+  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
 import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
@@ -297,7 +297,21 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // The box clicked on the slide (heading or words): formatting changes only that box.
   const [focusBox, setFocusBox] = useState<BoxKey | null>(null);
   useEffect(() => setFocusBox(null), [idx]);
-  const boxOn = focusBox && slide && (slide.kind === 'note' || slide.kind === 'title') ? focusBox : null;
+  // A text box placed anywhere on the slide (Insert → Text box), picked by clicking it.
+  const [freeSel, setFreeSel] = useState<string | null>(null);
+  useEffect(() => setFreeSel(null), [idx]);
+  const freeBox = freeSel ? slide?.boxes?.find((b) => b.id === freeSel) : undefined;
+  const boxOn = !freeBox && focusBox && slide && (slide.kind === 'note' || slide.kind === 'title') ? focusBox : null;
+  /** Insert → Text box: a new box in the middle of the slide, ready to type in. */
+  const addTextBox = () => {
+    if (!slide) return ops.add('note');
+    const id = uid();
+    const fb: FreeBox = { id, text: '', x: 0.3, y: 0.42, w: 0.4, size: Math.round(look.fontSize * 0.75) };
+    edit((d) => { d[idx] = { ...d[idx]!, boxes: [...(d[idx]!.boxes ?? []), fb] }; return d; });
+    setFreeSel(id);
+    setFocusBox(null);
+    window.setTimeout(() => document.querySelector<HTMLElement>(`main [data-free="${id}"]`)?.focus(), 80);
+  };
   // Lines highlighted in the words of a heading-and-text slide: formatting changes only those lines.
   const [selLines, setSelLines] = useState<number[] | null>(null);
   useEffect(() => setSelLines(null), [idx]);
@@ -326,6 +340,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const lineSel = boxOn === 'body' && slide?.kind === 'note' && selLines?.length ? selLines.filter((i) => i < slide.lines.length) : null;
   /** What the font buttons show: the highlighted lines, the clicked box, or the slide. */
   const shown = (() => {
+    if (freeBox) return { ...look, fontSize: freeBox.size, bold: !!freeBox.bold, italic: !!freeBox.italic, underline: !!freeBox.underline, color: freeBox.color ?? look.color, align: freeBox.align ?? 'center' };
     const t = lineSel && slide ? lineText(look, slide.kind, slide.lineLooks?.[lineSel[0]!]) : boxOn && slide ? boxText(look, slide.kind, boxOn) : null;
     return t ? { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color } : look;
   })();
@@ -340,6 +355,15 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     if (!slide && sc === 'slide') return;
     const keys = Object.keys(patch);
     const box = boxOn;
+    if (freeBox) {
+      // The picked text box: its size, bold, italic, underline, colour and alignment.
+      const p: Partial<FreeBox> = {};
+      if (patch.fontSize !== undefined) p.size = patch.fontSize;
+      for (const k of ['bold', 'italic', 'underline', 'color', 'align'] as const) if (k in patch) (p as Record<string, unknown>)[k] = patch[k];
+      if (!Object.keys(p).length) return;
+      edit((d) => { d[idx] = { ...d[idx]!, boxes: d[idx]!.boxes?.map((b) => (b.id === freeBox.id ? { ...b, ...p } : b)) }; return d; });
+      return;
+    }
     if (lineSel && sc === 'slide') {
       // Only the highlighted lines: size, bold, italic, underline, colour. Anything else is for the whole slide.
       const rest = omit(patch, ['fontSize', ...BOX_FIELDS]);
@@ -779,6 +803,13 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     if (mod && e.key.toLowerCase() === 'c') { copySlide(); return; }
     if (mod && e.key.toLowerCase() === 'x') { cutSlide(); return; }
     if (mod && e.key.toLowerCase() === 'v') { pasteSlide(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && freeBox) {
+      // A picked text box (not being typed in) goes, not the slide.
+      e.preventDefault();
+      edit((d) => { const rest = d[idx]!.boxes?.filter((b) => b.id !== freeBox.id); d[idx] = { ...d[idx]!, boxes: rest?.length ? rest : undefined }; return d; });
+      setFreeSel(null);
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ops.remove(); return; }
     if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); setSel(Math.min(cur.length - 1, idx + 1)); }
     if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); setSel(Math.max(0, idx - 1)); }
@@ -796,7 +827,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const scopeGroup = (
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
-          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${lineSel ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
+          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${freeBox ? ' · text box' : lineSel ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide'} onClick={() => setScope('slide')} />
           <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>
@@ -875,9 +906,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
             <Group label="Paragraph">
               <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-1">
-                  <IconBtn label="Align left" active={look.align === 'left'} onClick={() => fmt({ align: 'left' })}><AlignLeft size={16} /></IconBtn>
-                  <IconBtn label="Centre" active={look.align === 'center'} onClick={() => fmt({ align: 'center' })}><AlignCenter size={16} /></IconBtn>
-                  <IconBtn label="Align right" active={look.align === 'right'} onClick={() => fmt({ align: 'right' })}><AlignRight size={16} /></IconBtn>
+                  <IconBtn label="Align left" active={shown.align === 'left'} onClick={() => fmt({ align: 'left' })}><AlignLeft size={16} /></IconBtn>
+                  <IconBtn label="Centre" active={shown.align === 'center'} onClick={() => fmt({ align: 'center' })}><AlignCenter size={16} /></IconBtn>
+                  <IconBtn label="Align right" active={shown.align === 'right'} onClick={() => fmt({ align: 'right' })}><AlignRight size={16} /></IconBtn>
                   <Menu trigger={(open) => <IconBtn label="Line spacing" caret onClick={open}><Rows3 size={16} /></IconBtn>}>
                     {(close) => (
                       <div className="p-1 w-40">
@@ -915,7 +946,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <BigBtn icon={<Image size={22} />} label="Picture" onClick={() => picRef.current?.click()} title="Use a picture as the background" />
             </Group>
             <Group label="Text">
-              <BigBtn icon={<SquareDashed size={22} />} label="Text Box" onClick={() => ops.add('note')} title="A slide with a heading and text" />
+              <BigBtn icon={<SquareDashed size={22} />} label="Text Box" onClick={addTextBox} title="A text box you can type in, move and widen anywhere on the slide" />
               <BigBtn icon={<Heading size={22} />} label="Title" onClick={() => ops.add('title')} />
               <BigBtn icon={<PanelBottom size={22} />} label="Footer" onClick={() => {
                 if (!slide) return;
@@ -1465,8 +1496,14 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 <PartBar deck={cur} k={idx} onName={(p) => namePart(idx, p)} onContinue={ops.continueNext}
                   onSaveSong={!draft && !folder.items[slide.itemIndex]?.songId ? saveWordsAsSong : undefined} />
               )}
-              <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onFocusCapture={(e) => { const b = (e.target as HTMLElement).closest?.('[data-box]')?.getAttribute('data-box'); if (b === 'head' || b === 'body') setFocusBox(b); }}
-                onClick={(e) => { if (e.target === e.currentTarget) { (document.activeElement as HTMLElement)?.blur?.(); setFocusBox(null); } }}>
+              <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onFocusCapture={(e) => {
+                  const t = e.target as HTMLElement;
+                  const f = t.closest?.('[data-free]')?.getAttribute('data-free');
+                  if (f) { setFreeSel(f); setFocusBox(null); return; }
+                  const b = t.closest?.('[data-box]')?.getAttribute('data-box');
+                  if (b === 'head' || b === 'body') { setFocusBox(b); setFreeSel(null); }
+                }}
+                onClick={(e) => { if (e.target === e.currentTarget) { (document.activeElement as HTMLElement)?.blur?.(); setFocusBox(null); setFreeSel(null); } }}>
                 {slide ? (
                   <div className="relative shadow-2xl" style={{ width: slideW, filter }}>
                     {previewTransition ? (
@@ -1479,6 +1516,16 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                         animate={preview?.kind === 'animation'}
                         liveBg
                         marked={boxOn}
+                        markedFree={freeBox?.id ?? null}
+                        onBoxes={(boxes, done) => {
+                          if (!boxes.some((b) => b.id === freeSel)) setFreeSel(null);
+                          if (boxes.length === (slide.boxes?.length ?? 0) && !done) return typeOn(idx, { boxes }, false);
+                          edit((d) => { d[idx] = { ...d[idx]!, boxes: boxes.length ? boxes : undefined }; return d; });
+                        }}
+                        onBoxWidth={(b, width) => edit((d) => {
+                          for (const k of targets) if (d[k]) d[k] = { ...d[k]!, style: { ...d[k]!.style, [b]: { ...d[k]!.style?.[b], width } } };
+                          return d;
+                        })}
                         onEdit={preview?.kind === 'animation' ? undefined : (p, done) => typeOn(idx, p, done)}
                       />
                     )}

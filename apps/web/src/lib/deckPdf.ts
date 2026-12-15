@@ -28,7 +28,7 @@ async function picture(bg: SlideBackground, cache: Pictures): Promise<HTMLImageE
   return cache.get(key)!;
 }
 
-interface Row { text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string }
+interface Row { text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string; max?: number }
 
 /** The lines of a slide with their sizes (the same numbers as SlideView). */
 function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
@@ -36,7 +36,7 @@ function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
   /** Size, weight, italic, underline and colour of one box (the same as SlideView). */
   const box = (b: BoxKey, weight = 700) => {
     const t = boxText(style, slide.kind, b);
-    return { size: fs(t.size), weight: t.bold ? weight : 400, italic: t.italic, underline: t.underline, color: style[b]?.color };
+    return { size: fs(t.size), weight: t.bold ? weight : 400, italic: t.italic, underline: t.underline, color: style[b]?.color, max: style[b]?.width ? style[b]!.width! * W : undefined };
   };
   if (slide.kind === 'title') {
     const rows: Row[] = [{ text: boxed ? (slide.title ?? '').toUpperCase() : slide.title ?? '', ...box('head', boxed ? 600 : 700), lh: boxed ? 1.1 : 1.15, gap: 0 }];
@@ -49,7 +49,7 @@ function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
       ...slide.lines.map((text, i) => {
         const l = slide.lineLooks?.[i];
         const t = lineText(style, slide.kind, l);
-        return { text, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline, color: l?.color ?? style.body?.color, lh: 1.5, gap: pt(6) };
+        return { text, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline, color: l?.color ?? style.body?.color, max: style.body?.width ? style.body.width * W : undefined, lh: 1.5, gap: pt(6) };
       }),
     ];
   if (slide.kind === 'lyrics')
@@ -104,7 +104,7 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     await document.fonts?.load(font(r), r.text || 'a').catch(() => undefined);
     c.font = font(r);
     r.text.split('\n').forEach((line, n) => {
-      const pieces = r.pre ? [line] : wrap(c, line, max);
+      const pieces = r.pre ? [line] : wrap(c, line, r.max ?? max);
       pieces.forEach((text, k) => out.push({ ...r, text, gap: n || k ? 0 : r.gap, w: c.measureText(text).width }));
     });
   }
@@ -144,6 +144,28 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     y += r.size * r.lh;
   }
   c.restore();
+  // Text boxes placed anywhere on the slide.
+  for (const b of slide.boxes ?? []) {
+    if (!b.text.trim()) continue;
+    const size = pt(b.size), lh = style.lineSpacing ?? 1.3;
+    const f = `${b.italic ? 'italic ' : ''}${b.bold ? 700 : 400} ${size}px ${family(style.font)}`;
+    await document.fonts?.load(f, b.text).catch(() => undefined);
+    c.save();
+    c.font = f;
+    c.fillStyle = b.color ?? style.color;
+    c.textBaseline = 'middle';
+    if (style.shadow) { c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = pt(6); c.shadowOffsetY = pt(2); }
+    let y = b.y * H;
+    for (const line of b.text.split('\n')) for (const t of wrap(c, line, b.w * W)) {
+      const tw = c.measureText(t).width;
+      const x = b.align === 'left' ? b.x * W : b.align === 'right' ? (b.x + b.w) * W - tw : b.x * W + (b.w * W - tw) / 2;
+      const mid = y + (size * lh) / 2;
+      c.fillText(t, x, mid);
+      if (b.underline && t.trim()) c.fillRect(x, mid + size * 0.42, tw, Math.max(1, size * 0.05));
+      y += size * lh;
+    }
+    c.restore();
+  }
   if (slide.credit) {
     c.save();
     c.globalAlpha = 0.7;

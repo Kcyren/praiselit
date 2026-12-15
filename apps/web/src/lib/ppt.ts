@@ -144,6 +144,15 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         lineSpacingMultiple: (style.lineSpacing ?? 1.3) - 0.2,
       });
     }
+    // Text boxes placed anywhere on the slide.
+    for (const b of s.boxes ?? []) {
+      if (!b.text.trim()) continue;
+      slide.addText(b.text, {
+        x: b.x * W, y: b.y * H, w: b.w * W, h: Math.min(H, (b.text.split('\n').length * b.size * (style.lineSpacing ?? 1.3)) / 72 + 0.2),
+        fontFace: style.font, fontSize: Math.round(b.size), bold: !!b.bold, italic: !!b.italic, underline: b.underline ? { style: 'sng' } : undefined,
+        color: hex(b.color ?? style.color), align: b.align ?? 'center', valign: 'top', shadow, margin: 0,
+      });
+    }
     if (s.credit) {
       slide.addText(s.credit, { x: 0.5, y: H - 0.55, w: W - 1, h: 0.35, fontSize: 11, color: hex(style.color), align: 'center', fontFace: 'Arial', transparency: 30 });
     }

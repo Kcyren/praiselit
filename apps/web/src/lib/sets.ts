@@ -266,8 +266,28 @@ export interface SlideStyle {
   body?: BoxLook;
 }
 
+/** A text box placed anywhere on a slide. Place and width are shares of the slide's width and height. */
+export interface FreeBox {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  /** Point size on a 13.33in-wide slide. */
+  size: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
 /** One text box set apart: its size (times its usual size), bold, italic, underline, colour. */
-export interface BoxLook { scale?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string }
+export interface BoxLook {
+  scale?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string;
+  /** How wide the box is, as a share of the slide's width (dragged in the editor). Unset: as wide as its words. */
+  width?: number;
+}
 export type BoxKey = 'head' | 'body';
 
 /** How one line of the words looks: the words box, changed by the line's own look. */
@@ -387,6 +407,8 @@ export interface DeckSlide {
   fontScale?: number;
   /** This slide's own formatting (font, colour, background, transition…), on top of the deck's style. */
   style?: Partial<SlideStyle>;
+  /** Text boxes added on the slide (Insert → Text box), placed anywhere. */
+  boxes?: FreeBox[];
   /** Heading-and-text slides: lines highlighted and given a look of their own (bigger, bold…), by line. */
   lineLooks?: (BoxLook | null)[];
   /** Hidden slides stay in the editor but are skipped when presenting and leading. */
