@@ -17,7 +17,8 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   X, Undo2, Redo2, Play, Download, Printer, Share2, Info, ClipboardPaste, Scissors, Copy, CopyPlus, Plus, Trash2, RotateCcw,
-  Bold, Italic, Underline, Type, Eraser, AlignLeft, AlignCenter, AlignRight, AlignJustify, Superscript, Subscript, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
+  Bold, Italic, Underline, Type, Eraser, AlignLeft, AlignCenter, AlignRight, AlignJustify, Superscript, Subscript, Strikethrough, Highlighter, List, ListOrdered,
+  Shapes, Frame, BringToFront, SendToBack, Move, RectangleHorizontal as RectIcon, Triangle, Star, ArrowRight as ArrowShape, Slash, RectangleEllipsis, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   Rows3, Search, Replace, Music, Maximize2, Minimize2, StickyNote, PanelBottom, CalendarClock, Omega, Image, Palette, PaintBucket, Ratio,
   Presentation, MonitorPlay, Radio, EyeOff, Eye, WholeWord, Accessibility, LayoutGrid, BookOpenText, RectangleHorizontal,
   ZoomIn, ZoomOut, Maximize, Contrast, Keyboard, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
@@ -39,14 +40,14 @@ import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
   BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, fieldOf, fieldText, freeText, richOf, withLook, withRich, type Align, type Rich, type TextField, type TextLook, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
-  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition,
+  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition, holdsPicture, type ShapeKind, type SlideShape,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
 import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
 import { MessageSheet, MsgIcon } from '../components/MessageSheet';
 import { Sheet } from './SongPage';
 import { SlideView, flushTyping, fontStack, readRows } from '../components/SlideView';
-import { CHAR_FIELDS, cleanLook, formatRanges, fromClip, fromLines, plainRich, textClip, toLines, type Fmt } from '../lib/richText';
+import { CHAR_FIELDS, caseRanges, cleanLook, formatRanges, fromClip, fromLines, plainRich, textClip, toLines, wordAt, type Fmt } from '../lib/richText';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
 import { SongPicker } from '../components/SongPicker';
@@ -57,7 +58,7 @@ import { BackgroundLibrary, LoopSettings } from '../components/BackgroundPanels'
 import { textFxEase, transitionFx } from '../lib/fx';
 import { fileBackground, useMedia } from '../lib/media';
 
-type Tab = 'home' | 'insert' | 'design' | 'backgrounds' | 'transitions' | 'animations' | 'show' | 'review' | 'view' | 'help';
+type Tab = 'home' | 'shape' | 'insert' | 'design' | 'backgrounds' | 'transitions' | 'animations' | 'show' | 'review' | 'view' | 'help';
 type Pane = null | 'library' | 'loop' | 'background' | 'find' | 'fonts' | 'words' | 'check' | 'shortcuts';
 type View = 'normal' | 'sorter' | 'reading';
 type Snap = { deck?: DeckSlide[]; style: SlideStyle; items: FolderItem[] };
@@ -75,6 +76,11 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'help', label: 'Help' },
 ];
 
+/** Insert → Shapes. */
+const SHAPE_KINDS: [ShapeKind, string][] = [
+  ['rect', 'Rectangle'], ['round', 'Rounded rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['arrow', 'Arrow'], ['star', 'Star'], ['line', 'Line'], ['frame', 'Picture frame'],
+];
+
 const SYMBOLS = ['♪', '♫', '†', '✝', '✞', '☩', '♡', '♥', '★', '☆', '✦', '•', '·', '—', '–', '…', '“', '”', '‘', '’', '«', '»', '©', '®', '™', '°', '½', '¼', '×', '÷', '→', '←', '↑', '↓', 'é', 'ñ', 'ü', 'Ω', 'α', 'β', 'π', '∞', '¶', '§'];
 const SWATCHES = ['#FFFFFF', '#F5F0E6', '#FDE68A', '#F2C46D', '#FCA5A5', '#F9A8D4', '#C4B5FD', '#93C5FD', '#86EFAC', '#111111', '#1F2937', '#7C2D12', '#1E3A8A', '#065F46', '#6B21A8', '#B91C1C'];
 const LINE_SPACING = [1, 1.15, 1.3, 1.5, 1.75, 2];
@@ -86,28 +92,33 @@ const omit = <T extends object>(o: T, keys: string[]): T => {
   return n as T;
 };
 /** What a box (heading or words) can have of its own. */
-const BOX_FIELDS = ['bold', 'italic', 'underline', 'color', 'font', 'align'] as const;
+const BOX_FIELDS = ['bold', 'italic', 'underline', 'color', 'font', 'align', 'strike', 'mark'] as const;
 /** Slide things the formatting buttons change on highlighted words only. */
-const WORD_FIELDS = ['fontSize', ...CHAR_FIELDS, 'align', 'script'];
+const WORD_FIELDS = ['fontSize', ...CHAR_FIELDS, 'align', 'script', 'list'];
+/** A change from the formatting buttons: the slide's look, and what only words and lines can have. */
+type FmtPatch = Partial<SlideStyle> & { script?: 'super' | 'sub' | null; strike?: boolean; mark?: string | null; list?: 'bullet' | 'number' | null };
 
 /**
  * What the formatting buttons change: the heading or words box of the slide ("head", "body"), or a text box
  * ("free:<id>"). Its words with their looks, how they look before any highlight, and how to keep new looks.
  */
-function tgtOf(style: SlideStyle, s: DeckSlide, t: string): { text: string; rich: Rich; base: TextLook; set: (r: Rich) => DeckSlide } | null {
+function tgtOf(style: SlideStyle, s: DeckSlide, t: string): { text: string; rich: Rich; base: TextLook; set: (r: Rich, text?: string) => DeckSlide } | null {
   const st = styleFor(style, s);
   if (t.startsWith('free:')) {
     const fb = s.boxes?.find((b) => b.id === t.slice(5));
     if (!fb) return null;
     return {
       text: fb.text, rich: { looks: fb.looks, spans: fb.spans }, base: { ...freeText(st, fb), font: fb.font ?? st.font },
-      set: (r) => ({ ...s, boxes: s.boxes!.map((b) => (b.id === fb.id ? { ...b, looks: r.looks?.some(Boolean) ? r.looks : undefined, spans: r.spans?.some((x) => x?.length) ? r.spans : undefined } : b)) }),
+      set: (r, text) => ({ ...s, boxes: s.boxes!.map((b) => (b.id === fb.id ? { ...b, text: text ?? b.text, looks: r.looks?.some(Boolean) ? r.looks : undefined, spans: r.spans?.some((x) => x?.length) ? r.spans : undefined } : b)) }),
     };
   }
   if (t !== 'head' && t !== 'body') return null;
   const f = fieldOf(s.kind, t);
   const b = boxText(st, s.kind, t);
-  return { text: fieldText(s, f), rich: richOf(s, f), base: { ...b, font: b.font ?? st.font }, set: (r) => withRich(s, f, r) };
+  return {
+    text: fieldText(s, f), rich: richOf(s, f), base: { ...b, font: b.font ?? st.font },
+    set: (r, text) => withRich(text === undefined ? s : f === 'lines' ? { ...s, lines: text.split('\n') } : { ...s, [f]: text }, f, r),
+  };
 }
 /** A slide without any formatting of its own (its text boxes stay). */
 const bare = (s: DeckSlide): DeckSlide => ({ ...s, style: undefined, fontScale: undefined, lineLooks: undefined, lineSpans: undefined, titleLooks: undefined, titleSpans: undefined, subLooks: undefined, subSpans: undefined });
@@ -124,10 +135,17 @@ function restyle(own: Partial<SlideStyle>, patch: Partial<SlideStyle>, look: Sli
       b.scale = patch.fontSize / (look.fontSize * boxBase(kind, box, kind === 'title' && !!look.titleBox));
       delete rest.fontSize;
     }
-    for (const k of BOX_FIELDS) if (k in rest) { b[k] = rest[k]; delete rest[k]; }
+    for (const k of BOX_FIELDS) if (k in rest) { if (rest[k] == null) delete b[k]; else b[k] = rest[k]; delete rest[k]; }
     return { ...own, ...(rest as Partial<SlideStyle>), [box]: b as BoxLook };
   }
   const o: Partial<SlideStyle> = { ...own, ...patch };
+  // A line through, or a highlight colour, on the whole slide: the heading and the words.
+  for (const k of ['strike', 'mark'] as const) {
+    if (!(k in patch)) continue;
+    const v = (patch as Record<string, unknown>)[k];
+    delete (o as Record<string, unknown>)[k];
+    for (const b of ['head', 'body'] as const) o[b] = v == null ? omit(o[b] ?? {}, [k]) : { ...o[b], [k]: v };
+  }
   const cleared = BOX_FIELDS.filter((k) => k in patch);
   for (const k of ['head', 'body'] as const) if (o[k] && cleared.length) o[k] = omit(o[k]!, cleared);
   // Bold on the whole slide makes the words under a heading bold too (not just the heading).
@@ -346,24 +364,44 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // (whole lines highlighted: those lines).
   const [selRanges, setSelRanges] = useState<{ tgt: string; ranges: { line: number; from: number; to: number }[] } | null>(null);
   useEffect(() => setSelRanges(null), [idx]);
+  // The cursor in a box with nothing highlighted: the buttons change the word it is in, or the words typed next.
+  const [caret, setCaret] = useState<{ tgt: string; line: number; col: number } | null>(null);
+  useEffect(() => setCaret(null), [idx]);
+  const [typingLook, setTypingLook] = useState<{ tgt: string; line: number; col: number; look: BoxLook; key: number } | null>(null);
+  useEffect(() => {
+    if (typingLook && (!caret || caret.tgt !== typingLook.tgt || caret.line !== typingLook.line || caret.col < typingLook.col)) setTypingLook(null);
+  }, [caret, typingLook]);
+  // A shape or picture frame picked on the slide.
+  const [shapeSel, setShapeSel] = useState<string | null>(null);
+  useEffect(() => setShapeSel(null), [idx]);
+  const shape = shapeSel ? slide?.shapes?.find((s) => s.id === shapeSel) : undefined;
   useEffect(() => {
     const h = () => {
       const s = window.getSelection();
       const canvas = canvasRef.current;
-      if (!s || !s.rangeCount || !canvas) return;
+      if (!canvas) return;
+      // Esc in a box: no cursor anywhere; the box stays picked.
+      if (!s || !s.rangeCount) { setCaret(null); return; }
       const r = s.getRangeAt(0);
       // A click on the ribbon or a panel leaves the highlight where it is.
       if (!canvas.contains(r.commonAncestorContainer)) return;
       const n = r.commonAncestorContainer;
       const el = (n instanceof Element ? n : n.parentElement)?.closest<HTMLElement>('[data-lined]');
-      if (!el) return setSelRanges(null);
+      if (!el) { setCaret(null); return setSelRanges(null); }
       const tgt = el.dataset.free ? `free:${el.dataset.free}` : el.dataset.box;
-      if (!tgt) return setSelRanges(null);
+      if (!tgt) { setCaret(null); return setSelRanges(null); }
       // The box with the highlight is the one the buttons change (also when the mouse was let go outside it).
       if (el.dataset.free) { setFreeSel(el.dataset.free); setFocusBox(null); } else { setFocusBox(tgt as BoxKey); setFreeSel(null); }
-      if (s.isCollapsed) return setSelRanges(null);
+      setShapeSel(null);
       const rows = readRows(el);
-      if (rows.anchor < 0 || rows.focus < 0) return setSelRanges(null);
+      if (rows.anchor < 0 || rows.focus < 0) { setCaret(null); return setSelRanges(null); }
+      if (s.isCollapsed) {
+        const before = rows.text.slice(0, rows.anchor).split('\n');
+        const at = { tgt, line: before.length - 1, col: before[before.length - 1]!.length };
+        setCaret((c) => (c && c.tgt === at.tgt && c.line === at.line && c.col === at.col ? c : at));
+        return setSelRanges(null);
+      }
+      setCaret(null);
       const a = Math.min(rows.anchor, rows.focus), b = Math.max(rows.anchor, rows.focus);
       const lines = rows.text.split('\n');
       const out: { line: number; from: number; to: number }[] = [];
@@ -386,19 +424,27 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const wholeLine = (r: { line: number; from: number; to: number }) => r.from === 0 && r.to >= (tgtLines[r.line]?.length ?? 0);
   const lineSel = ranges?.length ? ranges.filter(wholeLine).map((r) => r.line) : null;
   const wordSel = ranges?.length ? ranges.filter((r) => !wholeLine(r)) : null;
-  /** What the font buttons show: the highlighted words or lines, the clicked box, or the slide. */
+  /** The cursor in the box the buttons change (nothing highlighted). */
+  const caretNow = !ranges?.length && caret && tgt && caret.tgt === tgt && caret.line < tgtLines.length ? caret : null;
+  /** The word the cursor is in, if it is inside one (PowerPoint changes that word). */
+  const caretWord = caretNow ? wordAt(tgtLines[caretNow.line] ?? '', caretNow.col) : null;
+  const typedLook = typingLook && caretNow && typingLook.tgt === tgt ? typingLook : null;
+  /** What the font buttons show: the highlighted words or lines, the word at the cursor, the clicked box, or the slide. */
   const shown = (() => {
-    if (!tgtNow) return { ...look, script: undefined as TextLook['script'] };
+    const none = { script: undefined as TextLook['script'], strike: false, mark: undefined as string | undefined, list: undefined as BoxLook['list'] };
+    if (!tgtNow) return { ...look, ...none };
     const own: Align = freeBox ? freeBox.align ?? 'center' : (boxOn && look[boxOn]?.align) || look.align;
-    let t: TextLook = tgtNow.base, align = own;
+    let t: TextLook = tgtNow.base, align = own, list: BoxLook['list'];
+    const lines = toLines(tgtNow.text, tgtNow.rich.looks, tgtNow.rich.spans);
     const r0 = ranges?.[0];
-    const L = r0 && toLines(tgtNow.text, tgtNow.rich.looks, tgtNow.rich.spans)[r0.line];
-    if (r0 && L) {
+    const L = r0 ? lines[r0.line] : caretNow ? lines[caretNow.line] : undefined;
+    if (L) {
       const lt = withLook(tgtNow.base, L.look);
-      t = wholeLine(r0) ? lt : withLook(lt, L.marks[r0.from]);
+      t = r0 ? (wholeLine(r0) ? lt : withLook(lt, L.marks[r0.from])) : typedLook ? withLook(lt, typedLook.look) : withLook(lt, L.marks[Math.max(0, caretNow!.col - 1)] ?? L.marks[caretNow!.col]);
       align = L.look?.align ?? own;
+      list = L.look?.list;
     }
-    return { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color, font: t.font ?? look.font, align, script: t.script };
+    return { ...look, fontSize: Math.round(t.size * 10) / 10, bold: t.bold, italic: t.italic, underline: t.underline, color: t.color, font: t.font ?? look.font, align, script: t.script, strike: !!t.strike, mark: t.mark, list };
   })();
   /** Lines and words that had their own bold, italic… give way when the whole box or slide gets it. */
   const plainLines = (s: DeckSlide, patch: Partial<SlideStyle>, box: BoxKey | null): DeckSlide => {
@@ -407,22 +453,42 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const fields: TextField[] = box ? [fieldOf(s.kind, box)] : ['title', 'subtitle', 'lines'];
     return fields.reduce((n, fl) => withRich(n, fl, plainRich(richOf(n, fl), f)), s);
   };
-  const fmt = (patch: Partial<SlideStyle> & { script?: 'super' | 'sub' | null }, scIn?: 'slide' | 'song' | 'all') => {
+  const fmt = (patch: FmtPatch, scIn?: 'slide' | 'song' | 'all') => {
     const sc = scIn ?? scope;
     if (!slide && sc === 'slide') return;
-    const scripted = 'script' in patch;
-    if (scripted && !tgt) return say('Highlight the numbers or words first, then press x² or x₂.');
-    // Highlighted words or lines (in any box), or x² / x₂: only those words change. Anything else is for the slide.
-    if (tgt && (scripted || (ranges?.length && (scIn === undefined || sc === 'slide')))) {
-      const f = Object.fromEntries(Object.entries(patch).filter(([k]) => WORD_FIELDS.includes(k))) as Fmt;
+    const scripted = 'script' in patch, listed = 'list' in patch;
+    if ((scripted || listed) && !tgt) return say(scripted ? 'Highlight the numbers or words first, then press x² or x₂.' : 'Click in a box first (or highlight its lines), then press bullets or numbering.');
+    const here = scIn === undefined || sc === 'slide';
+    const f = Object.fromEntries(Object.entries(patch).filter(([k]) => WORD_FIELDS.includes(k))) as Fmt;
+    // Only the cursor in a box (nothing highlighted), like PowerPoint: alignment and lists change its line; size, bold,
+    // colour… change the word it is in, or (between words) the words typed next.
+    let rg = here && tgt ? ranges : null;
+    if (here && tgt && !rg?.length && caretNow && Object.keys(f).length) {
+      const line = tgtLines[caretNow.line] ?? '';
+      const onlyLine = Object.keys(f).every((k) => k === 'align' || k === 'list');
+      if (onlyLine) rg = [{ line: caretNow.line, from: 0, to: line.length }];
+      else if (caretWord) rg = [{ line: caretNow.line, ...caretWord }];
+      else if (tgtNow) {
+        const L = toLines(tgtNow.text, tgtNow.rich.looks, tgtNow.rich.spans)[caretNow.line];
+        const lt = withLook(tgtNow.base, L?.look);
+        const add: Record<string, unknown> = {};
+        if (f.fontSize !== undefined) add.scale = f.fontSize / lt.size;
+        for (const k of [...CHAR_FIELDS, 'script'] as const) if (k in f) add[k] = f[k] ?? undefined;
+        const from = typedLook ? typedLook.look : L?.marks[caretNow.col - 1] ?? null;
+        setTypingLook({ tgt, line: caretNow.line, col: caretNow.col, look: cleanLook({ ...from, ...(add as BoxLook) }) ?? {}, key: Date.now() });
+        return;
+      }
+    }
+    // Highlighted words or lines (in any box), the word at the cursor, or x² / bullets: only those change. Anything else is for the slide.
+    if (tgt && (scripted || listed || rg?.length)) {
       const rest = omit(patch, WORD_FIELDS) as Partial<SlideStyle>;
       edit((d) => {
         const s = d[idx];
         const T = s && tgtOf(style, s, tgt);
         if (!s || !T) return d;
         const lines = toLines(T.text, T.rich.looks, T.rich.spans);
-        // x² with nothing highlighted: the whole box.
-        const rg = ranges?.length ? ranges : lines.map((l, i) => ({ line: i, from: 0, to: l.text.length }));
+        // x² or bullets with nothing highlighted: the whole box.
+        rg = rg?.length ? rg : lines.map((l, i) => ({ line: i, from: 0, to: l.text.length }));
         const out = fromLines(formatRanges(lines, rg, f, T.base));
         let n = T.set({ looks: out.looks, spans: out.spans });
         if (Object.keys(rest).length) n = { ...n, style: restyle(n.style ?? {}, rest, styleFor(style, n), n.kind, null) };
@@ -437,7 +503,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       // The picked text box: its size, bold, italic, underline, colour, font and alignment.
       const p: Partial<FreeBox> = {};
       if (patch.fontSize !== undefined) p.size = patch.fontSize;
-      for (const k of ['bold', 'italic', 'underline', 'color', 'align', 'font'] as const) if (k in patch) (p as Record<string, unknown>)[k] = patch[k];
+      for (const k of ['bold', 'italic', 'underline', 'color', 'align', 'font', 'strike', 'mark'] as const) if (k in patch) (p as Record<string, unknown>)[k] = patch[k] ?? undefined;
       if (Object.keys(p).length) {
         // Its lines and words with their own bold… take the box's new one.
         const fields = [...CHAR_FIELDS.filter((k) => k in patch), ...('align' in patch ? ['align'] : [])];
@@ -596,6 +662,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [clip, setClip] = useState<DeckSlide | null>(null);
   const slideClipAt = useRef(0);
   const copySlide = () => { if (!slide) return; slideClipAt.current = Date.now(); setClip({ ...slide, lines: [...slide.lines] }); };
+  // (shapes are copied with copyShape, below)
   /** A copy of a text box on this slide (Ctrl+D, or Ctrl+V after copying a text box). */
   const pasteBox = (b: FreeBox) => {
     if (!slide) return;
@@ -619,9 +686,73 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     setFreeSel(id);
     setFocusBox(null);
   };
-  /** Ctrl+V on the slide: a copied text box or words if they were copied last, else the copied slide. */
+  // ---------------- shapes and picture frames ----------------
+  const setShapes = (fn: (l: SlideShape[]) => SlideShape[]) =>
+    edit((d) => { const s = d[idx]; if (s) { const l = fn(s.shapes ?? []); d[idx] = { ...s, shapes: l.length ? l : undefined }; } return d; });
+  const patchShape = (p: Partial<SlideShape>) => shape && setShapes((l) => l.map((s) => (s.id === shape.id ? { ...s, ...p } : s)));
+  const pickShape = (id: string | null) => {
+    setShapeSel(id);
+    if (!id) return;
+    setFocusBox(null);
+    setFreeSel(null);
+    setSelRanges(null);
+    setCaret(null);
+  };
+  /** Insert → Shapes: a new shape in the middle of the slide, picked and ready to move. */
+  const addShape = (kind: ShapeKind, extra?: Partial<SlideShape>) => {
+    if (!slide) return say('Add a slide first.');
+    flushTyping();
+    const sq = kind === 'ellipse' || kind === 'star' || kind === 'triangle';
+    const sh: SlideShape = {
+      id: uid(), kind, x: 0.35, y: 0.3, w: 0.3, h: kind === 'line' ? 0.03 : sq ? 0.3 * (16 / 9) : 0.4,
+      ...(kind === 'line' ? { line: '#FFFFFF', lineW: 3 } : kind === 'frame' ? {} : { fill: '#3B82F6' }),
+      ...extra,
+    };
+    setShapes((l) => [...l, sh]);
+    pickShape(sh.id);
+    setTab('shape');
+  };
+  /** A picture: put into the picked frame or shape, or onto the slide in a new frame its own shape. */
+  const shapePicRef = useRef<HTMLInputElement>(null);
+  const picFor = useRef<string | null>(null);
+  const choosePicture = (into: string | null) => { picFor.current = into; shapePicRef.current?.click(); };
+  const placePicture = async (file: File) => {
+    const image = await compressImage(file, 1600);
+    const into = picFor.current;
+    if (into) return setShapes((l) => l.map((s) => (s.id === into ? { ...s, image, fit: s.fit ?? 'cover' } : s)));
+    const img = await new Promise<HTMLImageElement>((res) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => res(i); i.src = image; });
+    let w = 0.4, h = w * (16 / 9) * ((img.height || 3) / (img.width || 4));
+    if (h > 0.8) { w *= 0.8 / h; h = 0.8; }
+    addShape('frame', { image, fit: 'cover', x: (1 - w) / 2, y: (1 - h) / 2, w, h });
+  };
+  /** Put the picked text box or shape at a side or the middle of the slide. */
+  const placeOnSlide = (where: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+    const m = 0.04;
+    const at = (x: number, y: number, w: number, h: number) =>
+      where === 'left' ? { x: m } : where === 'right' ? { x: 1 - m - w } : where === 'center' ? { x: (1 - w) / 2 }
+        : where === 'top' ? { y: m * 1.6 } : where === 'bottom' ? { y: 1 - m * 1.6 - h } : { y: (1 - h) / 2 };
+    if (shape) return patchShape(at(shape.x, shape.y, shape.w, shape.h));
+    if (freeBox) {
+      const el = canvasRef.current?.querySelector<HTMLElement>(`[data-free="${freeBox.id}"]`);
+      const hh = el ? el.offsetHeight / ((slideW * 9) / 16) : 0.1;
+      const p = at(freeBox.x, freeBox.y, freeBox.w, hh);
+      return edit((d) => { d[idx] = { ...d[idx]!, boxes: d[idx]!.boxes?.map((b) => (b.id === freeBox.id ? { ...b, ...p } : b)) }; return d; });
+    }
+    say('Click a text box or a shape first.');
+  };
+  const removeShape = () => { if (!shape) return; setShapes((l) => l.filter((s) => s.id !== shape.id)); setShapeSel(null); };
+  const copyShape = () => { if (!shape) return; textClip.shape = { ...shape }; textClip.box = null; textClip.rich = null; textClip.at = Date.now(); say('Shape copied. Press Ctrl+V for a copy.'); };
+  const pasteShape = (s: SlideShape) => {
+    const near = slide?.shapes?.some((x) => Math.abs(x.x - s.x) < 0.01 && Math.abs(x.y - s.y) < 0.01);
+    const n = { ...s, id: uid(), x: near ? Math.min(0.9, s.x + 0.03) : s.x, y: near ? Math.min(0.9, s.y + 0.05) : s.y };
+    setShapes((l) => [...l, n]);
+    pickShape(n.id);
+  };
+
+  /** Ctrl+V on the slide: a copied shape, text box or words if they were copied last, else the copied slide. */
   const pasteAny = () => {
     if (textClip.at > slideClipAt.current && slide) {
+      if (textClip.shape) return pasteShape(textClip.shape);
       if (textClip.box) return pasteBox(textClip.box);
       if (textClip.rich) return pasteWords();
     }
@@ -634,15 +765,29 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
 
   // Change case of the slide's words
   const changeCase = (mode: 'upper' | 'lower' | 'sentence' | 'title') => {
-    // Save what's being typed first, then change the saved words.
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    const slide = deckRef.current[idx];
-    if (!slide) return;
     const f = (t: string) =>
       mode === 'upper' ? t.toUpperCase()
         : mode === 'lower' ? t.toLowerCase()
           : mode === 'title' ? t.toLowerCase().replace(/(^|\s|["“(])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase())
             : t.toLowerCase().replace(/(^\s*\p{L})/u, (m) => m.toUpperCase());
+    // Highlighted words, the word at the cursor, or the picked box: only those words (each letter keeps its look).
+    if (tgt) {
+      flushTyping();
+      const rg = ranges?.length ? ranges : caretNow ? (caretWord ? [{ line: caretNow.line, ...caretWord }] : null) : tgtLines.map((l, i) => ({ line: i, from: 0, to: l.length }));
+      if (!rg) return say('Put the cursor in a word, or highlight words, then change their case.');
+      return edit((d) => {
+        const s = d[idx];
+        const T = s && tgtOf(style, s, tgt);
+        if (!s || !T) return d;
+        const out = fromLines(caseRanges(toLines(T.text, T.rich.looks, T.rich.spans), rg, f));
+        d[idx] = T.set({ looks: out.looks, spans: out.spans }, out.text);
+        return d;
+      });
+    }
+    // Save what's being typed first, then change the saved words.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const slide = deckRef.current[idx];
+    if (!slide) return;
     ops.patch(idx, { lines: slide.lines.map((l) => (l.includes('\n') ? l : f(l))), title: slide.title ? f(slide.title) : slide.title, subtitle: slide.subtitle ? f(slide.subtitle) : slide.subtitle });
   };
 
@@ -917,6 +1062,16 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       if (e.key.toLowerCase() === 'd' && freeBox) { e.preventDefault(); flushTyping(); pasteBox(freeBox); return; }
     }
     if (typing) return;
+    if (shape) {
+      // A picked shape: Delete, Ctrl+C / D, arrows move it (Shift: further), Esc lets go.
+      const k = e.key, step = e.shiftKey ? 0.05 : 0.01;
+      const nudge = k === 'ArrowLeft' ? { x: shape.x - step } : k === 'ArrowRight' ? { x: shape.x + step } : k === 'ArrowUp' ? { y: shape.y - step } : k === 'ArrowDown' ? { y: shape.y + step } : null;
+      if (nudge && !mod) { e.preventDefault(); patchShape(nudge); return; }
+      if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removeShape(); return; }
+      if (mod && k.toLowerCase() === 'c') { e.preventDefault(); copyShape(); return; }
+      if (mod && k.toLowerCase() === 'd') { e.preventDefault(); pasteShape(shape); return; }
+      if (k === 'Escape') { setShapeSel(null); return; }
+    }
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); ops.duplicate(); return; }
@@ -924,6 +1079,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       // A picked text box (not being typed in) is copied, not the slide.
       textClip.box = { ...freeBox };
       textClip.rich = null;
+      textClip.shape = null;
       textClip.at = Date.now();
       say('Text box copied. Press Ctrl+V for a copy.');
       return;
@@ -955,7 +1111,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const scopeGroup = (
       <Group label="Apply to">
         <div className="flex flex-col gap-0.5">
-          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${wordSel?.length ? ' · highlighted words' : lineSel?.length ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : freeBox ? ' · text box' : boxOn ? (boxOn === 'head' ? ' · heading' : ' · words') : ''}`} active={scope === 'slide' || !!ranges?.length} onClick={() => setScope('slide')} />
+          <SmallBtn icon={<RectangleHorizontal size={15} />} label={`${picked.length > 1 ? `${picked.length} slides` : 'This slide'}${shape ? ' · shape' : wordSel?.length ? ' · highlighted words' : lineSel?.length ? ` · ${lineSel.length} line${lineSel.length > 1 ? 's' : ''}` : caretNow ? (caretWord ? ' · word at cursor' : ' · next words typed') : freeBox ? ' · whole text box' : boxOn ? (boxOn === 'head' ? ' · whole heading' : ' · all the words') : ''}`} title="What the buttons change. Highlight words for just those; with only the cursor in a box, the word it is in; press Esc in a box for all of it." active={scope === 'slide' || !!ranges?.length} onClick={() => setScope('slide')} />
           <SmallBtn icon={<Music size={15} />} label={inMessage ? 'The message' : 'This song'} active={scope === 'song'} onClick={() => setScope('song')} />
           <SmallBtn icon={<Layers size={15} />} label="All slides" active={scope === 'all'} onClick={() => setScope('all')} />
         </div>
@@ -974,7 +1130,65 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         )}
       </Menu>
     );
-    switch (tab) {
+    const shapesMenu = (big: boolean) => (
+      <Menu trigger={(open) => big ? <BigBtn icon={<Shapes size={22} />} label="Shapes" caret onClick={open} /> : <SmallBtn icon={<Shapes size={15} />} label="Shapes" caret onClick={open} />}>
+        {(close) => (
+          <div className="p-1 w-56">
+            {SHAPE_KINDS.map(([k, l]) => <MenuRow key={k} label={l} sub={k === 'frame' ? 'Double-click it to put a picture in' : undefined} onClick={() => { addShape(k); close(); }} />)}
+          </div>
+        )}
+      </Menu>
+    );
+    const positionMenu = (
+      <Menu trigger={(open) => <SmallBtn icon={<Move size={15} />} label="Position" caret onClick={open} disabled={!shape && !freeBox} title="Put the picked text box or shape at a side of the slide" />}>
+        {(close) => (
+          <div className="p-1 w-52">
+            {([['left', 'Left of the slide'], ['center', 'Centre (across)'], ['right', 'Right of the slide'], ['top', 'Top of the slide'], ['middle', 'Middle (up and down)'], ['bottom', 'Bottom of the slide']] as const).map(([k, l]) => (
+              <MenuRow key={k} label={l} onClick={() => { placeOnSlide(k); close(); }} />
+            ))}
+          </div>
+        )}
+      </Menu>
+    );
+    switch (tab === 'shape' && !shape ? 'home' : tab) {
+      case 'shape':
+        return shape ? (
+          <>
+            <Group label="Insert Shapes">{shapesMenu(true)}</Group>
+            <Group label="Shape Styles">
+              <ColorMenu big bigLabel="Fill" label="Shape fill" value={shape.fill ?? '#3B82F6'} onPick={(c) => patchShape({ fill: c })} onNone={() => patchShape({ fill: undefined })} noneLabel="No fill" />
+              <ColorMenu big bigLabel="Outline" label="Shape outline" value={shape.line ?? '#FFFFFF'} onPick={(c) => patchShape({ line: c, lineW: shape.lineW ?? 2 })} onNone={() => patchShape({ line: undefined })} noneLabel="No outline" />
+              <Menu trigger={(open) => <SmallBtn icon={<Rows3 size={15} />} label="Weight" caret onClick={open} title="How thick the outline is" />}>
+                {(close) => (
+                  <div className="p-1 w-40">
+                    {[1, 2, 3, 4.5, 6, 9].map((v) => <MenuRow key={v} label={`${v} pt`} active={(shape.lineW ?? 2) === v} onClick={() => { patchShape({ lineW: v, line: shape.line ?? '#FFFFFF' }); close(); }} />)}
+                  </div>
+                )}
+              </Menu>
+            </Group>
+            {holdsPicture(shape.kind) && (
+              <Group label="Picture">
+                <BigBtn icon={<Image size={22} />} label={shape.image ? 'Change' : 'Picture'} sub={shape.image ? 'picture' : 'in the shape'} onClick={() => choosePicture(shape.id)} />
+                <div className="flex flex-col gap-0.5">
+                  <SmallBtn icon={<Maximize size={15} />} label="Fill the frame" active={!!shape.image && (shape.fit ?? 'cover') === 'cover'} disabled={!shape.image} onClick={() => patchShape({ fit: 'cover' })} title="The picture covers the frame (its edges may be cut)" />
+                  <SmallBtn icon={<Minimize2 size={15} />} label="Whole picture" active={shape.fit === 'contain'} disabled={!shape.image} onClick={() => patchShape({ fit: 'contain' })} title="The whole picture shows inside the frame" />
+                  <SmallBtn icon={<Trash2 size={15} />} label="Remove picture" disabled={!shape.image} onClick={() => patchShape({ image: undefined })} />
+                </div>
+              </Group>
+            )}
+            <Group label="Arrange">
+              <div className="flex flex-col gap-0.5">
+                <SmallBtn icon={<BringToFront size={15} />} label="Bring to Front" active={!!shape.front} onClick={() => patchShape({ front: true })} title="In front of the words" />
+                <SmallBtn icon={<SendToBack size={15} />} label="Send to Back" active={!shape.front} onClick={() => patchShape({ front: undefined })} title="Behind the words" />
+                {positionMenu}
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <SmallBtn icon={<CopyPlus size={15} />} label="Duplicate" onClick={() => pasteShape(shape)} title="A copy of the shape (Ctrl+D)" />
+                <SmallBtn icon={<Trash2 size={15} />} label="Delete" onClick={removeShape} title="Delete the shape (Delete key)" />
+              </div>
+            </Group>
+          </>
+        ) : null;
       case 'home':
         return (
           <>
@@ -1027,6 +1241,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                       </div>
                     )}
                   </Menu>
+                  <IconBtn label="Strikethrough: a line through the words" active={shown.strike} onClick={() => fmt({ strike: !shown.strike })}><Strikethrough size={16} /></IconBtn>
+                  <ColorMenu label="Text highlight colour" icon={<Highlighter size={14} />} value={shown.mark ?? '#FDE047'} onPick={(c) => fmt({ mark: c })} onNone={() => fmt({ mark: null })} noneLabel="No highlight colour" />
                   <IconBtn label="Superscript: small raised numbers, like x² (Ctrl+Shift+=)" active={shown.script === 'super'} onClick={() => fmt({ script: shown.script === 'super' ? null : 'super' })}><Superscript size={16} /></IconBtn>
                   <IconBtn label="Subscript: small lowered numbers, like x₂ (Ctrl+=)" active={shown.script === 'sub'} onClick={() => fmt({ script: shown.script === 'sub' ? null : 'sub' })}><Subscript size={16} /></IconBtn>
                   <ColorMenu label="Font colour" value={shown.color} onPick={(c) => fmt({ color: c })} />
@@ -1040,6 +1256,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                   <IconBtn label="Centre" active={shown.align === 'center'} onClick={() => fmt({ align: 'center' })}><AlignCenter size={16} /></IconBtn>
                   <IconBtn label="Align right" active={shown.align === 'right'} onClick={() => fmt({ align: 'right' })}><AlignRight size={16} /></IconBtn>
                   <IconBtn label="Justify: both edges even (Ctrl+J)" active={shown.align === 'justify'} onClick={() => fmt({ align: 'justify' })}><AlignJustify size={16} /></IconBtn>
+                  <IconBtn label="Bullets" active={shown.list === 'bullet'} onClick={() => fmt({ list: shown.list === 'bullet' ? null : 'bullet' })}><List size={16} /></IconBtn>
+                  <IconBtn label="Numbering" active={shown.list === 'number'} onClick={() => fmt({ list: shown.list === 'number' ? null : 'number' })}><ListOrdered size={16} /></IconBtn>
                   <Menu trigger={(open) => <IconBtn label="Line spacing" caret onClick={open}><Rows3 size={16} /></IconBtn>}>
                     {(close) => (
                       <div className="p-1 w-40">
@@ -1054,6 +1272,13 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                   <IconBtn label="Split slide in two" onClick={ops.split} disabled={!slide || slide.lines.length < 2}><Scissors size={16} /></IconBtn>
                   <IconBtn label="Merge with next slide" onClick={ops.merge} disabled={!cur[idx + 1]}><Merge size={16} /></IconBtn>
                 </div>
+              </div>
+            </Group>
+            <Group label="Drawing">
+              <div className="flex flex-col gap-0.5">
+                {shapesMenu(false)}
+                {positionMenu}
+                <SmallBtn icon={<Frame size={15} />} label="Picture" onClick={() => choosePicture(null)} title="Put a picture on the slide, in a frame you can move and size" />
               </div>
             </Group>
             <Group label="Editing">
@@ -1074,8 +1299,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <BigBtn icon={<Type size={22} />} label="By title" sub="not in Library" onClick={() => setPicker('title')} />
             </Group>
             <Group label="Images">
-              <BigBtn icon={<Image size={22} />} label="Picture" onClick={() => picRef.current?.click()} title="Use a picture as the background" />
+              <BigBtn icon={<Image size={22} />} label="Picture" onClick={() => choosePicture(null)} title="Put a picture on the slide, in a frame you can move and size" />
+              <BigBtn icon={<Frame size={22} />} label="Picture" sub="Frame" onClick={() => addShape('frame')} title="An empty picture frame: double-click it to put a picture in" />
+              <BigBtn icon={<Images size={22} />} label="Background" sub="picture" onClick={() => picRef.current?.click()} title="Use a picture as the background" />
             </Group>
+            <Group label="Illustrations">{shapesMenu(true)}</Group>
             <Group label="Text">
               <BigBtn icon={<SquareDashed size={22} />} label="Text Box" onClick={addTextBox} title="A text box you can type in, move and widen anywhere on the slide" />
               <BigBtn icon={<Heading size={22} />} label="Title" onClick={() => ops.add('title')} />
@@ -1550,9 +1778,9 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       <div className="relative shrink-0 border-b border-line/40 flex items-end">
       <nav ref={tabsRef} onScroll={checkTabs} className="flex-1 min-w-0 flex items-end gap-0.5 px-1 overflow-x-auto no-scrollbar" role="tablist">
         <button className="h-10 px-3 text-sm font-medium text-ink hover:bg-raised rounded-t-md shrink-0" onClick={() => setFileOpen(true)}>File</button>
-        {TABS.map((t) => (
+        {[...TABS, ...(shape ? [{ id: 'shape' as Tab, label: 'Shape Format' }] : [])].map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); if (!ribbonOpen) setPeek((p) => (tab === t.id ? !p : true)); }}
-            className={`h-10 px-3 text-sm font-medium shrink-0 border-b-2 transition ${tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
+            className={`h-10 px-3 text-sm font-medium shrink-0 border-b-2 transition ${tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'} ${t.id === 'shape' ? 'text-accent' : ''}`}>
             {t.label}
           </button>
         ))}
@@ -1630,20 +1858,22 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <div ref={canvasRef} className={`${phone ? 'flex-none' : 'flex-1 min-h-[180px]'} overflow-auto bg-raised/40 grid justify-items-center p-2 sm:p-3`} style={{ alignItems: !phone && box.h > (slideW * 9) / 16 + 220 ? 'start' : 'center', paddingTop: !phone && box.h > (slideW * 9) / 16 + 220 ? 24 : undefined }} onFocusCapture={(e) => {
                   const t = e.target as HTMLElement;
                   const f = t.closest?.('[data-free]')?.getAttribute('data-free');
-                  if (f) { setFreeSel(f); setFocusBox(null); return; }
+                  if (f) { setFreeSel(f); setFocusBox(null); setShapeSel(null); return; }
                   const b = t.closest?.('[data-box]')?.getAttribute('data-box');
-                  if (b === 'head' || b === 'body') { setFocusBox(b); setFreeSel(null); }
+                  if (b === 'head' || b === 'body') { setFocusBox(b); setFreeSel(null); setShapeSel(null); }
                 }}
                 // Pressing outside the boxes lets go of them (a highlight dragged out of a box keeps its box).
                 onPointerDown={(e) => {
                   const t = e.target as HTMLElement;
-                  if (t.closest('[data-lined], button, [role=separator], input, select, textarea')) return;
+                  if (t.closest('[data-lined], [data-shape], button, [role=separator], input, select, textarea')) return;
                   // Not the browser's own: it puts the cursor in the nearest box.
                   e.preventDefault();
                   (document.activeElement as HTMLElement)?.blur?.();
                   setFocusBox(null);
                   setFreeSel(null);
                   setSelRanges(null);
+                  setCaret(null);
+                  setShapeSel(null);
                 }}>
                 {slide ? (
                   <div className="relative shadow-2xl" style={{ width: slideW, filter }}>
@@ -1658,6 +1888,12 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                         liveBg
                         marked={boxOn}
                         onSay={say}
+                        typingLook={typingLook}
+                        markedShape={shape?.id ?? null}
+                        onShapes={(shapes) => edit((d) => { d[idx] = { ...d[idx]!, shapes: shapes.length ? shapes : undefined }; return d; })}
+                        onPickShape={pickShape}
+                        onShapePicture={(id) => choosePicture(id)}
+                        onAddText={addTextBox}
                         markedFree={freeBox?.id ?? null}
                         onBoxes={(boxes, done) => {
                           if (!boxes.some((b) => b.id === freeSel)) setFreeSel(null);
@@ -1915,6 +2151,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       )}
       {share && <ShareSetSheet folder={folder} onClose={() => setShare(false)} />}
 
+      <input ref={shapePicRef} type="file" accept="image/*" hidden onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (f) void placePicture(f);
+      }} />
       <input ref={picRef} type="file" accept="image/*" hidden onChange={async (e) => {
         const f = e.target.files?.[0];
         e.target.value = '';
@@ -2115,20 +2356,25 @@ function MenuRow({ label, sub, onClick, active }: { label: string; sub?: string;
   );
 }
 
-function ColorMenu({ label, value, onPick, big }: { label: string; value: string; onPick: (c: string) => void; big?: boolean }) {
+function ColorMenu({ label, value, onPick, big, onNone, noneLabel, bigLabel, icon }: {
+  label: string; value: string; onPick: (c: string) => void; big?: boolean;
+  /** A "none" choice (no highlight, no fill…). */
+  onNone?: () => void; noneLabel?: string; bigLabel?: string; icon?: ReactNode;
+}) {
   return (
     <Menu trigger={(open) => big ? (
-      <BigBtn icon={<span className="h-[22px] w-[22px] rounded-md ring-1 ring-line inline-block" style={{ background: value }} />} label="Colour" caret onClick={open} title={label} />
+      <BigBtn icon={<span className="h-[22px] w-[22px] rounded-md ring-1 ring-line inline-block" style={{ background: value }} />} label={bigLabel ?? 'Colour'} caret onClick={open} title={label} />
     ) : (
       <IconBtn label={label} caret onClick={open}>
-        <span className="flex flex-col items-center leading-none"><span className="text-[15px] font-bold">A</span><span className="h-1 w-4 rounded-sm" style={{ background: value }} /></span>
+        <span className="flex flex-col items-center leading-none">{icon ?? <span className="text-[15px] font-bold">A</span>}<span className="h-1 w-4 rounded-sm" style={{ background: value }} /></span>
       </IconBtn>
     )}>
       {(close) => (
         <div className="p-2 w-56 space-y-2">
+          {onNone && <button onMouseDown={keepFocus} onClick={() => { onNone(); close(); }} className="w-full text-left text-sm px-2 py-1 rounded-md hover:bg-raised">{noneLabel ?? 'None'}</button>}
           <div className="grid grid-cols-8 gap-1.5">
             {SWATCHES.map((c) => (
-              <button key={c} aria-label={c} onClick={() => { onPick(c); close(); }} className={`h-6 w-6 rounded ring-1 ${c.toLowerCase() === value.toLowerCase() ? 'ring-2 ring-accent' : 'ring-line'}`} style={{ background: c }} />
+              <button key={c} aria-label={c} onMouseDown={keepFocus} onClick={() => { onPick(c); close(); }} className={`h-6 w-6 rounded ring-1 ${c.toLowerCase() === value.toLowerCase() ? 'ring-2 ring-accent' : 'ring-line'}`} style={{ background: c }} />
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm cursor-pointer px-1">
@@ -2599,7 +2845,9 @@ function Shortcuts() {
     ['Ctrl + C / X / V', 'Copy, cut, paste slide'], ['Delete', 'Delete slide'], ['Ctrl + Z', 'Undo'], ['Ctrl + Y', 'Redo'], ['Ctrl + F', 'Find & Replace'],
     ['Ctrl + Shift + > / <', 'Bigger / smaller text'], ['Ctrl + ] / [', 'Text one point bigger / smaller'], ['Ctrl + B / I / U', 'Bold, italic, underline'],
     ['Ctrl + L / E / R / J', 'Align left, centre, right, justify (both edges even)'], ['Ctrl + Shift + =', 'Superscript: small raised numbers (x²)'], ['Ctrl + =', 'Subscript: small lowered numbers (x₂)'],
-    ['Click a box first', 'Then the keys and buttons change only that box (heading, words or text box)'],
+    ['Cursor in a word', 'Bold, size, colour… change that word; between words, the words you type next'],
+    ['Esc in a box', 'Stop typing: the buttons change the whole box (heading, words or text box)'],
+    ['Shapes', 'Drag to move, drag the dots to size. Arrows nudge, Delete removes, Ctrl + D copies'],
     ['Highlight words or lines', 'Only those words get bigger, bold, a font, a colour, aligned…'],
     ['Ctrl + C / V in a box', 'Copy and paste words with their size, bold, font and colour'],
     ['Ctrl + C on a text box', 'With nothing highlighted: copy the whole box. Ctrl + V or Ctrl + D: a copy of it'],

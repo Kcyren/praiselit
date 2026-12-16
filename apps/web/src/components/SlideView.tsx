@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { boxText, freeText, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
+import { boxText, freeText, holdsPicture, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
 import { fromClip, fromLines, replaceRange, sliceLines, textClip, toClip, toLines, type ClipLine } from '../lib/richText';
 import { isLive, renderDesign } from '../lib/designs';
 import { uid } from '../lib/db';
@@ -12,6 +12,18 @@ const FONT_STACK: Record<string, string> = {
   Lora: 'Lora, Georgia, serif',
   Montserrat: 'Montserrat, Inter, sans-serif',
   Arial: 'Arial, Helvetica, sans-serif',
+};
+
+const starPoints = Array.from({ length: 10 }, (_, i) => {
+  const a = (Math.PI / 5) * i - Math.PI / 2, r = i % 2 ? 19 : 50;
+  return `${(50 + r * Math.cos(a)).toFixed(1)},${(52 + r * Math.sin(a)).toFixed(1)}`;
+}).join(' ');
+/** Shapes drawn as outlines (in a 100×100 box); the others are boxes (rectangle, rounded, circle, frame). */
+export const SHAPE_POINTS: Partial<Record<SlideShape['kind'], string>> = {
+  triangle: '50,0 100,100 0,100',
+  arrow: '0,30 62,30 62,0 100,50 62,100 62,70 0,70',
+  star: starPoints,
+  line: '',
 };
 
 /** CSS font-family for a slide font (any installed font name works; falls back to a sans-serif). */
@@ -47,7 +59,9 @@ if (typeof window !== 'undefined') {
  * each change, when the box loses focus, and when the slide goes away (the phone's back button…).
  * `done`: the person left the box (not just a pause in typing).
  */
-function EditText({ value, onSave, className, style, placeholder, box, marked, looks, lineCss, freeId, spans, spanCss, base, onCopyWhole }: {
+function EditText({ value, onSave, className, style, placeholder, box, marked, looks, lineCss, freeId, spans, spanCss, base, onCopyWhole, typingLook }: {
+  /** Bold, italic… set with only the cursor in the box (between words): the next words typed get this look. */
+  typingLook?: { look: BoxLook; key: number } | null;
   /** How the box's words look (to copy and paste words with their size, bold, font…). */
   base?: TextLook;
   /** Ctrl+C with nothing highlighted: copy the whole box. */
@@ -92,6 +106,10 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     d.style.fontFamily = c.fontFamily ? String(c.fontFamily) : '';
     d.style.textAlign = c.textAlign ? String(c.textAlign) : '';
     d.style.verticalAlign = c.verticalAlign ? String(c.verticalAlign) : '';
+    d.style.backgroundColor = c.backgroundColor ? String(c.backgroundColor) : '';
+    d.style.display = c.display ? String(c.display) : '';
+    d.style.listStyleType = c.listStyleType ? String(c.listStyleType) : '';
+    d.style.listStylePosition = c.listStylePosition ? String(c.listStylePosition) : '';
   };
   /** Put a line's words in its row: plain words, and highlighted words in a SPAN with their look. */
   const fillRow = (d: HTMLElement, l: string, sp: Span[] | null | undefined, look: BoxLook | null | undefined) => {
@@ -170,6 +188,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     const plain = r.text.slice(a, z);
     textClip.rich = { text: plain, lines: toClip(sliceLines(toLines(r.text, readLooks(), readSpans()), a, z), b) };
     textClip.box = null;
+    textClip.shape = null;
     textClip.at = Date.now();
     e.preventDefault();
     e.clipboardData.setData('text/plain', plain);
@@ -183,7 +202,11 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     let a = Math.min(r.anchor, r.focus), z = Math.max(r.anchor, r.focus);
     if (a < 0) a = z = r.text.length;
     const line = r.text.slice(0, a).split('\n').length - 1;
-    const res = replaceRange(cur, a, z, fromClip(clip, b, cur[line]?.look ?? null));
+    commit(replaceRange(cur, a, z, fromClip(clip, b, cur[line]?.look ?? null)));
+  };
+  /** Show and keep words changed by the editor itself (a paste with looks, words typed with a look set first). */
+  const commit = (res: { lines: ReturnType<typeof toLines>; caret: number }) => {
+    const el = ref.current!;
     const out = fromLines(res.lines);
     looksRef.current = out.looks;
     spansRef.current = out.spans;
@@ -193,6 +216,35 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     dirty.current = true;
     save.current(out.text, false, out.looks, out.spans);
   };
+  // A look set with only the cursor in the box: the words typed next (right there) get it.
+  const typing = useRef<{ look: BoxLook; at: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!typingLook || !el || !lined) { typing.current = null; return; }
+    const r = readRows(el);
+    if (r.anchor < 0) return;
+    typing.current = { look: typingLook.look, at: r.anchor };
+    // Keep typing in the box after a button on the ribbon.
+    if (document.activeElement !== el) { el.focus(); placeCaret(el, r.anchor, r.anchor); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typingLook?.key]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !lined) return;
+    const h = (e: InputEvent) => {
+      const p = typing.current;
+      if (!p || e.inputType !== 'insertText' || !e.data) return;
+      const r = readRows(el);
+      if (r.anchor !== p.at || r.focus !== p.at) { typing.current = null; return; }
+      e.preventDefault();
+      const res = replaceRange(toLines(r.text, readLooks(), readSpans()), p.at, p.at, [{ text: e.data, look: null, marks: Array.from(e.data, () => p.look) }]);
+      commit(res);
+      typing.current = { look: p.look, at: res.caret };
+    };
+    el.addEventListener('beforeinput', h);
+    return () => el.removeEventListener('beforeinput', h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (ref.current && document.activeElement !== ref.current && ref.current.innerText.replace(/\n$/, '') !== value) write(value);
   }, [value]);
@@ -231,7 +283,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
       data-placeholder={placeholder}
       data-box={box}
       data-free={freeId}
-      className={`ps-edit ${marked ? 'outline-dashed outline-1 outline-white/70' : 'outline-none'} cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
+      className={`ps-edit pointer-events-auto ${marked ? 'outline-dashed outline-1 outline-white/70' : 'outline-none'} cursor-text select-text rounded-sm hover:outline-dashed hover:outline-1 hover:outline-white/40 focus:outline-dashed focus:outline-1 focus:outline-white/70 min-w-[2em] ${className ?? ''}`}
       style={{ whiteSpace: 'pre-wrap', ...style }}
       data-lined={lined || undefined}
       onInput={(e) => {
@@ -241,7 +293,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => unsaved === pending.current && flushTyping(), 500);
       }}
-      onBlur={() => finish.current()}
+      onBlur={() => { typing.current = null; finish.current(); }}
       onCopy={(e) => copy(e, false)}
       onCut={(e) => copy(e, true)}
       // Words copied in the editor keep their looks; words from elsewhere come in as plain text, line by line.
@@ -257,6 +309,8 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
       onKeyDown={(e) => {
         const mod = e.ctrlKey || e.metaKey;
         if (mod && e.code === 'KeyC' && onCopyWhole && window.getSelection()?.isCollapsed) { e.preventDefault(); e.stopPropagation(); onCopyWhole(); return; }
+        // Esc: stop typing; the box stays picked, so the buttons change all of it (like PowerPoint).
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.getSelection()?.removeAllRanges(); e.currentTarget.blur(); return; }
         if (!(mod && /^(Key[BIULERJD]|Period|Comma|BracketLeft|BracketRight|Equal|NumpadAdd)$/.test(e.code))) e.stopPropagation();
       }}
     />
@@ -380,9 +434,21 @@ function placeCaret(el: HTMLElement, anchor: number, focus: number) {
 }
 
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false, marked, onBoxWidth, markedFree, onBoxes, onSay }: {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false, marked, onBoxWidth, markedFree, onBoxes, onSay, typingLook, markedShape, onShapes, onPickShape, onShapePicture, onAddText }: {
   /** Editor: a short message for the person (a text box was copied…). */
   onSay?: (t: string) => void;
+  /** Editor: a look set with only the cursor in a box ("head", "body", "free:<id>"): the next words typed get it. */
+  typingLook?: { tgt: string; look: BoxLook; key: number } | null;
+  /** Editor: the picked shape or picture frame. */
+  markedShape?: string | null;
+  /** Editor: the slide's shapes changed (moved, resized). */
+  onShapes?: (shapes: SlideShape[]) => void;
+  /** Editor: a shape was clicked (null: none). */
+  onPickShape?: (id: string | null) => void;
+  /** Editor: a picture frame was double-clicked (put a picture in it). */
+  onShapePicture?: (id: string) => void;
+  /** Editor: a blank slide's "Click to add text". */
+  onAddText?: () => void;
   /** Editor: the text box (Insert → Text box) the formatting buttons change. */
   markedFree?: string | null;
   /** Editor: the slide's text boxes changed (typed in, moved, made wider, removed). `done`: not just a pause in typing. */
@@ -435,20 +501,22 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const anim = (order: number) => (animate && !editing ? textAnimation(style, order) : undefined);
   const textDeco: CSSProperties = { fontStyle: style.italic ? 'italic' : undefined, textDecoration: style.underline ? 'underline' : undefined };
   const lh = style.lineSpacing ?? 1.3;
+  const deco = (t: TextLook) => [t.underline && 'underline', t.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
   /** One line of a box with its own look (highlighted and made bigger, bold, its own font, aligned…). */
   const rowCss = (base: TextLook, color: string | undefined, weight = 700) => (look: BoxLook | null | undefined): CSSProperties => {
     const t = withLook(base, look);
     return {
-      fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none',
-      color: look?.color ?? color, fontFamily: look?.font ? fontStack(look.font) : undefined, textAlign: look?.align,
+      fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: deco(t),
+      color: look?.color ?? color, fontFamily: look?.font ? fontStack(look.font) : undefined, textAlign: look?.align, backgroundColor: look?.mark,
+      ...(look?.list ? { display: 'list-item', listStyleType: look.list === 'number' ? 'decimal' : 'disc', listStylePosition: 'inside' } : {}),
     };
   };
   /** Highlighted words with a look of their own, inside a line (x² and x₂: small, raised or lowered). */
   const pieceCss = (base: TextLook, color: string | undefined, weight = 700) => (line: BoxLook | null | undefined, span: BoxLook): CSSProperties => {
     const t = withLook(withLook(base, line), span);
     return {
-      fontSize: fs(t.size) * (span.script ? 0.62 : 1), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none',
-      color: span.color ?? line?.color ?? color, fontFamily: span.font ? fontStack(span.font) : undefined, verticalAlign: span.script === 'super' ? 'super' : span.script === 'sub' ? 'sub' : undefined,
+      fontSize: fs(t.size) * (span.script ? 0.62 : 1), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: deco(t),
+      backgroundColor: span.mark, color: span.color ?? line?.color ?? color, fontFamily: span.font ? fontStack(span.font) : undefined, verticalAlign: span.script === 'super' ? 'super' : span.script === 'sub' ? 'sub' : undefined,
     };
   };
   const kind = slide?.kind ?? 'note';
@@ -464,12 +532,13 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const h = (w * 9) / 16;
   const freeCss = (fb: FreeBox): CSSProperties => ({
     position: 'absolute', left: fb.x * w, top: fb.y * h, width: fb.w * w, fontSize: fs(fb.size), lineHeight: lh,
-    fontWeight: fb.bold ? 700 : 400, fontStyle: fb.italic ? 'italic' : 'normal', textDecoration: fb.underline ? 'underline' : 'none',
-    color: fb.color ?? style.color, textAlign: fb.align ?? 'center', fontFamily: fb.font ? fontStack(fb.font) : undefined,
+    fontWeight: fb.bold ? 700 : 400, fontStyle: fb.italic ? 'italic' : 'normal', textDecoration: deco(freeText(style, fb)),
+    color: fb.color ?? style.color, textAlign: fb.align ?? 'center', fontFamily: fb.font ? fontStack(fb.font) : undefined, backgroundColor: fb.mark,
   });
   /** Ctrl+C in a text box with nothing highlighted: the whole box is copied (Ctrl+V makes a copy of it). */
   const copyBox = (fb: FreeBox) => {
     textClip.box = { ...fb };
+    textClip.shape = null;
     textClip.at = Date.now();
     textClip.rich = { text: fb.text, lines: toClip(toLines(fb.text, fb.looks, fb.spans), { ...freeText(style, fb), font: fb.font ?? style.font }) };
     void navigator.clipboard?.writeText(fb.text).catch(() => undefined);
@@ -494,8 +563,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     const lines = looks?.some((l) => l?.align && l.align !== (own ?? style.align));
     const self = (a: Align) => (a === 'left' ? 'flex-start' : a === 'right' ? 'flex-end' : a === 'justify' ? 'stretch' : 'center');
     return {
-      fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: t.underline ? 'underline' : 'none', color: style[box]?.color,
-      fontFamily: t.font ? fontStack(t.font) : undefined, textAlign: own,
+      fontSize: fs(t.size), fontWeight: t.bold ? weight : 400, fontStyle: t.italic ? 'italic' : 'normal', textDecoration: deco(t), color: style[box]?.color,
+      fontFamily: t.font ? fontStack(t.font) : undefined, textAlign: own, backgroundColor: t.mark,
       ...(bw ? { width: bw, maxWidth: 'none', flexShrink: 0, alignSelf: own ? self(own) : undefined } : lines || own === 'justify' ? { alignSelf: 'stretch' } : own ? { alignSelf: self(own) } : {}),
     };
   };
@@ -512,7 +581,7 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
         <div style={all}>{value.split('\n').map((l, i) => <div key={i} style={lc(r.looks?.[i])}>{pieces(l, r.spans?.[i], r.looks?.[i], sc)}</div>)}</div>
       ) : <div style={all}>{value}</div>;
     return (
-      <EditText box={box} marked={marked === box} value={value} placeholder={placeholder} looks={r.looks} spans={r.spans} lineCss={lc} spanCss={sc}
+      <EditText box={box} marked={marked === box} typingLook={typingLook?.tgt === box ? typingLook : null} value={value} placeholder={placeholder} looks={r.looks} spans={r.spans} lineCss={lc} spanCss={sc}
         base={{ ...base, font: base.font ?? style.font }} style={all}
         onSave={(v, done, looks, spans) => {
           const rich = withRich({} as DeckSlide, field, { looks, spans });
@@ -589,6 +658,69 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
+  // ---- shapes and picture frames ----
+  const [shapeDrag, setShapeDrag] = useState<SlideShape | null>(null);
+  /** Move a shape (drag it) or resize it (drag a handle: n, s, e, w or a corner). */
+  const dragShape = (sh: SlideShape, how: string) => (e: React.PointerEvent) => {
+    if (!onShapes) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    onPickShape?.(sh.id);
+    const x0 = e.clientX, y0 = e.clientY;
+    let cur = sh;
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - x0) / w, dy = (ev.clientY - y0) / h, min = 0.02;
+      const n = { ...sh };
+      if (how === 'move') { n.x = sh.x + dx; n.y = sh.y + dy; }
+      if (how.includes('e')) n.w = Math.max(min, sh.w + dx);
+      if (how.includes('s')) n.h = Math.max(min, sh.h + dy);
+      if (how.includes('w')) { n.w = Math.max(min, sh.w - dx); n.x = sh.x + sh.w - n.w; }
+      if (how.includes('n')) { n.h = Math.max(min, sh.h - dy); n.y = sh.y + sh.h - n.h; }
+      cur = n;
+      setShapeDrag(n);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      if (cur !== sh) onShapes((slideRef.current?.shapes ?? []).map((s) => (s.id === sh.id ? { ...cur, x: r(cur.x), y: r(cur.y), w: r(cur.w), h: r(cur.h) } : s)));
+      setShapeDrag(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const shapeEl = (sh: SlideShape) => {
+    const s = shapeDrag?.id === sh.id ? shapeDrag : sh;
+    const edit = editing && !!onShapes;
+    const lw = s.line ? Math.max(1, pt(s.lineW ?? 2)) : 0;
+    const box: CSSProperties = { position: 'absolute', left: s.x * w, top: s.y * h, width: s.w * w, height: s.h * h, pointerEvents: edit ? 'auto' : 'none', cursor: edit ? 'move' : undefined, touchAction: 'none' };
+    const poly = SHAPE_POINTS[s.kind];
+    return (
+      <div key={sh.id} data-shape={sh.id} style={box} onPointerDown={edit ? dragShape(sh, 'move') : undefined} onDoubleClick={edit && holdsPicture(s.kind) ? () => onShapePicture?.(sh.id) : undefined}>
+        {poly !== undefined ? (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+            {s.kind === 'line'
+              ? <line x1={0} y1={50} x2={100} y2={50} stroke={s.line ?? s.fill ?? '#FFFFFF'} strokeWidth={Math.max(1, pt(s.lineW ?? 3))} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+              : <polygon points={poly} fill={s.fill ?? 'none'} stroke={s.line ?? 'none'} strokeWidth={lw} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
+          </svg>
+        ) : (
+          <div className="absolute inset-0 overflow-hidden" style={{
+            background: s.fill ?? 'transparent', border: lw ? `${lw}px solid ${s.line}` : undefined, boxSizing: 'border-box',
+            borderRadius: s.kind === 'ellipse' ? '50%' : s.kind === 'round' ? Math.min(s.w * w, s.h * h) * 0.18 : 0,
+          }}>
+            {s.image ? <img src={s.image} alt="" draggable={false} className="block h-full w-full" style={{ objectFit: s.fit ?? 'cover' }} />
+              : s.kind === 'frame' && edit ? (
+                <div className="absolute inset-0 grid place-items-center text-center border-2 border-dashed border-white/70 bg-black/25 text-white/90 leading-tight p-1" style={{ fontSize: Math.max(10, pt(13)), textShadow: 'none' }}>
+                  Picture frame<br />Double-click to add a picture
+                </div>
+              ) : null}
+          </div>
+        )}
+      </div>
+    );
+  };
+  const pickedShape = markedShape && onShapes ? (shapeDrag?.id === markedShape ? shapeDrag : slide?.shapes?.find((s) => s.id === markedShape)) : null;
   const chords = !!slide?.lines.some((l) => l.includes('\n'));
   // Full screen: where the 16:9 slide sits. A picture with no words on it may have its own words: show all of it.
   const frame: CSSProperties | undefined = fill ? { inset: 'auto', left: (box.w - w) / 2, top: (box.h - (w * 9) / 16) / 2, width: w, height: (w * 9) / 16 } : undefined;
@@ -614,12 +746,13 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
       )}
       {showBg && (
         <div className="absolute inset-0" style={frame}>
+        {slide.shapes?.filter((s) => !s.front).map(shapeEl)}
         <div
           key={playKey}
           className={`absolute inset-0 flex flex-col px-[6%] ${style.valign === 'bottom' ? 'justify-end pb-[7%]' : 'justify-center'} ${
             style.align === 'center' ? 'items-center text-center' : style.align === 'right' ? 'items-end text-right' : style.align === 'justify' ? 'items-stretch text-justify' : 'items-start text-left'
           }`}
-          style={{ color: style.color, fontFamily: fontStack(style.font), textShadow: shadow, ...textDeco }}
+          style={{ color: style.color, fontFamily: fontStack(style.font), textShadow: shadow, ...textDeco, ...(editing ? { pointerEvents: 'none' } : {}) }}
         >
           {slide.kind === 'title' ? (
             style.titleBox ? (
@@ -689,7 +822,7 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
           const base = freeText(style, b);
           const lc = rowCss(base, b.color), sc = pieceCss(base, b.color);
           return editing && onBoxes ? (
-            <EditText key={b.id} freeId={b.id} marked={markedFree === b.id} value={b.text} placeholder="Click to add text" style={freeCss(fb)}
+            <EditText key={b.id} freeId={b.id} marked={markedFree === b.id} typingLook={typingLook?.tgt === `free:${b.id}` ? typingLook : null} value={b.text} placeholder="Click to add text" style={freeCss(fb)}
               looks={b.looks} spans={b.spans} lineCss={lc} spanCss={sc} base={{ ...base, font: base.font ?? style.font }} onCopyWhole={() => copyBox(slideRef.current?.boxes?.find((x) => x.id === b.id) ?? b)}
               onSave={(v, done, looks, spans) => saveBox(b.id, { text: v, looks: looks?.some(Boolean) ? looks : undefined, spans: spans?.some((x) => x?.length) ? spans : undefined }, done)} />
           ) : (
@@ -698,6 +831,26 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
             </div>
           );
         })}
+        {slide.shapes?.filter((s) => s.front).map(shapeEl)}
+        {editing && slide.kind === 'blank' && onAddText && !slide.boxes?.length && !slide.shapes?.length && (
+          <button type="button" onClick={onAddText} className="absolute inset-0 m-auto h-fit w-fit max-w-[80%] rounded-lg border-2 border-dashed border-white/60 bg-black/30 px-5 py-3 text-white/90 text-center leading-snug" style={{ fontSize: Math.max(12, pt(20)), textShadow: 'none' }}>
+            Click to add text
+            <span className="block opacity-75" style={{ fontSize: Math.max(10, pt(12)) }}>or Insert → Shapes, Picture</span>
+          </button>
+        )}
+        {pickedShape && (
+          <div className="absolute pointer-events-none z-20 outline outline-2 outline-sky-400" style={{ left: pickedShape.x * w, top: pickedShape.y * h, width: pickedShape.w * w, height: pickedShape.h * h }}>
+            {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((k) => (
+              <div key={k} role="separator" aria-label={`Resize the shape (${k})`} onPointerDown={dragShape(pickedShape, k)}
+                className="absolute pointer-events-auto h-3 w-3 rounded-full bg-white border border-sky-500 shadow touch-none"
+                style={{
+                  left: k.includes('w') ? -6 : k.includes('e') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',
+                  top: k.includes('n') ? -6 : k.includes('s') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',
+                  cursor: `${k}-resize`,
+                }} />
+            ))}
+          </div>
+        )}
         {slide.credit && (
           <div className="absolute bottom-[3%] inset-x-0 text-center" style={{ color: style.color, opacity: 0.7, fontSize: pt(11), fontFamily: fontStack('Inter') }}>
             {slide.credit}

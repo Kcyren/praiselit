@@ -1,7 +1,8 @@
 /** PDF of the slides: each slide is painted like it looks on screen, one per page. No print window, works offline. */
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
-import { boxText, freeText, linePieces, richOf, styleFor, withLook, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
+import { SHAPE_POINTS } from '../components/SlideView';
+import { boxText, freeText, holdsPicture, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -29,10 +30,10 @@ async function picture(bg: SlideBackground, cache: Pictures): Promise<HTMLImageE
 }
 
 /** Words of a line drawn with their own look (highlighted words). */
-interface Run { text: string; size: number; weight: number; italic?: boolean; underline?: boolean; color?: string; font?: string; script?: 'super' | 'sub'; w?: number }
+interface Run { text: string; size: number; weight: number; italic?: boolean; underline?: boolean; color?: string; font?: string; script?: 'super' | 'sub'; w?: number; strike?: boolean; mark?: string }
 interface Row {
   runs?: Run[]; text: string; size: number; weight: number; lh: number; gap: number; pre?: boolean; alpha?: number; italic?: boolean; underline?: boolean; color?: string; max?: number;
-  font?: string; align?: Align;
+  font?: string; align?: Align; strike?: boolean; mark?: string;
   /** The last piece of a line that wrapped (justified lines leave it as it is). */
   last?: boolean;
 }
@@ -41,8 +42,22 @@ interface Row {
 function runsOf(line: string, sp: Span[] | null | undefined, t: TextLook, look: BoxLook | null | undefined, color: string | undefined, weight: number, fs: (n: number) => number): Run[] {
   return linePieces(line, sp).map(([text, sl]) => {
     const u = withLook(t, sl);
-    return { text, size: fs(u.size) * (u.script ? 0.62 : 1), weight: u.bold ? weight : 400, italic: u.italic, underline: u.underline, color: sl?.color ?? look?.color ?? color, font: u.font, script: u.script };
+    return { text, size: fs(u.size) * (u.script ? 0.62 : 1), weight: u.bold ? weight : 400, italic: u.italic, underline: u.underline, color: sl?.color ?? look?.color ?? color, font: u.font, script: u.script, strike: u.strike, mark: u.mark };
   });
+}
+
+/** One line as a row: its look, and its highlighted words as runs. */
+function lineRow(line: string, look: BoxLook | null | undefined, sp: Span[] | null | undefined, t: TextLook, color: string | undefined, weight: number, fs: (n: number) => number, o: Partial<Row> & { lh: number; gap: number }): Row {
+  return {
+    runs: sp?.length ? runsOf(line, sp, t, look, color, weight, fs) : undefined, text: line, size: fs(t.size), weight: t.bold ? weight : 400, italic: t.italic, underline: t.underline,
+    color: look?.color ?? color, font: t.font, strike: t.strike, mark: t.mark, ...o,
+  };
+}
+/** A bullet (•) or number in front of a line in a list. */
+function listed(r: Row, look: BoxLook | null | undefined, n: number): Row {
+  if (!look?.list) return r;
+  const mark = look.list === 'number' ? `${n}. ` : '• ';
+  return r.runs ? { ...r, text: mark + r.text, runs: [{ text: mark, size: r.size, weight: r.weight, italic: r.italic, color: r.color, font: r.font }, ...r.runs] } : { ...r, text: mark + r.text };
 }
 
 /** The lines of a slide with their sizes (the same numbers as SlideView). */
@@ -52,14 +67,12 @@ function rowsOf(slide: DeckSlide, style: SlideStyle, boxed: boolean): Row[] {
   const rows = (lines: string[], r: Rich, b: BoxKey, o: { weight?: number; lh: number; gap: number; each?: number; alpha?: number; upper?: boolean }): Row[] => {
     const base = boxText(style, slide.kind, b), weight = o.weight ?? 700, color = style[b]?.color;
     const max = style[b]?.width ? style[b]!.width! * W : undefined;
+    let n = 0;
     return lines.map((line0, i) => {
+      const look = r.looks?.[i];
+      n = look?.list === 'number' ? n + 1 : 0;
       const line = o.upper ? line0.toUpperCase() : line0;
-      const look = r.looks?.[i], sp = r.spans?.[i];
-      const t = withLook(base, look);
-      return {
-        runs: sp?.length ? runsOf(line, sp, t, look, color, weight, fs) : undefined, text: line, size: fs(t.size), weight: t.bold ? weight : 400, italic: t.italic, underline: t.underline,
-        color: look?.color ?? color, font: t.font, align: look?.align ?? style[b]?.align, max, lh: o.lh, gap: i === 0 ? o.gap : o.each ?? 0, alpha: o.alpha,
-      };
+      return listed(lineRow(line, look, r.spans?.[i], withLook(base, look), color, weight, fs, { align: look?.align ?? style[b]?.align, max, lh: o.lh, gap: i === 0 ? o.gap : o.each ?? 0, alpha: o.alpha }), look, n);
     });
   };
   if (slide.kind === 'title') {
@@ -124,6 +137,8 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
   const out = await layout(c, rowsOf(slide, style, boxed), max, font);
   c.save();
   paintBackground(c, style, img);
+  const shapes = await shapeImages(slide, cache);
+  for (const sh of slide.shapes ?? []) if (!sh.front) drawShape(c, sh, shapes);
   const total = out.reduce((n, r) => n + r.gap + r.size * r.lh, 0);
   let y = style.valign === 'bottom' ? H - W * 0.07 - total : (H - total) / 2;
   let left = W * 0.06, right = W * 0.94;
@@ -159,12 +174,11 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     if (!b.text.trim()) continue;
     const lh = style.lineSpacing ?? 1.3, fs = (n: number) => pt(n * (slide.fontScale ?? 1));
     const t0 = freeText(style, b);
+    let n = 0;
     const lines: Row[] = b.text.split('\n').map((line, i) => {
-      const look = b.looks?.[i], sp = b.spans?.[i], t = withLook(t0, look);
-      return {
-        runs: sp?.length ? runsOf(line, sp, t, look, b.color, 700, fs) : undefined, text: line, size: fs(t.size), weight: t.bold ? 700 : 400, italic: t.italic, underline: t.underline,
-        color: look?.color ?? b.color, font: t.font, align: look?.align ?? b.align ?? 'center', max: b.w * W, lh, gap: 0,
-      };
+      const look = b.looks?.[i];
+      n = look?.list === 'number' ? n + 1 : 0;
+      return listed(lineRow(line, look, b.spans?.[i], withLook(t0, look), b.color, 700, fs, { align: look?.align ?? b.align ?? 'center', max: b.w * W, lh, gap: 0 }), look, n);
     });
     const rows = await layout(c, lines, b.w * W, font);
     c.save();
@@ -178,6 +192,7 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     }
     c.restore();
   }
+  for (const sh of slide.shapes ?? []) if (sh.front) drawShape(c, sh, shapes);
   if (slide.credit) {
     c.save();
     c.globalAlpha = 0.7;
@@ -225,8 +240,11 @@ function drawRow(c: CanvasRenderingContext2D, r: Row & { w: number }, align: Ali
       c.font = font({ ...r, ...u });
       c.fillStyle = u.color ?? r.color ?? ink;
       const uy = u.script === 'super' ? mid - r.size * 0.3 : u.script === 'sub' ? mid + r.size * 0.2 : mid;
+      if (u.mark) marker(c, u.mark, rx, uy, u.w ?? 0, u.size);
+      c.fillStyle = u.color ?? r.color ?? ink;
       c.fillText(u.text, rx, uy);
       if (u.underline && u.text.trim()) c.fillRect(rx, uy + u.size * 0.42, u.w ?? 0, Math.max(1, u.size * 0.05));
+      if (u.strike && u.text.trim()) c.fillRect(rx, uy - u.size * 0.02, u.w ?? 0, Math.max(1, u.size * 0.05));
       rx += u.w ?? 0;
     }
     return;
@@ -243,8 +261,58 @@ function drawRow(c: CanvasRenderingContext2D, r: Row & { w: number }, align: Ali
     if (r.underline) c.fillRect(x, mid + r.size * 0.42, room, Math.max(1, r.size * 0.05));
     return;
   }
+  if (r.mark) { marker(c, r.mark, x, mid, r.w, r.size); c.fillStyle = r.color ?? ink; }
   c.fillText(r.text, x, mid);
   if (r.underline && r.text.trim()) c.fillRect(x, mid + r.size * 0.42, r.w, Math.max(1, r.size * 0.05));
+  if (r.strike && r.text.trim()) c.fillRect(x, mid - r.size * 0.02, r.w, Math.max(1, r.size * 0.05));
+}
+
+/** The highlight colour behind words (no shadow). */
+function marker(c: CanvasRenderingContext2D, color: string, x: number, mid: number, w: number, size: number) {
+  c.save();
+  c.shadowColor = 'transparent';
+  c.fillStyle = color;
+  c.fillRect(x, mid - size * 0.62, w, size * 1.24);
+  c.restore();
+}
+
+/** The pictures in a slide's shapes, loaded. */
+async function shapeImages(slide: DeckSlide, cache: Pictures): Promise<Pictures> {
+  for (const sh of slide.shapes ?? []) if (sh.image && !cache.has(sh.image)) cache.set(sh.image, await load(sh.image));
+  return cache;
+}
+
+/** A shape or picture frame, the same as on screen. */
+function drawShape(c: CanvasRenderingContext2D, sh: SlideShape, pics: Pictures) {
+  const x = sh.x * W, y = sh.y * H, w = sh.w * W, h = sh.h * H;
+  const lw = sh.line ? Math.max(1, pt(sh.lineW ?? 2)) : 0;
+  c.save();
+  if (sh.kind === 'line') {
+    c.strokeStyle = sh.line ?? sh.fill ?? '#FFFFFF';
+    c.lineWidth = Math.max(1, pt(sh.lineW ?? 3));
+    c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y + h / 2); c.lineTo(x + w, y + h / 2); c.stroke();
+    c.restore();
+    return;
+  }
+  const path = new Path2D();
+  const pts = SHAPE_POINTS[sh.kind];
+  if (pts) pts.split(' ').forEach((p, i) => { const [px, py] = p.split(',').map(Number) as [number, number]; const X = x + (px / 100) * w, Y = y + (py / 100) * h; if (i) path.lineTo(X, Y); else path.moveTo(X, Y); });
+  else if (sh.kind === 'ellipse') path.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else if (sh.kind === 'round') path.roundRect(x, y, w, h, Math.min(w, h) * 0.18);
+  else path.rect(x, y, w, h);
+  path.closePath();
+  if (sh.fill) { c.fillStyle = sh.fill; c.fill(path); }
+  const img = sh.image && holdsPicture(sh.kind) ? pics.get(sh.image) : null;
+  if (img) {
+    c.save();
+    c.clip(path);
+    const k = sh.fit === 'contain' ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height);
+    c.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
+    c.restore();
+  }
+  if (lw) { c.strokeStyle = sh.line!; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(path); }
+  c.restore();
 }
 
 /** One PDF page (16:9) per picture. */

@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { boxText, freeText, linePieces, richOf, styleFor, withLook, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
+import { boxText, freeText, holdsPicture, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -87,7 +87,8 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
     const slide = pres.addSlide(s.kind === 'title' ? { masterName: 'PSALTER_SONG_TITLE' } : undefined);
     if (s.hidden) slide.hidden = true;
     if (s.notes?.trim()) slide.addNotes(s.notes);
-    if (s.kind === 'blank') {
+    // A blank slide is a black screen, unless words, shapes or pictures were put on it.
+    if (s.kind === 'blank' && !s.boxes?.length && !s.shapes?.length) {
       slide.background = { color: '000000' };
       continue;
     }
@@ -106,6 +107,33 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         line: { type: 'none' },
       });
     }
+    /** Shapes and picture frames: behind the words, or in front of them. */
+    const kinds = {
+      rect: pres.ShapeType.rect, round: pres.ShapeType.roundRect, ellipse: pres.ShapeType.ellipse, triangle: pres.ShapeType.triangle,
+      arrow: pres.ShapeType.rightArrow, star: pres.ShapeType.star5, line: pres.ShapeType.line, frame: pres.ShapeType.rect,
+    } as const;
+    const addShapes = (front: boolean) => {
+      for (const sh of (s.shapes ?? []) as SlideShape[]) {
+        if (!!sh.front !== front) continue;
+        const pos = { x: sh.x * W, y: sh.y * H, w: sh.w * W, h: sh.h * H };
+        const line = sh.line ? { color: hex(sh.line), width: sh.lineW ?? 2 } : ({ type: 'none' } as const);
+        if (sh.kind === 'line') {
+          slide.addShape(kinds.line, { x: pos.x, y: pos.y + pos.h / 2, w: pos.w, h: 0, line: { color: hex(sh.line ?? sh.fill ?? '#FFFFFF'), width: sh.lineW ?? 3 } });
+          continue;
+        }
+        if (sh.image && holdsPicture(sh.kind)) {
+          slide.addImage({ data: sh.image, ...pos, sizing: { type: sh.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h }, rounding: sh.kind === 'ellipse' || undefined });
+          if (sh.line) slide.addShape(sh.kind === 'ellipse' ? kinds.ellipse : kinds.rect, { ...pos, fill: { type: 'none' }, line });
+          continue;
+        }
+        if (sh.kind === 'frame' && !sh.fill && !sh.line) continue;
+        slide.addShape(kinds[sh.kind], {
+          ...pos, fill: sh.fill ? { color: hex(sh.fill) } : { type: 'none' }, line,
+          ...(sh.kind === 'round' ? { rectRadius: Math.min(pos.w, pos.h) * 0.18 } : {}),
+        });
+      }
+    };
+    addShapes(false);
     const base = {
       x: 0.8, w: W - 1.6, fontFace: style.font, color: hex(style.color), align: style.align, shadow,
       italic: !!style.italic, underline: style.underline ? ({ style: 'sng' } as const) : undefined,
@@ -117,6 +145,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       return {
         fontSize: Math.round(t.size * (s.fontScale ?? 1)), bold: t.bold, italic: t.italic, underline: t.underline ? ({ style: 'sng' } as const) : undefined, color: hex(t.color),
         fontFace: t.font ?? style.font, ...(style[b]?.align ? { align: style[b]!.align } : {}),
+        strike: t.strike ? ('sngStrike' as const) : undefined, highlight: t.mark ? hex(t.mark) : undefined,
       };
     };
     /**
@@ -134,6 +163,8 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
             options: {
               fontSize: Math.round(u.size * (s.fontScale ?? 1)), bold: u.bold, italic: u.italic, underline: u.underline ? ({ style: 'sng' } as const) : undefined, color: hex(u.color),
               fontFace: u.font ?? style.font, superscript: u.script === 'super' || undefined, subscript: u.script === 'sub' || undefined,
+              strike: u.strike ? ('sngStrike' as const) : undefined, highlight: u.mark ? hex(u.mark) : undefined,
+              bullet: look?.list === 'number' ? { type: 'number' as const } : look?.list === 'bullet' ? true : undefined,
               align: look?.align ?? align, breakLine: k === parts.length - 1 && (endLast || i < lines.length - 1),
             },
           };
@@ -154,7 +185,7 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         ],
         { ...base, y: 0.5, h: H - 1.5, valign: 'middle' },
       );
-    } else {
+    } else if (s.kind === 'lyrics') {
       const chordMode = s.lines.some((l) => l.includes('\n'));
       slide.addText(chordMode ? s.lines.join('\n') : words(s.lines.join('\n'), richOf(s, 'lines'), 'body'), {
         ...base,
@@ -173,9 +204,11 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       slide.addText(has(r) ? paras(b.text.split('\n'), r, { ...freeText(style, b), size: b.size / (s.fontScale ?? 1) }, b.align ?? 'center') : b.text, {
         x: b.x * W, y: b.y * H, w: b.w * W, h: Math.min(H, (b.text.split('\n').length * b.size * (style.lineSpacing ?? 1.3)) / 72 + 0.2),
         fontFace: b.font ?? style.font, fontSize: Math.round(b.size), bold: !!b.bold, italic: !!b.italic, underline: b.underline ? { style: 'sng' } : undefined,
+        strike: b.strike ? 'sngStrike' : undefined, highlight: b.mark ? hex(b.mark) : undefined,
         color: hex(b.color ?? style.color), align: b.align ?? 'center', valign: 'top', shadow, margin: 0,
       });
     }
+    addShapes(true);
     if (s.credit) {
       slide.addText(s.credit, { x: 0.5, y: H - 0.55, w: W - 1, h: 0.35, fontSize: 11, color: hex(style.color), align: 'center', fontFace: 'Arial', transparency: 30 });
     }

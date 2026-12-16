@@ -2,7 +2,7 @@
  * Text with looks of its own (slide editor): each line has a look, and each letter can have one too
  * (highlighted words). Used to format only what is highlighted, and to copy and paste words with their look.
  */
-import { withLook, type Align, type BoxLook, type FreeBox, type Rich, type Span, type TextLook } from './sets';
+import { withLook, type Align, type BoxLook, type FreeBox, type Rich, type SlideShape, type Span, type TextLook } from './sets';
 
 /** One line: its words, its own look, and the look of each letter (null: as the line). */
 export interface RLine { text: string; look: BoxLook | null; marks: (BoxLook | null)[] }
@@ -90,13 +90,15 @@ export function relLook(want: TextLook, line: TextLook): BoxLook | null {
   if (want.color.toLowerCase() !== line.color.toLowerCase()) o.color = want.color;
   if (want.font && want.font !== line.font) o.font = want.font;
   if (want.script) o.script = want.script;
+  if (!!want.strike !== !!line.strike) o.strike = !!want.strike;
+  if ((want.mark ?? '') !== (line.mark ?? '')) o.mark = want.mark;
   return cleanLook(o);
 }
 
 /** Words copied from a slide, with how each letter looks (so pasting keeps size, bold, font, colour…). */
 export interface ClipLine { text: string; align?: Align; marks: TextLook[] }
 /** What was copied last in the slide editor: words with their looks, and/or a whole text box. */
-export const textClip: { rich: { text: string; lines: ClipLine[] } | null; box: FreeBox | null; at: number } = { rich: null, box: null, at: 0 };
+export const textClip: { rich: { text: string; lines: ClipLine[] } | null; box: FreeBox | null; shape?: SlideShape | null; at: number } = { rich: null, box: null, shape: null, at: 0 };
 
 /** Copied lines, worked out against the box they came from. */
 export function toClip(lines: RLine[], base: TextLook): ClipLine[] {
@@ -118,10 +120,15 @@ export function fromClip(clip: ClipLine[], base: TextLook, firstLook: BoxLook | 
 /** The formatting buttons: only the highlighted words or lines change. */
 export interface Fmt {
   fontSize?: number; bold?: boolean; italic?: boolean; underline?: boolean; color?: string; font?: string; align?: Align;
+  strike?: boolean;
+  /** Highlight colour behind the words (null: none). */
+  mark?: string | null;
+  /** A bullet or number in front of the lines (null: none). */
+  list?: 'bullet' | 'number' | null;
   /** Raised (x²), lowered (x₂), or back to normal (null). */
   script?: 'super' | 'sub' | null;
 }
-export const CHAR_FIELDS = ['bold', 'italic', 'underline', 'color', 'font'] as const;
+export const CHAR_FIELDS = ['bold', 'italic', 'underline', 'color', 'font', 'strike', 'mark'] as const;
 
 /**
  * Format highlighted parts of a box. A whole line highlighted gets a line look; part of a line, a look on
@@ -134,13 +141,14 @@ export function formatRanges(lines: RLine[], ranges: { line: number; from: numbe
     const L = out[r.line];
     if (!L) continue;
     if (f.align !== undefined) L.look = cleanLook({ ...L.look, align: f.align });
+    if ('list' in f) L.look = cleanLook({ ...L.look, list: f.list ?? undefined });
     const from = Math.max(0, r.from), to = Math.min(L.text.length, r.to);
     const whole = from === 0 && to >= L.text.length && L.text.length > 0;
     if (whole && !('script' in f)) {
       if (!chars.length && f.fontSize === undefined) continue;
       const l: Record<string, unknown> = { ...L.look };
       if (f.fontSize !== undefined) l.scale = f.fontSize / base.size;
-      for (const k of chars) l[k] = f[k];
+      for (const k of chars) l[k] = f[k] ?? undefined;
       L.look = cleanLook(l as BoxLook);
       // Words in the line that had their own bold… take the line's new one.
       const drop = [...chars, ...(f.fontSize !== undefined ? ['scale'] : [])];
@@ -150,10 +158,34 @@ export function formatRanges(lines: RLine[], ranges: { line: number; from: numbe
     if (to <= from) continue;
     const p: Record<string, unknown> = {};
     if (f.fontSize !== undefined) p.scale = f.fontSize / withLook(base, L.look).size;
-    for (const k of chars) p[k] = f[k];
+    for (const k of chars) p[k] = f[k] ?? undefined;
     if ('script' in f) p.script = f.script ?? undefined;
     if (!Object.keys(p).length) continue;
     for (let i = from; i < to; i++) L.marks[i] = cleanLook({ ...L.marks[i], ...(p as BoxLook) });
+  }
+  return out;
+}
+
+/** The word the cursor is inside (from, to in the line), or null at the edge of a word or between words. */
+export function wordAt(line: string, at: number): { from: number; to: number } | null {
+  const w = (i: number) => i >= 0 && i < line.length && !/\s/.test(line[i]!);
+  if (!w(at - 1) || !w(at)) return null;
+  let a = at, b = at;
+  while (w(a - 1)) a--;
+  while (w(b)) b++;
+  return { from: a, to: b };
+}
+
+/** Change the case of the words between from and to in each range (each letter keeps its look). */
+export function caseRanges(lines: RLine[], ranges: { line: number; from: number; to: number }[], f: (t: string) => string): RLine[] {
+  const out = lines.map((l) => ({ ...l }));
+  for (const r of ranges) {
+    const L = out[r.line];
+    if (!L) continue;
+    const part = L.text.slice(r.from, r.to), next = f(part);
+    // Letters that would become two (ß → SS) are left as they are, so the looks stay on their letters.
+    if (next.length !== part.length) continue;
+    L.text = L.text.slice(0, r.from) + next + L.text.slice(r.to);
   }
   return out;
 }

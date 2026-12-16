@@ -281,11 +281,35 @@ export interface FreeBox {
   color?: string;
   align?: Align;
   font?: string;
+  strike?: boolean;
+  /** Highlight colour behind the words. */
+  mark?: string;
   /** Lines highlighted and given a look of their own, by line. */
   looks?: (BoxLook | null)[];
   /** Words highlighted inside a line with a look of their own, by line. */
   spans?: (Span[] | null)[];
 }
+
+export type ShapeKind = 'rect' | 'round' | 'ellipse' | 'triangle' | 'arrow' | 'star' | 'line' | 'frame';
+/** A shape or picture frame on a slide. Place and size are shares of the slide's width and height. */
+export interface SlideShape {
+  id: string;
+  kind: ShapeKind;
+  x: number; y: number; w: number; h: number;
+  /** Fill colour (unset: none). */
+  fill?: string;
+  /** Outline colour and width in points (unset: no outline). */
+  line?: string;
+  lineW?: number;
+  /** A picture inside (frames, rectangles, rounded rectangles, circles). */
+  image?: string;
+  /** The picture fills the frame (cut to fit) or shows whole. */
+  fit?: 'cover' | 'contain';
+  /** In front of the words (unset: behind them). */
+  front?: boolean;
+}
+/** Shapes that can hold a picture. */
+export const holdsPicture = (k: ShapeKind) => k === 'frame' || k === 'rect' || k === 'round' || k === 'ellipse';
 
 /** Where the words sit across a box or line. Justify: both edges even (lines that wrap). */
 export type Align = 'left' | 'center' | 'right' | 'justify';
@@ -302,19 +326,25 @@ export interface BoxLook {
   align?: Align;
   /** Highlighted words: small and raised (x²) or lowered (x₂). */
   script?: 'super' | 'sub';
+  /** A line through the words. */
+  strike?: boolean;
+  /** Highlight colour behind the words (like a marker pen). */
+  mark?: string;
+  /** Lines: a bullet (•) or a number in front. */
+  list?: 'bullet' | 'number';
   /** How wide the box is, as a share of the slide's width (dragged in the editor). Unset: as wide as its words. */
   width?: number;
 }
 
 /** How words look, worked out: size in points, bold, italic, underline, colour, font. */
-export interface TextLook { size: number; bold: boolean; italic: boolean; underline: boolean; color: string; font?: string; script?: 'super' | 'sub' }
+export interface TextLook { size: number; bold: boolean; italic: boolean; underline: boolean; color: string; font?: string; script?: 'super' | 'sub'; strike?: boolean; mark?: string }
 
 /** A look on top of another (a line on its box, words on their line). */
 export function withLook(t: TextLook, l?: BoxLook | null): TextLook {
   if (!l) return t;
   return {
     size: t.size * (l.scale ?? 1), bold: l.bold ?? t.bold, italic: l.italic ?? t.italic, underline: l.underline ?? t.underline,
-    color: l.color ?? t.color, font: l.font ?? t.font, script: l.script ?? t.script,
+    color: l.color ?? t.color, font: l.font ?? t.font, script: l.script ?? t.script, strike: l.strike ?? t.strike, mark: l.mark ?? t.mark,
   };
 }
 
@@ -337,7 +367,7 @@ export function withRich(s: DeckSlide, f: TextField, r: Rich): DeckSlide {
 }
 /** How a text box's words look before anything is highlighted. */
 export function freeText(style: SlideStyle, b: FreeBox): TextLook {
-  return { size: b.size, bold: !!b.bold, italic: !!b.italic, underline: !!b.underline, color: b.color ?? style.color, font: b.font };
+  return { size: b.size, bold: !!b.bold, italic: !!b.italic, underline: !!b.underline, color: b.color ?? style.color, font: b.font, strike: b.strike, mark: b.mark };
 }
 export type BoxKey = 'head' | 'body';
 
@@ -387,6 +417,8 @@ export function boxText(style: SlideStyle, kind: string, box: BoxKey): TextLook 
     underline: b.underline ?? !!style.underline,
     color: b.color ?? style.color,
     font: b.font,
+    strike: b.strike,
+    mark: b.mark,
   };
 }
 
@@ -482,6 +514,8 @@ export interface DeckSlide {
   style?: Partial<SlideStyle>;
   /** Text boxes added on the slide (Insert → Text box), placed anywhere. */
   boxes?: FreeBox[];
+  /** Shapes and picture frames on the slide (Insert → Shapes, Picture). */
+  shapes?: SlideShape[];
   /** Heading-and-text slides: lines highlighted and given a look of their own (bigger, bold…), by line. */
   lineLooks?: (BoxLook | null)[];
   /** Heading-and-text slides: words highlighted inside a line with a look of their own, by line. */
