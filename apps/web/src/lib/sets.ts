@@ -267,7 +267,60 @@ export interface SlideStyle {
 }
 
 /** A text box placed anywhere on a slide. Place and width are shares of the slide's width and height. */
-export interface FreeBox {
+/** Outline dashes, like PowerPoint's. */
+export type Dash = 'solid' | 'dot' | 'dash' | 'dashdot' | 'long';
+/** Shadow: down-right, straight below, all round, or inside the box. */
+export type ShadowKind = 'br' | 'b' | 'c' | 'inner';
+/** The look of a text box, shape or picture frame itself: fill, border, effects, turn and flip. */
+export interface BoxDeco {
+  /** Fill colour (unset: none). */
+  fill?: string;
+  /** Gradient fill: from `fill` to this colour, at this angle (degrees). */
+  grad?: { to: string; angle: number };
+  /** Outline colour and width in points (unset: no outline). */
+  line?: string;
+  lineW?: number;
+  dash?: Dash;
+  /** How see-through the fill is (0 = solid, 1 = clear). */
+  clear?: number;
+  /** Rounded corners (text boxes): a share of the shorter side. */
+  radius?: number;
+  shadow?: ShadowKind;
+  shadowColor?: string;
+  glow?: { color: string; size: number };
+  /** Soft edges, in points. */
+  soft?: number;
+  /** A reflection below: how much of it shows (0.2 to 1). */
+  reflect?: number;
+  /** Turned this many degrees clockwise. */
+  rot?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  /** Locked: stays where it is (can't be moved, sized or turned by mistake). */
+  locked?: boolean;
+}
+
+/** Turned and flipped: the CSS transform (or undefined when neither). */
+export function decoTransform(d: BoxDeco): string | undefined {
+  const t = [d.rot ? `rotate(${d.rot}deg)` : '', d.flipH || d.flipV ? `scale(${d.flipH ? -1 : 1}, ${d.flipV ? -1 : 1})` : ''].filter(Boolean).join(' ');
+  return t || undefined;
+}
+
+/** Hex colour plus see-through share as rgba(). */
+export function withAlpha(hex: string, clear = 0): string {
+  if (!clear || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${Math.round((1 - clear) * 100) / 100})`;
+}
+
+/** Where words run in a text box: across, turned 90° or 270°, or one letter under another. */
+export type TextDir = 'h' | 'v90' | 'v270' | 'stack';
+
+export interface FreeBox extends Omit<BoxDeco, 'fill'> {
+  /** Fill behind the whole box (unset: none). */
+  fill?: string;
+  /** Where the words run. */
+  dir?: TextDir;
   id: string;
   text: string;
   x: number;
@@ -290,17 +343,20 @@ export interface FreeBox {
   spans?: (Span[] | null)[];
 }
 
-export type ShapeKind = 'rect' | 'round' | 'ellipse' | 'triangle' | 'arrow' | 'star' | 'line' | 'frame';
+export type ShapeKind = 'rect' | 'round' | 'ellipse' | 'triangle' | 'arrow' | 'star' | 'line' | 'frame' | 'path' | 'icon';
 /** A shape or picture frame on a slide. Place and size are shares of the slide's width and height. */
-export interface SlideShape {
+export interface SlideShape extends BoxDeco {
   id: string;
   kind: ShapeKind;
   x: number; y: number; w: number; h: number;
-  /** Fill colour (unset: none). */
-  fill?: string;
-  /** Outline colour and width in points (unset: no outline). */
-  line?: string;
-  lineW?: number;
+  /** Library shapes: the outline as an SVG path in a 100 × 100 box (`open`: a line, not filled). Icons: in a 24 × 24 box, drawn as lines. */
+  d?: string;
+  open?: boolean;
+  /** Its name in the shape or icon library. */
+  name?: string;
+  /** Lines and arrows: arrow heads at the start and end. */
+  head?: 'none' | 'arrow' | 'dot';
+  tail?: 'none' | 'arrow' | 'dot';
   /** A picture inside (frames, rectangles, rounded rectangles, circles). */
   image?: string;
   /** The picture fills the frame (cut to fit) or shows whole. */

@@ -2,6 +2,7 @@
 import { renderLoopStill } from './loops';
 import { boxText, freeText, holdsPicture, pictureCrop, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
 import { renderDesign } from './designs';
+import { SHADOW, drawShapeOn } from './shapeDraw';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
 
@@ -22,6 +23,27 @@ function gradientPicture(bg: Extract<SlideBackground, { kind: 'gradient' }>): st
 }
 
 const hex = (c: string) => c.replace('#', '').toUpperCase();
+
+/** PowerPoint's outline dashes. */
+const DASH_PPT = { solid: 'solid', dot: 'sysDot', dash: 'dash', dashdot: 'dashDot', long: 'lgDash' } as const;
+/** A shadow as PowerPoint wants it (points), or undefined. */
+function pptShadow(d: { shadow?: 'br' | 'b' | 'c' | 'inner'; shadowColor?: string }) {
+  if (!d.shadow) return undefined;
+  const [x, y, b] = SHADOW[d.shadow];
+  const color = d.shadowColor && /^#/.test(d.shadowColor) ? hex(d.shadowColor) : '000000';
+  return { type: d.shadow === 'inner' ? ('inner' as const) : ('outer' as const), angle: Math.round((Math.atan2(y, x || 0.0001) * 180) / Math.PI + 360) % 360, blur: b, offset: Math.hypot(x, y), color, opacity: 0.6 };
+}
+/** Shapes PowerPoint has no match for (library shapes, icons, gradients): drawn as a picture, with room for shadows and arrow heads. */
+const PIC_PAD = 0.12;
+function shapePicture(sh: SlideShape): string {
+  const k = 1920 / 13.333, W = 13.333, H = 7.5, pad = PIC_PAD * k;
+  const c = document.createElement('canvas');
+  c.width = Math.max(4, Math.round(sh.w * W * k + pad * 2));
+  c.height = Math.max(4, Math.round(sh.h * H * k + pad * 2));
+  const ctx = c.getContext('2d')!;
+  drawShapeOn(ctx, { ...sh, rot: undefined, flipH: undefined, flipV: undefined }, pad, pad, sh.w * W * k, sh.h * H * k, (p) => (p / 72) * k);
+  return c.toDataURL('image/png');
+}
 
 /** A cropped picture: just the part kept, as its own picture (PowerPoint then shows it as cropped in Psalter). */
 async function cropPicture(src: string, cr: [number, number, number, number]): Promise<string> {
@@ -136,21 +158,29 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
       for (const sh of (s.shapes ?? []) as SlideShape[]) {
         if (!!sh.front !== front) continue;
         const pos = { x: sh.x * W, y: sh.y * H, w: sh.w * W, h: sh.h * H };
-        const line = sh.line ? { color: hex(sh.line), width: sh.lineW ?? 2 } : ({ type: 'none' } as const);
+        const turn = { ...(sh.rot ? { rotate: sh.rot } : {}), ...(sh.flipH ? { flipH: true } : {}), ...(sh.flipV ? { flipV: true } : {}) };
+        const line = sh.line ? { color: hex(sh.line), width: sh.lineW ?? 2, dashType: DASH_PPT[sh.dash ?? 'solid'] } : ({ type: 'none' } as const);
         if (sh.kind === 'line') {
-          slide.addShape(kinds.line, { x: pos.x, y: pos.y + pos.h / 2, w: pos.w, h: 0, line: { color: hex(sh.line ?? sh.fill ?? '#FFFFFF'), width: sh.lineW ?? 3 } });
+          slide.addShape(kinds.line, {
+            x: pos.x, y: pos.y + pos.h / 2, w: pos.w, h: 0, ...turn,
+            line: { color: hex(sh.line ?? sh.fill ?? '#FFFFFF'), width: sh.lineW ?? 3, dashType: DASH_PPT[sh.dash ?? 'solid'], ...(sh.head === 'arrow' ? { beginArrowType: 'triangle' as const } : {}), ...(sh.tail === 'arrow' ? { endArrowType: 'triangle' as const } : {}) },
+          });
+          continue;
+        }
+        if (sh.kind === 'path' || sh.kind === 'icon' || (sh.grad && !sh.image)) {
+          slide.addImage({ data: shapePicture(sh), x: pos.x - PIC_PAD, y: pos.y - PIC_PAD, w: pos.w + PIC_PAD * 2, h: pos.h + PIC_PAD * 2, ...turn });
           continue;
         }
         if (sh.image && holdsPicture(sh.kind)) {
           const cut = cropped.get(sh);
-          if (cut) slide.addImage({ data: cut, ...pos, rounding: sh.kind === 'ellipse' || undefined });
-          else slide.addImage({ data: sh.image, ...pos, sizing: { type: sh.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h }, rounding: sh.kind === 'ellipse' || undefined });
-          if (sh.line) slide.addShape(sh.kind === 'ellipse' ? kinds.ellipse : kinds.rect, { ...pos, fill: { type: 'none' }, line });
+          if (cut) slide.addImage({ data: cut, ...pos, ...turn, rounding: sh.kind === 'ellipse' || undefined });
+          else slide.addImage({ data: sh.image, ...pos, ...turn, sizing: { type: sh.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h }, rounding: sh.kind === 'ellipse' || undefined });
+          if (sh.line) slide.addShape(sh.kind === 'ellipse' ? kinds.ellipse : kinds.rect, { ...pos, ...turn, fill: { type: 'none' }, line });
           continue;
         }
         if (sh.kind === 'frame' && !sh.fill && !sh.line) continue;
-        slide.addShape(kinds[sh.kind], {
-          ...pos, fill: sh.fill ? { color: hex(sh.fill) } : { type: 'none' }, line,
+        slide.addShape(kinds[sh.kind as keyof typeof kinds], {
+          ...pos, ...turn, fill: sh.fill ? { color: hex(sh.fill), ...(sh.clear ? { transparency: Math.round(sh.clear * 100) } : {}) } : { type: 'none' }, line, shadow: pptShadow(sh),
           ...(sh.kind === 'round' ? { rectRadius: Math.min(pos.w, pos.h) * 0.18 } : {}),
         });
       }
@@ -227,7 +257,13 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
         x: b.x * W, y: b.y * H, w: b.w * W, h: Math.min(H, (b.text.split('\n').length * b.size * (style.lineSpacing ?? 1.3)) / 72 + 0.2),
         fontFace: b.font ?? style.font, fontSize: Math.round(b.size), bold: !!b.bold, italic: !!b.italic, underline: b.underline ? { style: 'sng' } : undefined,
         strike: b.strike ? 'sngStrike' : undefined, highlight: b.mark ? hex(b.mark) : undefined,
-        color: hex(b.color ?? style.color), align: b.align ?? 'center', valign: 'top', shadow, margin: 0,
+        color: hex(b.color ?? style.color), align: b.align ?? 'center', valign: 'top', shadow: pptShadow(b) ?? shadow, margin: b.fill || b.line ? [6, 9, 6, 9] : 0,
+        ...(b.fill ? { fill: { color: hex(b.fill), ...(b.clear ? { transparency: Math.round(b.clear * 100) } : {}) } } : {}),
+        ...(b.line ? { line: { color: hex(b.line), width: b.lineW ?? 1.5, dashType: DASH_PPT[b.dash ?? 'solid'] } } : {}),
+        ...(b.radius && (b.fill || b.line) ? { shape: pres.ShapeType.roundRect, rectRadius: Math.min(0.5, b.radius * 0.55) } : {}),
+        ...(b.glow ? { glow: { size: b.glow.size, opacity: 0.75, color: hex(b.glow.color) } } : {}),
+        ...(b.rot ? { rotate: b.rot } : {}),
+        ...(b.dir === 'v90' ? { vert: 'vert' as const } : b.dir === 'v270' ? { vert: 'vert270' as const } : b.dir === 'stack' ? { vert: 'wordArtVert' as const } : {}),
       });
     }
     addShapes(true);

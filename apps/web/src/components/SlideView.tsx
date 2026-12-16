@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { boxAspect, boxText, coverCrop, freeText, holdsPicture, pictureCrop, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
+import { boxAspect, boxText, decoTransform, coverCrop, freeText, holdsPicture, pictureCrop, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
 import { fromClip, fromLines, markCopied, replaceRange, sliceLines, textClip, toClip, toLines, type ClipLine } from '../lib/richText';
 import { isLive, renderDesign } from '../lib/designs';
 import { uid } from '../lib/db';
 import { LiveBackground } from './LiveBackground';
+import { DASH_CSS, SHAPE_POINTS, arrowHead, dashArray, effectFilter, fillCss, innerShadow, pathEnds, shapePath, softAndReflect } from '../lib/shapeDraw';
 import { LoopCanvas, VideoBackground } from './LoopCanvas';
 
 const FONT_STACK: Record<string, string> = {
@@ -14,17 +15,7 @@ const FONT_STACK: Record<string, string> = {
   Arial: 'Arial, Helvetica, sans-serif',
 };
 
-const starPoints = Array.from({ length: 10 }, (_, i) => {
-  const a = (Math.PI / 5) * i - Math.PI / 2, r = i % 2 ? 19 : 50;
-  return `${(50 + r * Math.cos(a)).toFixed(1)},${(52 + r * Math.sin(a)).toFixed(1)}`;
-}).join(' ');
-/** Shapes drawn as outlines (in a 100×100 box); the others are boxes (rectangle, rounded, circle, frame). */
-export const SHAPE_POINTS: Partial<Record<SlideShape['kind'], string>> = {
-  triangle: '50,0 100,100 0,100',
-  arrow: '0,30 62,30 62,0 100,50 62,100 62,70 0,70',
-  star: starPoints,
-  line: '',
-};
+export { SHAPE_POINTS };
 
 /** CSS font-family for a slide font (any installed font name works; falls back to a sans-serif). */
 export function fontStack(font: string): string {
@@ -533,11 +524,27 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const slideRef = useRef(slide);
   slideRef.current = slide;
   const h = (w * 9) / 16;
-  const freeCss = (fb: FreeBox): CSSProperties => ({
-    position: 'absolute', left: fb.x * w, top: fb.y * h, width: fb.w * w, fontSize: fs(fb.size), lineHeight: lh,
-    fontWeight: fb.bold ? 700 : 400, fontStyle: fb.italic ? 'italic' : 'normal', textDecoration: deco(freeText(style, fb)),
-    color: fb.color ?? style.color, textAlign: fb.align ?? 'center', fontFamily: fb.font ? fontStack(fb.font) : undefined, backgroundColor: fb.mark,
-  });
+  const freeCss = (fb: FreeBox): CSSProperties => {
+    // A box with a fill or border gets room inside it; its shadow and glow follow the box. Without: they follow the words.
+    const boxed = !!(fb.fill || fb.line);
+    const lw = fb.line ? Math.max(1, pt(fb.lineW ?? 1.5)) : 0;
+    const [sx, sy, sb] = fb.shadow && fb.shadow !== 'inner' ? ({ br: [4, 4, 6], b: [0, 6, 8], c: [0, 0, 10] } as const)[fb.shadow] : [0, 0, 0];
+    const textGlow = [fb.shadow && fb.shadow !== 'inner' ? `${pt(sx) / 2}px ${pt(sy) / 2}px ${pt(sb) / 2}px ${fb.shadowColor ?? 'rgba(0,0,0,.65)'}` : '', fb.glow ? `0 0 ${pt(fb.glow.size)}px ${fb.glow.color}, 0 0 ${pt(fb.glow.size) / 2}px ${fb.glow.color}` : ''].filter(Boolean).join(', ');
+    const dir = fb.dir && fb.dir !== 'h' ? fb.dir : null;
+    const turn = [decoTransform(fb), dir === 'v270' ? 'rotate(180deg)' : ''].filter(Boolean).join(' ');
+    return {
+      position: 'absolute', left: fb.x * w, top: fb.y * h, width: fb.w * w, fontSize: fs(fb.size), lineHeight: lh,
+      fontWeight: fb.bold ? 700 : 400, fontStyle: fb.italic ? 'italic' : 'normal', textDecoration: deco(freeText(style, fb)),
+      color: fb.color ?? style.color, textAlign: fb.align ?? 'center', fontFamily: fb.font ? fontStack(fb.font) : undefined, backgroundColor: fb.mark,
+      ...(boxed ? {
+        background: fillCss(fb as never), border: lw ? `${lw}px ${DASH_CSS[fb.dash ?? 'solid']} ${fb.line}` : undefined, boxSizing: 'border-box',
+        padding: `${pt(8)}px ${pt(12)}px`, borderRadius: fb.radius ? pt(fb.radius * 40) : undefined, filter: effectFilter(fb, pt), boxShadow: innerShadow(fb, pt),
+      } : { textShadow: textGlow || undefined }),
+      ...softAndReflect(fb, pt),
+      ...(dir ? { writingMode: 'vertical-rl', textOrientation: dir === 'stack' ? 'upright' : 'mixed', width: 'auto', height: fb.w * h, minWidth: '1.2em' } : {}),
+      transform: turn || undefined,
+    };
+  };
   /** Ctrl+C in a text box with nothing highlighted: the whole box is copied (Ctrl+V makes a copy of it). */
   const copyBox = (fb: FreeBox) => {
     textClip.box = { ...fb };
@@ -600,8 +607,16 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
       : marked && onBoxWidth && slide?.kind !== 'lyrics' ? root?.querySelector<HTMLElement>(`[data-box=${marked}]`) : null;
     if (!root || !el) { setHandles(null); return; }
     const measure = () => {
-      const a = root.getBoundingClientRect(), r = el.getBoundingClientRect();
-      const n = { l: r.left - a.left, t: r.top - a.top, w: r.width, h: r.height };
+      let n: { l: number; t: number; w: number; h: number };
+      if (markedFree) {
+        // Where the box sits before it is turned (the frame is turned with it).
+        let l = el.offsetLeft, t = el.offsetTop, p = el.offsetParent as HTMLElement | null;
+        while (p && p !== root && root.contains(p)) { l += p.offsetLeft; t += p.offsetTop; p = p.offsetParent as HTMLElement | null; }
+        n = { l, t, w: el.offsetWidth, h: el.offsetHeight };
+      } else {
+        const a = root.getBoundingClientRect(), r = el.getBoundingClientRect();
+        n = { l: r.left - a.left, t: r.top - a.top, w: r.width, h: r.height };
+      }
       setHandles((o) => (o && Math.abs(o.l - n.l) < 0.5 && Math.abs(o.t - n.t) < 0.5 && Math.abs(o.w - n.w) < 0.5 && Math.abs(o.h - n.h) < 0.5 ? o : n));
     };
     measure();
@@ -610,25 +625,39 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     return () => ro.disconnect();
   });
   /** Move a text box, or drag its left or right edge. */
-  const dragFree = (how: 'move' | 'l' | 'r') => (e: React.PointerEvent) => {
+  const dragFree = (how: 'move' | 'l' | 'r' | 'rot') => (e: React.PointerEvent) => {
     const fb = slide?.boxes?.find((b) => b.id === markedFree);
     if (!fb || !onBoxes) return;
     e.preventDefault();
     e.stopPropagation();
+    if (fb.locked) return onSay?.('This text box is locked. Right-click it (or Arrange) and choose Unlock to move it.');
     const x0 = e.clientX, y0 = e.clientY;
+    const th = ((fb.rot ?? 0) * Math.PI) / 180, cos = Math.cos(th), sin = Math.sin(th);
+    const root = ref.current!.getBoundingClientRect();
+    const mx = root.left + (handles ? handles.l + handles.w / 2 : fb.x * w), my = root.top + (handles ? handles.t + handles.h / 2 : fb.y * h);
     let cur = fb;
     const move = (ev: PointerEvent) => {
-      const dx = (ev.clientX - x0) / w, dy = (ev.clientY - y0) / h;
+      const px = ev.clientX - x0, py = ev.clientY - y0;
       const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-      if (how === 'move') cur = { ...fb, x: clamp(fb.x + dx, -fb.w + 0.05, 0.95), y: clamp(fb.y + dy, -0.05, 0.95) };
-      else if (how === 'r') cur = { ...fb, w: clamp(fb.w + dx, 0.06, 1.2) };
-      else { const nw = clamp(fb.w - dx, 0.06, 1.2); cur = { ...fb, x: fb.x + fb.w - nw, w: nw }; }
+      if (how === 'rot') {
+        let deg = (Math.atan2(ev.clientY - my, ev.clientX - mx) * 180) / Math.PI + 90;
+        deg = ev.shiftKey ? Math.round(deg / 15) * 15 : Math.abs(deg - Math.round(deg / 90) * 90) < 4 ? Math.round(deg / 90) * 90 : Math.round(deg);
+        deg = ((deg % 360) + 360) % 360;
+        cur = { ...fb, rot: deg || undefined };
+      } else if (how === 'move') cur = { ...fb, x: clamp(fb.x + px / w, -fb.w + 0.05, 0.95), y: clamp(fb.y + py / h, -0.05, 0.95) };
+      else {
+        // Along the box's own width, even when it is turned; the other edge stays where it is on screen.
+        const d = (px * cos + py * sin) / w;
+        const nw = clamp(how === 'r' ? fb.w + d : fb.w - d, 0.06, 1.2);
+        const shift = ((nw - fb.w) * w) / 2 * (how === 'r' ? 1 : -1);
+        cur = { ...fb, w: nw, x: fb.x + (fb.w - nw) / 2 + (shift * cos) / w, y: fb.y + (shift * sin) / h };
+      }
       setFreeDrag(cur);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      if (cur !== fb) saveBox(fb.id, { x: Math.round(cur.x * 1000) / 1000, y: Math.round(cur.y * 1000) / 1000, w: Math.round(cur.w * 1000) / 1000 }, true);
+      if (cur !== fb) saveBox(fb.id, { x: Math.round(cur.x * 1000) / 1000, y: Math.round(cur.y * 1000) / 1000, w: Math.round(cur.w * 1000) / 1000, rot: cur.rot }, true);
       setFreeDrag(null);
     };
     window.addEventListener('pointermove', move);
@@ -672,6 +701,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     e.stopPropagation();
     (document.activeElement as HTMLElement | null)?.blur?.();
     onPickShape?.(sh.id);
+    // Locked: it can be picked (to unlock or change its look), not moved, sized or turned.
+    if (sh.locked) return;
     const x0 = e.clientX, y0 = e.clientY;
     // A picture that fills its frame: work out which part of it shows, so resizing never zooms it.
     const pic = !!sh.image && holdsPicture(sh.kind) && sh.fit !== 'contain';
@@ -679,10 +710,26 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     const base: SlideShape = pic && !sh.crop && ar ? { ...sh, ar, crop: coverCrop(ar, boxAspect(sh.w, sh.h)) } : sh;
     const crop = pictureCrop(base);
     const cropping = how !== 'move' && cropShape === sh.id && !!crop;
+    // Turned shapes: handles work along the shape's own sides (the pointer's move is turned back first).
+    const th = ((sh.rot ?? 0) * Math.PI) / 180, cos = Math.cos(th), sin = Math.sin(th);
+    const mid = (e.currentTarget as HTMLElement).closest('[data-shape-frame]')?.getBoundingClientRect();
     let cur = sh;
     const move = (ev: PointerEvent) => {
-      const dx = (ev.clientX - x0) / w, dy = (ev.clientY - y0) / h, min = 0.02;
+      const px = ev.clientX - x0, py = ev.clientY - y0, min = 0.02;
       const n = { ...base };
+      if (how === 'rot') {
+        // Turn: the angle from the shape's middle to the pointer. Near a quarter turn it snaps; Shift: steps of 15°.
+        if (!mid) return;
+        let deg = (Math.atan2(ev.clientY - (mid.top + mid.height / 2), ev.clientX - (mid.left + mid.width / 2)) * 180) / Math.PI + 90;
+        deg = ev.shiftKey ? Math.round(deg / 15) * 15 : Math.abs(deg - Math.round(deg / 90) * 90) < 4 ? Math.round(deg / 90) * 90 : Math.round(deg);
+        deg = ((deg % 360) + 360) % 360;
+        n.rot = deg || undefined;
+        cur = n;
+        setShapeDrag(n);
+        return;
+      }
+      const dx = how === 'move' ? px / w : (px * cos + py * sin) / w, dy = how === 'move' ? py / h : (-px * sin + py * cos) / h;
+      const lock = !!crop || sh.kind === 'icon' || ev.shiftKey;
       if (how === 'move') { n.x = sh.x + dx; n.y = sh.y + dy; }
       else if (cropping && crop) {
         // Crop: the picture stays the same size and place; only the frame's edges move over it.
@@ -696,8 +743,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
         n.x = sh.x + (l - crop[0]) * iw; n.y = sh.y + (t - crop[1]) * ih;
         n.w = iw * (1 - l - r); n.h = ih * (1 - t - b);
         n.crop = [l, t, r, b];
-      } else if (crop) {
-        // Resize a picture: it gets smaller or bigger, keeping its shape (no zooming, no squashing).
+      } else if (lock) {
+        // Resize a picture or icon (or anything with Shift): it gets smaller or bigger, keeping its shape (no zooming, no squashing).
         const sx = how.includes('e') ? (sh.w + dx) / sh.w : how.includes('w') ? (sh.w - dx) / sh.w : 0;
         const sy = how.includes('s') ? (sh.h + dy) / sh.h : how.includes('n') ? (sh.h - dy) / sh.h : 0;
         const k = Math.max(min / Math.min(sh.w, sh.h), !sx ? sy : !sy ? sx : Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy);
@@ -709,6 +756,12 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
         if (how.includes('s')) n.h = Math.max(min, sh.h + dy);
         if (how.includes('w')) { n.w = Math.max(min, sh.w - dx); n.x = sh.x + sh.w - n.w; }
         if (how.includes('n')) { n.h = Math.max(min, sh.h - dy); n.y = sh.y + sh.h - n.h; }
+      }
+      if (th && how !== 'move') {
+        // Keep the opposite side still on screen: move the middle the way the turned shape grew.
+        const dcx = (n.x + n.w / 2 - (sh.x + sh.w / 2)) * w, dcy = (n.y + n.h / 2 - (sh.y + sh.h / 2)) * h;
+        const cx = sh.x + sh.w / 2 + (dcx * cos - dcy * sin) / w, cy = sh.y + sh.h / 2 + (dcx * sin + dcy * cos) / h;
+        n.x = cx - n.w / 2; n.y = cy - n.h / 2;
       }
       cur = n;
       setShapeDrag(n);
@@ -734,31 +787,64 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   const shapeEl = (sh: SlideShape) => {
     const s = shapeDrag?.id === sh.id ? shapeDrag : sh;
     const edit = editing && !!onShapes;
-    const lw = s.line ? Math.max(1, pt(s.lineW ?? 2)) : 0;
-    const box: CSSProperties = { position: 'absolute', left: s.x * w, top: s.y * h, width: s.w * w, height: s.h * h, pointerEvents: edit ? 'auto' : 'none', cursor: edit ? 'move' : undefined, touchAction: 'none' };
-    const poly = SHAPE_POINTS[s.kind];
+    const W = s.w * w, H = s.h * h;
+    const sp = shapePath(s);
+    const lineColor = s.line ?? (sp?.open && !sp.icon ? s.fill ?? '#FFFFFF' : undefined);
+    const lw = lineColor ? Math.max(1, pt(s.lineW ?? (sp?.open ? 3 : 2))) : 0;
+    const box: CSSProperties = {
+      position: 'absolute', left: s.x * w, top: s.y * h, width: W, height: H, pointerEvents: edit ? 'auto' : 'none', cursor: edit ? 'move' : undefined, touchAction: 'none',
+      transform: decoTransform(s), filter: effectFilter(s, pt), ...softAndReflect(s, pt, s.kind === 'ellipse'),
+    };
+    let body: React.ReactNode;
+    if (sp?.icon) {
+      body = (
+        <svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible">
+          <path d={sp.d} fill="none" stroke={s.fill ?? '#FFFFFF'} strokeWidth={s.lineW ?? 2} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    } else if (sp) {
+      const gid = `g-${sh.id}`, da = dashArray(s.dash, lw);
+      const ends = sp.open && (s.head === 'arrow' || s.tail === 'arrow') ? pathEnds(sp.d) : null;
+      const P = ([px, py]: [number, number]): [number, number] => [(px / 100) * W, (py / 100) * H];
+      const fillPaint = s.fill && !sp.open ? (s.grad ? `url(#${gid})` : fillCss(s)) : 'none';
+      body = (
+        <svg width={W} height={H} className="absolute inset-0 overflow-visible">
+          {s.grad && s.fill && (
+            <defs>
+              <linearGradient id={gid} gradientTransform={`rotate(${s.grad.angle - 90}, 0.5, 0.5)`}>
+                <stop offset="0" stopColor={s.fill} stopOpacity={1 - (s.clear ?? 0)} />
+                <stop offset="1" stopColor={s.grad.to} stopOpacity={1 - (s.clear ?? 0)} />
+              </linearGradient>
+            </defs>
+          )}
+          <g transform={`scale(${W / 100}, ${H / 100})`}>
+            <path d={sp.d} fill={fillPaint} fillRule="evenodd" stroke={lineColor ?? 'none'} strokeWidth={lw} strokeDasharray={da?.join(' ')} vectorEffect="non-scaling-stroke"
+              strokeLinejoin="round" strokeLinecap={sp.open ? 'round' : 'butt'} />
+          </g>
+          {ends && lineColor && ([[s.head === 'arrow', ends.a, ends.a2], [s.tail === 'arrow', ends.z, ends.z2]] as const).map(([on, tip, from], k) => on && (
+            <polygon key={k} points={arrowHead(P(tip), P(from), Math.max(6, lw * 3.5)).map((q) => q.join(',')).join(' ')} fill={lineColor} />
+          ))}
+        </svg>
+      );
+    } else {
+      body = (
+        <div className="absolute inset-0 overflow-hidden" style={{
+          background: fillCss(s) ?? 'transparent', border: lw ? `${lw}px ${DASH_CSS[s.dash ?? 'solid']} ${lineColor}` : undefined, boxSizing: 'border-box', boxShadow: innerShadow(s, pt),
+          borderRadius: s.kind === 'ellipse' ? '50%' : s.kind === 'round' ? Math.min(W, H) * 0.18 : 0,
+        }}>
+          {s.image ? <img src={s.image} alt="" draggable={false} onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) picAr.current.set(sh.id, i.naturalWidth / i.naturalHeight); }}
+              className="block max-w-none" style={picStyle(s) ?? { width: '100%', height: '100%', objectFit: s.fit ?? 'cover' }} />
+            : s.kind === 'frame' && edit ? (
+              <div className="absolute inset-0 grid place-items-center text-center border-2 border-dashed border-white/70 bg-black/25 text-white/90 leading-tight p-1" style={{ fontSize: Math.max(10, pt(13)), textShadow: 'none' }}>
+                Picture frame<br />Double-click to add a picture
+              </div>
+            ) : null}
+        </div>
+      );
+    }
     return (
       <div key={sh.id} data-shape={sh.id} style={box} onPointerDown={edit ? dragShape(sh, 'move') : undefined} onDoubleClick={edit && holdsPicture(s.kind) ? () => onShapePicture?.(sh.id) : undefined}>
-        {poly !== undefined ? (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            {s.kind === 'line'
-              ? <line x1={0} y1={50} x2={100} y2={50} stroke={s.line ?? s.fill ?? '#FFFFFF'} strokeWidth={Math.max(1, pt(s.lineW ?? 3))} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-              : <polygon points={poly} fill={s.fill ?? 'none'} stroke={s.line ?? 'none'} strokeWidth={lw} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
-          </svg>
-        ) : (
-          <div className="absolute inset-0 overflow-hidden" style={{
-            background: s.fill ?? 'transparent', border: lw ? `${lw}px solid ${s.line}` : undefined, boxSizing: 'border-box',
-            borderRadius: s.kind === 'ellipse' ? '50%' : s.kind === 'round' ? Math.min(s.w * w, s.h * h) * 0.18 : 0,
-          }}>
-            {s.image ? <img src={s.image} alt="" draggable={false} onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) picAr.current.set(sh.id, i.naturalWidth / i.naturalHeight); }}
-                className="block max-w-none" style={picStyle(s) ?? { width: '100%', height: '100%', objectFit: s.fit ?? 'cover' }} />
-              : s.kind === 'frame' && edit ? (
-                <div className="absolute inset-0 grid place-items-center text-center border-2 border-dashed border-white/70 bg-black/25 text-white/90 leading-tight p-1" style={{ fontSize: Math.max(10, pt(13)), textShadow: 'none' }}>
-                  Picture frame<br />Double-click to add a picture
-                </div>
-              ) : null}
-          </div>
-        )}
+        {body}
       </div>
     );
   };
@@ -884,13 +970,24 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
           // Cropping: the whole picture shows faintly, so you can see what is being trimmed.
           const c = pictureCrop(pickedShape) ?? [0, 0, 0, 0];
           const iw = pickedShape.w / (1 - c[0] - c[2]), ih = pickedShape.h / (1 - c[1] - c[3]);
-          return <img src={pickedShape.image} alt="" draggable={false} className="absolute pointer-events-none z-10 max-w-none opacity-35" style={{ left: (pickedShape.x - c[0] * iw) * w, top: (pickedShape.y - c[1] * ih) * h, width: iw * w, height: ih * h }} />;
+          return <img src={pickedShape.image} alt="" draggable={false} className="absolute pointer-events-none z-10 max-w-none opacity-35" style={{ left: (pickedShape.x - c[0] * iw) * w, top: (pickedShape.y - c[1] * ih) * h, width: iw * w, height: ih * h, transform: pickedShape.rot ? `rotate(${pickedShape.rot}deg)` : undefined, transformOrigin: `${(c[0] * iw + pickedShape.w / 2) * w}px ${(c[1] * ih + pickedShape.h / 2) * h}px` }} />;
         })()}
         {pickedShape && (
-          <div className={`absolute pointer-events-none z-20 outline outline-2 ${cropShape === pickedShape.id ? 'outline-black' : 'outline-sky-400'}`} style={{ left: pickedShape.x * w, top: pickedShape.y * h, width: pickedShape.w * w, height: pickedShape.h * h }}>
-            {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((k) => (
+          <div data-shape-frame className={`absolute pointer-events-none z-20 outline outline-1 outline-dashed ${cropShape === pickedShape.id ? 'outline-black' : 'outline-white/80'}`}
+            style={{ left: pickedShape.x * w, top: pickedShape.y * h, width: pickedShape.w * w, height: pickedShape.h * h, transform: pickedShape.rot ? `rotate(${pickedShape.rot}deg)` : undefined, boxShadow: '0 0 0 1px rgba(0,0,0,.35)' }}>
+            {pickedShape.locked && <div className="absolute -top-6 left-0 text-[11px] px-1.5 rounded bg-black/70 text-white" aria-label="Locked">🔒 Locked</div>}
+            {cropShape !== pickedShape.id && !pickedShape.locked && (
+              <>
+                {/* Near the top of the slide the turn handle goes below the shape, so it isn't cut off. */}
+                <div className="absolute left-1/2 h-6 w-px bg-white/80" style={pickedShape.y * h < 40 ? { top: '100%' } : { top: -24 }} />
+                <div role="separator" aria-label="Turn the shape" title="Drag to turn (Shift: steps of 15°)" onPointerDown={dragShape(pickedShape, 'rot')}
+                  className="absolute pointer-events-auto h-5 w-5 rounded-full bg-white text-black border border-slate-500 shadow touch-none grid place-items-center text-[12px] leading-none cursor-grab"
+                  style={{ left: 'calc(50% - 10px)', top: pickedShape.y * h < 40 ? 'calc(100% + 14px)' : -34 }}>↻</div>
+              </>
+            )}
+            {!pickedShape.locked && (['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((k) => (
               <div key={k} role="separator" aria-label={cropShape === pickedShape.id ? `Crop the picture (${k})` : `Resize the shape (${k})`} onPointerDown={dragShape(pickedShape, k)}
-                className={`absolute pointer-events-auto h-3 w-3 shadow touch-none ${cropShape === pickedShape.id ? 'bg-black border-2 border-white' : 'rounded-full bg-white border border-sky-500'}`}
+                className={`absolute pointer-events-auto h-3 w-3 shadow touch-none ${cropShape === pickedShape.id ? 'bg-black border-2 border-white' : 'rounded-full bg-white border border-slate-500'}`}
                 style={{
                   left: k.includes('w') ? -6 : k.includes('e') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',
                   top: k.includes('n') ? -6 : k.includes('s') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',
@@ -906,49 +1003,53 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
         )}
         </div>
       )}
-      {handles && markedFree && onBoxes && (
-        <>
-          <button
-            type="button"
-            aria-label="Move the text box"
-            title="Drag to move the text box"
-            className="absolute z-10 h-6 w-6 grid place-items-center rounded-full bg-white text-black border border-black/40 shadow cursor-move touch-none text-[13px] leading-none"
-            style={{ left: handles.l + handles.w / 2 - 12, top: handles.t - 30 }}
-            onPointerDown={dragFree('move')}
-          >✥</button>
-          <button
-            type="button"
-            aria-label="Remove the text box"
-            title="Remove the text box"
-            className="absolute z-10 h-6 w-6 grid place-items-center rounded-full bg-white text-black border border-black/40 shadow text-[14px] leading-none"
-            style={{ left: handles.l + handles.w + 6, top: handles.t - 30 }}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onBoxes((slide?.boxes ?? []).filter((b) => b.id !== markedFree), true)}
-          >×</button>
-          <button
-            type="button"
-            aria-label="Duplicate the text box"
-            title="Make a copy of the text box (Ctrl+D)"
-            className="absolute z-10 h-6 w-6 grid place-items-center rounded-full bg-white text-black border border-black/40 shadow text-[13px] leading-none"
-            style={{ left: handles.l - 30, top: handles.t - 30 }}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => { const fb = slide?.boxes?.find((b) => b.id === markedFree); if (fb) duplicateBox(fb); }}
-          >⧉</button>
-        </>
-      )}
-      {handles && ((onBoxWidth && marked) || (markedFree && onBoxes)) && (['l', 'r'] as const).map((side) => (
-        <div
-          key={side}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={side === 'l' ? 'Drag to widen the box (left edge)' : 'Drag to widen the box (right edge)'}
-          title="Drag to make the box wider or narrower. Double-click: back to normal."
-          className="absolute z-10 w-3 rounded-sm bg-white border border-black/40 shadow cursor-ew-resize touch-none"
-          style={{ left: (side === 'l' ? handles.l : handles.l + handles.w) - 6, top: handles.t + handles.h / 2 - 14, height: 28 }}
-          onPointerDown={startDrag(side)}
-          onDoubleClick={() => { if (!markedFree && marked) onBoxWidth?.(marked, undefined); }}
-        />
-      ))}
+      {handles && ((onBoxWidth && marked) || (markedFree && onBoxes)) && (() => {
+        // The picked box's frame, like PowerPoint: a dashed edge, round handles (sides and corners widen it),
+        // the edge itself moves a text box, and the handle above turns it.
+        const free = !!(markedFree && onBoxes);
+        const fb = free ? (freeDrag?.id === markedFree ? freeDrag : slide?.boxes?.find((b) => b.id === markedFree)) : null;
+        const rot = fb?.rot ?? 0;
+        const knob = 'absolute h-3 w-3 rounded-full bg-white border border-slate-500 shadow touch-none pointer-events-auto';
+        const btn = 'absolute h-6 w-6 grid place-items-center rounded-full bg-white text-black border border-black/40 shadow touch-none pointer-events-auto leading-none';
+        return (
+          <div className="absolute z-10 pointer-events-none" style={{ left: handles.l, top: handles.t, width: handles.w, height: handles.h, transform: rot ? `rotate(${rot}deg)` : undefined }}>
+            <div className="absolute -inset-[3px] border border-dashed border-white/85" style={{ boxShadow: '0 0 0 1px rgba(0,0,0,.25)' }} />
+            {fb?.locked && <div className="absolute -top-6 left-0 text-[11px] px-1.5 rounded bg-black/70 text-white" aria-label="Locked">🔒 Locked</div>}
+            {free && !fb?.locked && (['t', 'b', 'l', 'r'] as const).map((e) => (
+              <div key={e} aria-hidden className="absolute pointer-events-auto cursor-move touch-none" onPointerDown={dragFree('move')}
+                style={e === 't' ? { left: -8, right: -8, top: -9, height: 6 } : e === 'b' ? { left: -8, right: -8, bottom: -9, height: 6 } : e === 'l' ? { top: -8, bottom: -8, left: -9, width: 6 } : { top: -8, bottom: -8, right: -9, width: 6 }} />
+            ))}
+            {!fb?.locked && (['nw', 'w', 'sw', 'ne', 'e', 'se'] as const).map((k) => {
+              const side = k.includes('w') ? 'l' : 'r';
+              const label = k === 'w' ? 'Drag to widen the box (left edge)' : k === 'e' ? 'Drag to widen the box (right edge)' : `Drag to widen the box (${k.includes('n') ? 'top' : 'bottom'} ${side === 'l' ? 'left' : 'right'} corner)`;
+              return (
+                <div key={k} role="separator" aria-orientation="vertical" aria-label={label} title="Drag to make the box wider or narrower. Double-click: back to normal."
+                  className={`${knob} cursor-ew-resize`} onPointerDown={startDrag(side)} onDoubleClick={() => { if (!markedFree && marked) onBoxWidth?.(marked, undefined); }}
+                  style={{ left: side === 'l' ? -9 : 'calc(100% + 3px)', top: k.includes('n') ? -9 : k.includes('s') ? 'calc(100% + 3px)' : 'calc(50% - 6px)' }} />
+              );
+            })}
+            {free && !fb?.locked && (['n', 's'] as const).map((k) => (
+              <div key={k} aria-label={`Move the text box (${k === 'n' ? 'top' : 'bottom'} handle)`} className={`${knob} cursor-move`} onPointerDown={dragFree('move')}
+                style={{ left: 'calc(50% - 6px)', top: k === 'n' ? -9 : 'calc(100% + 3px)' }} />
+            ))}
+            {free && !fb?.locked && (
+              <>
+                <div className="absolute left-1/2 h-4 w-px bg-white/85" style={handles.t < 50 ? { top: 'calc(100% + 6px)' } : { top: -28 }} />
+                <div role="separator" aria-label="Turn the text box" title="Drag to turn (Shift: steps of 15°)" onPointerDown={dragFree('rot')}
+                  className={`${btn} !h-5 !w-5 text-[12px] cursor-grab`} style={{ left: 'calc(50% - 10px)', top: handles.t < 50 ? 'calc(100% + 22px)' : -46 }}>↻</div>
+                <button type="button" aria-label="Move the text box" title="Drag to move the text box" className={`${btn} cursor-move text-[13px]`}
+                  style={{ left: -38, top: handles.t < 50 ? 'calc(100% + 8px)' : -38 }} onPointerDown={dragFree('move')}>✥</button>
+                <button type="button" aria-label="Duplicate the text box" title="Make a copy of the text box (Ctrl+D)" className={`${btn} text-[13px]`}
+                  style={{ left: -38, top: -8 }} onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => { const b = slide?.boxes?.find((x) => x.id === markedFree); if (b) duplicateBox(b); }}>⧉</button>
+                <button type="button" aria-label="Remove the text box" title="Remove the text box" className={`${btn} text-[14px]`}
+                  style={{ left: 'calc(100% + 14px)', top: handles.t < 50 ? 'calc(100% + 8px)' : -38 }} onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onBoxes!((slide?.boxes ?? []).filter((b) => b.id !== markedFree), true)}>×</button>
+              </>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

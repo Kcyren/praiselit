@@ -21,7 +21,7 @@ import {
   Shapes, Frame, BringToFront, SendToBack, Move, RectangleHorizontal as RectIcon, Triangle, Star, ArrowRight as ArrowShape, Slash, RectangleEllipsis, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   Rows3, Search, Replace, Music, Maximize2, Minimize2, StickyNote, PanelBottom, CalendarClock, Omega, Image, Palette, PaintBucket, Ratio,
   Presentation, MonitorPlay, Radio, EyeOff, Eye, WholeWord, Accessibility, LayoutGrid, BookOpenText, RectangleHorizontal,
-  ZoomIn, ZoomOut, Maximize, Contrast, Crop, Keyboard, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
+  ZoomIn, ZoomOut, Maximize, Contrast, Crop, Keyboard, Smile, Pencil, ArrowDownUp, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
   Check, CloudOff, FileText, Loader2, Minus, Square, ChevronUp, FileImage, FolderPlus, Clapperboard, Images, FolderOpen, Inbox, SlidersHorizontal, Blend, ChevronLeft, ChevronRight, AlertTriangle, Heading, SquareDashed, CaseSensitive,
   Plane, Feather, ArrowUpFromLine, ArrowDownToLine, ScanLine, ZoomIn as ZoomInIcon, Activity, Focus, ArrowLeft, ArrowRight, ArrowDown, UnfoldVertical, FoldVertical,
   MoveHorizontal, Columns2, Rows2, Circle, Bird, Aperture, Expand, Shrink, UnfoldHorizontal, MoveVertical, FlipHorizontal2, FlipVertical2,
@@ -40,13 +40,16 @@ import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
   BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, fieldOf, fieldText, freeText, richOf, withLook, withRich, type Align, type Rich, type TextField, type TextLook, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
-  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition, boxAspect, coverCrop, holdsPicture, type ShapeKind, type SlideShape,
+  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition, boxAspect, coverCrop, holdsPicture, type ShapeKind, type SlideShape, type BoxDeco, type Dash, type TextDir,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
 import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
 import { MessageSheet, MsgIcon } from '../components/MessageSheet';
 import { Sheet } from './SongPage';
 import { SlideView, flushTyping, fontStack, readRows } from '../components/SlideView';
+import { ColorPanel, GradientRow, IconPicker, QuickStylesPanel, ShapeGallery, type QuickStyle } from '../components/ObjectTools';
+import type { LibShape } from '../lib/shapeLib';
+import type { IconDef } from '../lib/icons';
 import { CHAR_FIELDS, caseRanges, markCopied, cleanLook, formatRanges, fromClip, fromLines, plainRich, textClip, toLines, wordAt, type Fmt } from '../lib/richText';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
@@ -759,6 +762,86 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     say('Click a text box or a shape first.');
   };
   const removeShape = () => { if (!shape) return; setShapes((l) => l.filter((s) => s.id !== shape.id)); setShapeSel(null); };
+  // ---- the picked object: a shape, picture or icon, or a text box (Shape Format, right-click menu) ----
+  const obj: (BoxDeco & { id: string }) | undefined = shape ?? freeBox;
+  const patchFree = (p: Partial<FreeBox>) => freeBox && edit((d) => { d[idx] = { ...d[idx]!, boxes: d[idx]!.boxes?.map((b) => (b.id === freeBox.id ? { ...b, ...p } : b)) }; return d; });
+  const patchObj = (p: Partial<BoxDeco>) => (shape ? patchShape(p) : freeBox ? patchFree(p) : say('Click a shape, picture or text box first.'));
+  /** Layers: shapes behind the words, text boxes, shapes in front. Forward and backward go one step; front and back go all the way. */
+  const order = (how: 'front' | 'back' | 'forward' | 'backward') => {
+    if (freeBox) {
+      return edit((d) => {
+        const l = [...(d[idx]!.boxes ?? [])], i = l.findIndex((b) => b.id === freeBox.id);
+        if (i < 0) return d;
+        const [b] = l.splice(i, 1);
+        l.splice(how === 'front' ? l.length : how === 'back' ? 0 : how === 'forward' ? Math.min(l.length, i + 1) : Math.max(0, i - 1), 0, b!);
+        d[idx] = { ...d[idx]!, boxes: l };
+        return d;
+      });
+    }
+    if (!shape) return say('Click a shape or text box first.');
+    setShapes((l0) => {
+      const l = [...l0], i = l.findIndex((x) => x.id === shape.id);
+      const [sh] = l.splice(i, 1);
+      if (how === 'front') return [...l, { ...sh!, front: true }];
+      if (how === 'back') return [{ ...sh!, front: undefined }, ...l];
+      const same = (x: SlideShape) => !!x.front === !!sh!.front;
+      if (how === 'forward') {
+        const j = l.findIndex((x, k) => k >= i && same(x));
+        if (j >= 0) { l.splice(j + 1, 0, sh!); return l; }
+        if (!sh!.front) { const k = l.findIndex((x) => x.front); l.splice(k < 0 ? l.length : k, 0, { ...sh!, front: true }); return l; }
+        l.splice(i, 0, sh!); return l;
+      }
+      const j = [...l.keys()].filter((k) => k < i && same(l[k]!)).pop();
+      if (j !== undefined) { l.splice(j, 0, sh!); return l; }
+      if (sh!.front) { const k = l.map((x) => !!x.front).lastIndexOf(false); l.splice(k + 1, 0, { ...sh!, front: undefined }); return l; }
+      l.splice(i, 0, sh!); return l;
+    });
+  };
+  const turnObj = (how: 'right' | 'left' | 'flipH' | 'flipV' | 'reset') => {
+    if (!obj) return say('Click a shape, picture or text box first.');
+    const r = obj.rot ?? 0;
+    patchObj(how === 'right' ? { rot: (r + 90) % 360 || undefined } : how === 'left' ? { rot: (r + 270) % 360 || undefined }
+      : how === 'flipH' ? { flipH: !obj.flipH || undefined } : how === 'flipV' ? { flipV: !obj.flipV || undefined } : { rot: undefined, flipH: undefined, flipV: undefined });
+  };
+  /** Insert → Shapes (the gallery): a shape from the library, in the middle of the slide, at its best width ÷ height. */
+  const addLibShape = (l: LibShape) => {
+    // PowerPoint's own shapes stay PowerPoint shapes (and rectangles and ovals can hold a picture).
+    const native: Record<string, ShapeKind> = { 'rectangles-rectangle': 'rect', 'rectangles-rounded-rectangle': 'round', 'basic-shapes-oval': 'ellipse', 'basic-shapes-triangle': 'triangle', 'stars-and-banners-5-point-star': 'star', 'block-arrows-right-arrow': 'arrow', 'lines-line': 'line', 'lines-arrow': 'line', 'lines-double-arrow': 'line' };
+    const k = native[l.id];
+    if (k) return addShape(k, k === 'line' ? { head: l.head, tail: l.tail } : {});
+    const w = l.open ? 0.3 : 0.22, h = Math.min(0.7, (w * 16) / 9 / (l.ratio ?? 1));
+    addShape('path', {
+      d: l.d, name: l.name, x: (1 - w) / 2, y: (1 - h) / 2, w, h,
+      ...(l.open ? { open: true, line: '#FFFFFF', lineW: 3, fill: undefined, head: l.head, tail: l.tail } : { fill: '#4472C4', line: '#2F528F', lineW: 1 }),
+    });
+  };
+  /** Insert → Icons: an icon, square on screen, white (change its colour with Fill). */
+  const addIcon = (i: IconDef) => {
+    const w = 0.12, h = (w * 16) / 9;
+    addShape('icon', { d: i.d, name: i.name, x: (1 - w) / 2, y: (1 - h) / 2, w, h, fill: '#FFFFFF', lineW: 2 });
+  };
+  /** Right-click (or long-press) on the slide: a menu for what was clicked, like PowerPoint's, with a small format bar for words. */
+  const [rmenu, setRmenu] = useState<{ x: number; y: number; kind: 'text' | 'shape' | 'slide'; word: string } | null>(null);
+  const openCtx = (e: React.MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('button, input, select, textarea')) return;
+    e.preventDefault();
+    const sh = t.closest('[data-shape]')?.getAttribute('data-shape');
+    const fr = t.closest('[data-free]')?.getAttribute('data-free');
+    const bx = t.closest('[data-box]')?.getAttribute('data-box');
+    if (sh) pickShape(sh);
+    else if (fr) { setFreeSel(fr); setShapeSel(null); }
+    else if (bx === 'head' || bx === 'body') { setFocusBox(bx); setShapeSel(null); }
+    const sel = window.getSelection()?.toString().trim() ?? '';
+    const word = sel || (t.closest('[contenteditable]') ? (wordAtPoint(e.clientX, e.clientY) ?? '') : '');
+    setRmenu({ x: e.clientX, y: e.clientY, kind: sh ? 'shape' : fr || bx ? 'text' : 'slide', word: word.slice(0, 40) });
+  };
+  const applyQuickStyle = (q: QuickStyle) => {
+    if (!obj) return say('Click a shape or text box first.');
+    if (shape?.kind === 'icon') return patchShape({ fill: q.deco.line ?? q.deco.fill });
+    patchObj(q.deco);
+    if (freeBox && q.text) patchFree({ ...q.deco, color: q.text });
+  };
   const copyShape = () => { if (!shape) return; textClip.shape = { ...shape }; textClip.box = null; textClip.rich = null; textClip.at = Date.now(); markCopied(''); say('Shape copied. Press Ctrl+V for a copy.'); };
   /** The whole picture again: no crop, the frame takes the picture's own shape (same width). */
   const resetPicture = () => {
@@ -1190,12 +1273,153 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       </Menu>
     );
     const shapesMenu = (big: boolean) => (
-      <Menu trigger={(open) => big ? <BigBtn icon={<Shapes size={22} />} label="Shapes" caret onClick={open} /> : <SmallBtn icon={<Shapes size={15} />} label="Shapes" caret onClick={open} />}>
+      <Menu trigger={(open) => big ? <BigBtn icon={<Shapes size={22} />} label="Shapes" caret onClick={open} title="Shapes: lines, arrows, stars, crosses, banners, callouts and more" /> : <SmallBtn icon={<Shapes size={15} />} label="Shapes" caret onClick={open} />}>
+        {(close) => <ShapeGallery onPick={(l) => { addLibShape(l); close(); }} />}
+      </Menu>
+    );
+    const iconsMenu = (big: boolean) => (
+      <Menu trigger={(open) => big ? <BigBtn icon={<Smile size={22} />} label="Icons" caret onClick={open} title="Icons for sermons and church slides: praying hands, cross, Bible, phone and more" /> : <SmallBtn icon={<Smile size={15} />} label="Icons" caret onClick={open} />}>
+        {(close) => <IconPicker onPick={(i) => { addIcon(i); close(); }} />}
+      </Menu>
+    );
+    const isIcon = shape?.kind === 'icon';
+    const isOpen = !!shape && (shape.kind === 'line' || !!shape.open);
+    const fillMenu = obj && (
+      <Menu trigger={(open) => <SmallBtn icon={<PaintBucket size={15} />} label={isIcon ? 'Icon Colour' : 'Shape Fill'} caret onClick={open} title={isIcon ? 'The icon\'s colour' : 'Fill colour, gradient or see-through'} />}>
         {(close) => (
-          <div className="p-1 w-56">
-            {SHAPE_KINDS.map(([k, l]) => <MenuRow key={k} label={l} sub={k === 'frame' ? 'Double-click it to put a picture in' : undefined} onClick={() => { addShape(k); close(); }} />)}
+          <ColorPanel value={obj.fill} onPick={(c) => { patchObj({ fill: c, grad: undefined }); close(); }} onNone={isIcon ? undefined : () => { patchObj({ fill: undefined, grad: undefined }); close(); }} noneLabel="No Fill">
+            {!isIcon && !isOpen && (
+              <>
+                <GradientRow base={obj.fill ?? '#4472C4'} onPick={(g) => { patchObj(g); close(); }} />
+                <label className="flex items-center gap-2 border-t border-line/50 pt-2 text-xs">
+                  See-through
+                  <input type="range" min={0} max={90} step={5} value={Math.round((obj.clear ?? 0) * 100)} onChange={(e) => patchObj({ clear: Number(e.target.value) / 100 || undefined })} className="flex-1" aria-label="How see-through the fill is" />
+                  <span className="w-8 text-right">{Math.round((obj.clear ?? 0) * 100)}%</span>
+                </label>
+              </>
+            )}
+          </ColorPanel>
+        )}
+      </Menu>
+    );
+    const outlineMenu = obj && !isIcon && (
+      <Menu trigger={(open) => <SmallBtn icon={<Pencil size={15} />} label="Shape Outline" caret onClick={open} title="Outline (border) colour, weight, dashes and arrows" />}>
+        {(close) => (
+          <ColorPanel value={obj.line} onPick={(c) => { patchObj({ line: c, lineW: obj.lineW ?? (freeBox ? 1.5 : 2) }); close(); }} onNone={isOpen ? undefined : () => { patchObj({ line: undefined }); close(); }} noneLabel="No Outline">
+            <div className="border-t border-line/50 pt-2 space-y-2">
+              <div className="text-xs font-semibold">Weight</div>
+              <div className="flex flex-wrap gap-1">
+                {[0.75, 1, 1.5, 2.25, 3, 4.5, 6].map((v) => (
+                  <button key={v} type="button" onMouseDown={keepFocus} onClick={() => patchObj({ lineW: v, line: obj.line ?? '#FFFFFF' })}
+                    className={`h-7 px-1.5 rounded-md text-xs ring-1 ${(obj.lineW ?? 2) === v ? 'ring-accent' : 'ring-line/50'}`}>{v} pt</button>
+                ))}
+              </div>
+              <div className="text-xs font-semibold">Dashes</div>
+              <div className="flex gap-1">
+                {(['solid', 'dot', 'dash', 'dashdot', 'long'] as Dash[]).map((d) => (
+                  <button key={d} type="button" aria-label={`Dashes: ${d}`} title={d === 'solid' ? 'Solid' : d === 'dot' ? 'Dots' : d === 'dash' ? 'Dashes' : d === 'dashdot' ? 'Dash dot' : 'Long dashes'} onMouseDown={keepFocus}
+                    onClick={() => patchObj({ dash: d === 'solid' ? undefined : d, line: obj.line ?? '#FFFFFF' })}
+                    className={`h-7 w-10 rounded-md ring-1 grid place-items-center ${(obj.dash ?? 'solid') === d ? 'ring-accent' : 'ring-line/50'}`}>
+                    <svg width="28" height="4"><line x1="1" y1="2" x2="27" y2="2" stroke="currentColor" strokeWidth="2" strokeDasharray={d === 'dot' ? '2 3' : d === 'dash' ? '6 4' : d === 'dashdot' ? '6 3 2 3' : d === 'long' ? '11 4' : undefined} /></svg>
+                  </button>
+                ))}
+              </div>
+              {isOpen && shape && (
+                <>
+                  <div className="text-xs font-semibold">Arrows</div>
+                  <div className="flex flex-wrap gap-1">
+                    {([['None', 'none', 'none'], ['→ End', 'none', 'arrow'], ['← Start', 'arrow', 'none'], ['↔ Both', 'arrow', 'arrow']] as const).map(([l, hd, tl]) => (
+                      <button key={l} type="button" onMouseDown={keepFocus} onClick={() => patchShape({ head: hd === 'none' ? undefined : hd, tail: tl === 'none' ? undefined : tl })}
+                        className={`h-7 px-2 rounded-md text-xs ring-1 ${(shape.head ?? 'none') === hd && (shape.tail ?? 'none') === tl ? 'ring-accent' : 'ring-line/50'}`}>{l}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </ColorPanel>
+        )}
+      </Menu>
+    );
+    const effectsMenu = obj && (
+      <Menu trigger={(open) => <SmallBtn icon={<Sparkles size={15} />} label="Shape Effects" caret onClick={open} title="Shadow, glow, soft edges and reflection" />}>
+        {() => (
+          <div className="p-2 w-64 space-y-2 text-sm">
+            <div className="text-xs font-semibold">Preset</div>
+            <div className="flex flex-wrap gap-1">
+              {([['None', { shadow: undefined, glow: undefined, soft: undefined, reflect: undefined }], ['Lifted', { shadow: 'b' }], ['Glowing', { glow: { color: '#FFD966', size: 10 } }], ['Soft photo', { soft: 10 }], ['Mirror', { reflect: 0.5 }], ['Shadow + glow', { shadow: 'br', glow: { color: '#5B9BD5', size: 6 } }]] as [string, Partial<BoxDeco>][]).map(([l, p]) => (
+                <button key={l} type="button" onMouseDown={keepFocus} onClick={() => patchObj(p)} className="h-7 px-2 rounded-md text-xs ring-1 ring-line/50 hover:ring-accent">{l}</button>
+              ))}
+            </div>
+            <div className="text-xs font-semibold">Shadow</div>
+            <div className="flex flex-wrap gap-1">
+              {([['None', undefined], ['Bottom right', 'br'], ['Below', 'b'], ['All round', 'c'], ['Inside', 'inner']] as const).map(([l, v]) => (
+                <button key={l} type="button" onMouseDown={keepFocus} onClick={() => patchObj({ shadow: v })} className={`h-7 px-2 rounded-md text-xs ring-1 ${obj.shadow === v ? 'ring-accent' : 'ring-line/50'}`}>{l}</button>
+              ))}
+            </div>
+            <div className="text-xs font-semibold">Glow</div>
+            <div className="flex flex-wrap gap-1 items-center">
+              <button type="button" onMouseDown={keepFocus} onClick={() => patchObj({ glow: undefined })} className={`h-7 px-2 rounded-md text-xs ring-1 ${!obj.glow ? 'ring-accent' : 'ring-line/50'}`}>None</button>
+              {(['#FFD966', '#5B9BD5', '#FFFFFF', '#ED7D31', '#70AD47', '#FF66CC']).map((c) => [5, 10, 18].map((n) => (
+                <button key={c + n} type="button" aria-label={`Glow ${n} pt ${c}`} title={`${n} pt glow`} onMouseDown={keepFocus} onClick={() => patchObj({ glow: { color: c, size: n } })}
+                  className="h-6 w-6 rounded-md ring-1 ring-line/50" style={{ background: '#333', boxShadow: `0 0 ${n / 2}px ${c}` }} />
+              )))}
+            </div>
+            <div className="text-xs font-semibold">Soft Edges</div>
+            <div className="flex flex-wrap gap-1">
+              {[0, 2.5, 5, 10, 25].map((v) => (
+                <button key={v} type="button" onMouseDown={keepFocus} onClick={() => patchObj({ soft: v || undefined })} className={`h-7 px-2 rounded-md text-xs ring-1 ${(obj.soft ?? 0) === v ? 'ring-accent' : 'ring-line/50'}`}>{v ? `${v} pt` : 'None'}</button>
+              ))}
+            </div>
+            <div className="text-xs font-semibold">Reflection</div>
+            <div className="flex flex-wrap gap-1">
+              {([['None', 0], ['Tight', 0.3], ['Half', 0.55], ['Full', 0.9]] as const).map(([l, v]) => (
+                <button key={l} type="button" onMouseDown={keepFocus} onClick={() => patchObj({ reflect: v || undefined })} className={`h-7 px-2 rounded-md text-xs ring-1 ${(obj.reflect ?? 0) === v ? 'ring-accent' : 'ring-line/50'}`}>{l}</button>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted">Soft edges and reflections show in Psalter and PDFs; PowerPoint keeps shadows and glows.</p>
           </div>
         )}
+      </Menu>
+    );
+    const arrangeMenu = (
+      <Menu trigger={(open) => <SmallBtn icon={<BringToFront size={15} />} label="Arrange" caret onClick={open} disabled={!obj} title="Order, align and turn the picked shape or text box" />}>
+        {(close) => (
+          <div className="p-1 w-60">
+            <div className="px-3 pt-1 text-xs font-semibold text-muted">Order Objects</div>
+            <MenuRow label="Bring to Front" onClick={() => { order('front'); close(); }} />
+            <MenuRow label="Send to Back" onClick={() => { order('back'); close(); }} />
+            <MenuRow label="Bring Forward" onClick={() => { order('forward'); close(); }} />
+            <MenuRow label="Send Backward" onClick={() => { order('backward'); close(); }} />
+            <div className="px-3 pt-2 text-xs font-semibold text-muted">Align on the slide</div>
+            {([['left', 'Align Left'], ['center', 'Align Centre'], ['right', 'Align Right'], ['top', 'Align Top'], ['middle', 'Align Middle'], ['bottom', 'Align Bottom']] as const).map(([k, l]) => (
+              <MenuRow key={k} label={l} onClick={() => { placeOnSlide(k); close(); }} />
+            ))}
+            <div className="px-3 pt-2 text-xs font-semibold text-muted">Rotate</div>
+            <MenuRow label="Rotate Right 90°" onClick={() => turnObj('right')} />
+            <MenuRow label="Rotate Left 90°" onClick={() => turnObj('left')} />
+            <MenuRow label="Flip Vertical" onClick={() => turnObj('flipV')} />
+            <MenuRow label="Flip Horizontal" onClick={() => turnObj('flipH')} />
+            <MenuRow label="Straighten (no turn)" onClick={() => turnObj('reset')} />
+            <div className="px-3 pt-2 text-xs font-semibold text-muted">Lock</div>
+            <MenuRow label={obj?.locked ? 'Unlock' : 'Lock'} sub="Locked: can't be moved, sized or turned by mistake" onClick={() => { patchObj({ locked: !obj?.locked || undefined }); close(); }} />
+          </div>
+        )}
+      </Menu>
+    );
+    const textDirMenu = (
+      <Menu trigger={(open) => <SmallBtn icon={<ArrowDownUp size={15} />} label="Text Direction" caret onClick={open} disabled={!freeBox} title={freeBox ? 'Which way the words run in the text box' : 'Click a text box first'} />}>
+        {(close) => (
+          <div className="p-1 w-60">
+            {([['h', 'Horizontal'], ['v90', 'Rotate all text 90°'], ['v270', 'Rotate all text 270°'], ['stack', 'Stacked']] as [TextDir, string][]).map(([k, l]) => (
+              <MenuRow key={k} label={l} active={(freeBox?.dir ?? 'h') === k} onClick={() => { patchFree({ dir: k === 'h' ? undefined : k }); close(); }} />
+            ))}
+          </div>
+        )}
+      </Menu>
+    );
+    const quickStylesMenu = (
+      <Menu trigger={(open) => <BigBtn icon={<Palette size={22} />} label="Quick" sub="Styles" caret onClick={open} disabled={!obj} title="Ready-made looks: fill, outline, gradient and shadow" />}>
+        {(close) => <QuickStylesPanel onPick={(q) => { applyQuickStyle(q); close(); }} />}
       </Menu>
     );
     const positionMenu = (
@@ -1209,43 +1433,55 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
         )}
       </Menu>
     );
-    switch (tab === 'shape' && !shape ? 'home' : tab) {
+    switch (tab === 'shape' && !obj ? 'home' : tab) {
       case 'shape':
-        return shape ? (
+        return obj ? (
           <>
-            <Group label="Insert Shapes">{shapesMenu(true)}</Group>
-            <Group label="Shape Styles">
-              <ColorMenu big bigLabel="Fill" label="Shape fill" value={shape.fill ?? '#3B82F6'} onPick={(c) => patchShape({ fill: c })} onNone={() => patchShape({ fill: undefined })} noneLabel="No fill" />
-              <ColorMenu big bigLabel="Outline" label="Shape outline" value={shape.line ?? '#FFFFFF'} onPick={(c) => patchShape({ line: c, lineW: shape.lineW ?? 2 })} onNone={() => patchShape({ line: undefined })} noneLabel="No outline" />
-              <Menu trigger={(open) => <SmallBtn icon={<Rows3 size={15} />} label="Weight" caret onClick={open} title="How thick the outline is" />}>
-                {(close) => (
-                  <div className="p-1 w-40">
-                    {[1, 2, 3, 4.5, 6, 9].map((v) => <MenuRow key={v} label={`${v} pt`} active={(shape.lineW ?? 2) === v} onClick={() => { patchShape({ lineW: v, line: shape.line ?? '#FFFFFF' }); close(); }} />)}
-                  </div>
-                )}
-              </Menu>
+            <Group label="Insert Shapes">
+              {shapesMenu(true)}
+              {iconsMenu(true)}
+              <BigBtn icon={<SquareDashed size={22} />} label="Text Box" onClick={() => addTextBox()} />
             </Group>
-            {holdsPicture(shape.kind) && (
+            <Group label="Shape Styles">
+              {quickStylesMenu}
+              <div className="flex flex-col gap-0.5">
+                {fillMenu}
+                {outlineMenu}
+                {effectsMenu}
+              </div>
+            </Group>
+            {shape && holdsPicture(shape.kind) && (
               <Group label="Picture">
                 <BigBtn icon={<Image size={22} />} label={shape.image ? 'Change' : 'Picture'} sub={shape.image ? 'picture' : 'in the shape'} onClick={() => choosePicture(shape.id)} />
                 <div className="flex flex-col gap-0.5">
                   <SmallBtn icon={<Crop size={15} />} label={cropping ? 'Done cropping' : 'Crop'} active={cropping} disabled={!shape.image || shape.fit === 'contain'} onClick={() => setCropSel(cropping ? null : shape.id)} title="Crop: drag the black handles to trim the picture's edges. Resizing (white handles) makes the whole picture smaller or bigger" />
                   <SmallBtn icon={<RotateCcw size={15} />} label="Reset picture" disabled={!shape.image} onClick={resetPicture} title="Show the whole picture again, uncropped, at its own shape" />
                   <SmallBtn icon={<Maximize size={15} />} label="Fill the frame" active={!!shape.image && (shape.fit ?? 'cover') === 'cover'} disabled={!shape.image} onClick={() => patchShape({ fit: 'cover', ...(shape.ar ? { crop: coverCrop(shape.ar, boxAspect(shape.w, shape.h)) } : {}) })} title="The picture covers the frame (its edges may be cut)" />
+                </div>
+                <div className="flex flex-col gap-0.5">
                   <SmallBtn icon={<Minimize2 size={15} />} label="Whole picture" active={shape.fit === 'contain'} disabled={!shape.image} onClick={() => { setCropSel(null); patchShape({ fit: 'contain' }); }} title="The whole picture shows inside the frame" />
                   <SmallBtn icon={<Trash2 size={15} />} label="Remove picture" disabled={!shape.image} onClick={() => patchShape({ image: undefined })} />
                 </div>
               </Group>
             )}
+            {freeBox && (
+              <Group label="Text">
+                <div className="flex flex-col gap-0.5">
+                  {textDirMenu}
+                  <SmallBtn icon={<Square size={15} />} label="Rounded corners" active={!!freeBox.radius} onClick={() => patchFree({ radius: freeBox.radius ? undefined : 0.35, ...(freeBox.fill || freeBox.line ? {} : { line: '#FFFFFF', lineW: 1.5 }) })} title="Round the corners of the box (gives it an outline if it has none)" />
+                </div>
+              </Group>
+            )}
             <Group label="Arrange">
               <div className="flex flex-col gap-0.5">
-                <SmallBtn icon={<BringToFront size={15} />} label="Bring to Front" active={!!shape.front} onClick={() => patchShape({ front: true })} title="In front of the words" />
-                <SmallBtn icon={<SendToBack size={15} />} label="Send to Back" active={!shape.front} onClick={() => patchShape({ front: undefined })} title="Behind the words" />
-                {positionMenu}
+                <SmallBtn icon={<BringToFront size={15} />} label="Bring Forward" onClick={() => order('forward')} title="One step forward (in front of the words when it gets there)" />
+                <SmallBtn icon={<SendToBack size={15} />} label="Send Backward" onClick={() => order('backward')} title="One step back (behind the words when it gets there)" />
+                {arrangeMenu}
               </div>
               <div className="flex flex-col gap-0.5">
-                <SmallBtn icon={<CopyPlus size={15} />} label="Duplicate" onClick={() => pasteShape(shape)} title="A copy of the shape (Ctrl+D)" />
-                <SmallBtn icon={<Trash2 size={15} />} label="Delete" onClick={removeShape} title="Delete the shape (Delete key)" />
+                {positionMenu}
+                <SmallBtn icon={<CopyPlus size={15} />} label="Duplicate" onClick={() => (shape ? pasteShape(shape) : freeBox && pasteBox(freeBox))} title="A copy of it (Ctrl+D)" />
+                <SmallBtn icon={<Trash2 size={15} />} label="Delete" onClick={() => (shape ? removeShape() : freeBox && (edit((d) => { const rest = d[idx]!.boxes?.filter((b) => b.id !== freeBox.id); d[idx] = { ...d[idx]!, boxes: rest?.length ? rest : undefined }; return d; }), setFreeSel(null)))} title="Delete it (Delete key)" />
               </div>
             </Group>
           </>
@@ -1375,7 +1611,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <BigBtn icon={<Frame size={22} />} label="Picture" sub="Frame" onClick={() => addShape('frame')} title="An empty picture frame: double-click it to put a picture in" />
               <BigBtn icon={<Images size={22} />} label="Background" sub="picture" onClick={() => picRef.current?.click()} title="Use a picture as the background" />
             </Group>
-            <Group label="Illustrations">{shapesMenu(true)}</Group>
+            <Group label="Illustrations">{shapesMenu(true)}{iconsMenu(true)}</Group>
             <Group label="Text">
               <Menu trigger={(open) => <BigBtn icon={<SquareDashed size={22} />} label="Text Box" caret onClick={open} title="A text box you can type in, move and widen anywhere on the slide" />}>
                 {(close) => (
@@ -1856,7 +2092,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       <div className="relative shrink-0 border-b border-line/40 flex items-end">
       <nav ref={tabsRef} onScroll={checkTabs} className="flex-1 min-w-0 flex items-end gap-0.5 px-1 overflow-x-auto no-scrollbar" role="tablist">
         <button className="h-10 px-3 text-sm font-medium text-ink hover:bg-raised rounded-t-md shrink-0" onClick={() => setFileOpen(true)}>File</button>
-        {[...TABS, ...(shape ? [{ id: 'shape' as Tab, label: 'Shape Format' }] : [])].map((t) => (
+        {[...TABS, ...(obj ? [{ id: 'shape' as Tab, label: 'Shape Format' }] : [])].map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); if (!ribbonOpen) setPeek((p) => (tab === t.id ? !p : true)); }}
             className={`h-10 px-3 text-sm font-medium shrink-0 border-b-2 transition ${tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'} ${t.id === 'shape' ? 'text-accent' : ''}`}>
             {t.label}
@@ -1941,12 +2177,16 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                   if (b === 'head' || b === 'body') { setFocusBox(b); setFreeSel(null); setShapeSel(null); }
                 }}
                 // Pressing outside the boxes lets go of them (a highlight dragged out of a box keeps its box).
+                onContextMenu={openCtx}
                 onPointerDown={(e) => {
                   const t = e.target as HTMLElement;
+                  if (e.button === 2) return;
                   if (t.closest('[data-lined], [data-shape], button, [role=separator], input, select, textarea')) return;
                   // Not the browser's own: it puts the cursor in the nearest box.
                   e.preventDefault();
                   (document.activeElement as HTMLElement)?.blur?.();
+                  window.getSelection()?.removeAllRanges();
+                  setTypingLook(null);
                   setFocusBox(null);
                   setFreeSel(null);
                   setSelRanges(null);
@@ -2230,6 +2470,71 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       )}
       {share && <ShareSetSheet folder={folder} onClose={() => setShare(false)} />}
 
+      {rmenu && createPortal(
+        <SlideContextMenu at={rmenu} onClose={() => setRmenu(null)}
+          bar={rmenu.kind !== 'slide' ? (
+            <div className="flex items-center gap-0.5 p-1">
+              <IconBtn label="Bold" active={shown.bold} onClick={() => fmt({ bold: !shown.bold })}><span className="font-bold">B</span></IconBtn>
+              <IconBtn label="Italic" active={shown.italic} onClick={() => fmt({ italic: !shown.italic })}><span className="italic font-serif">I</span></IconBtn>
+              <IconBtn label="Underline" active={shown.underline} onClick={() => fmt({ underline: !shown.underline })}><span className="underline">U</span></IconBtn>
+              <IconBtn label="Increase font size" onClick={() => fmt({ fontSize: FONT_SIZES.find((n) => n > shown.fontSize) ?? shown.fontSize + 8 })}><span className="text-[14px] font-bold leading-none">A<sup>+</sup></span></IconBtn>
+              <IconBtn label="Decrease font size" onClick={() => fmt({ fontSize: [...FONT_SIZES].reverse().find((n) => n < shown.fontSize) ?? Math.max(6, shown.fontSize - 2) })}><span className="text-[11px] font-bold leading-none">A<sup>−</sup></span></IconBtn>
+              <IconBtn label="Align left" active={shown.align === 'left'} onClick={() => fmt({ align: 'left' })}><AlignLeft size={15} /></IconBtn>
+              <IconBtn label="Centre" active={shown.align === 'center'} onClick={() => fmt({ align: 'center' })}><AlignCenter size={15} /></IconBtn>
+              <IconBtn label="Align right" active={shown.align === 'right'} onClick={() => fmt({ align: 'right' })}><AlignRight size={15} /></IconBtn>
+              <ColorMenu label="Text highlight colour" icon={<Highlighter size={14} />} value={shown.mark ?? '#FDE047'} onPick={(c) => fmt({ mark: c })} onNone={() => fmt({ mark: null })} noneLabel="No highlight colour" />
+              <ColorMenu label="Font colour" value={shown.color} onPick={(c) => fmt({ color: c })} />
+            </div>
+          ) : null}
+          items={rmenu.kind === 'text' ? [
+            { label: 'Cut', run: () => document.execCommand('cut') },
+            { label: 'Copy', run: () => document.execCommand('copy') },
+            { label: 'Paste', run: () => void navigator.clipboard?.readText().then((t) => t && document.execCommand('insertText', false, t)).catch(() => say('Press Ctrl+V to paste.')) },
+            null,
+            { label: 'Exit Edit Text', run: () => { (document.activeElement as HTMLElement)?.blur?.(); window.getSelection()?.removeAllRanges(); setCaret(null); setSelRanges(null); } },
+            { label: 'Font…', run: () => { setTab('home'); window.setTimeout(() => document.querySelector<HTMLElement>('select[aria-label="Font"]')?.focus(), 60); } },
+            { label: 'Paragraph…', run: () => setTab('home') },
+            { label: 'Bullets', run: () => fmt({ list: shown.list === 'bullet' ? null : 'bullet' }) },
+            { label: 'Numbering', run: () => fmt({ list: shown.list === 'number' ? null : 'number' }) },
+            { label: 'UPPERCASE', run: () => changeCase('upper') },
+            { label: 'Sentence case', run: () => changeCase('sentence') },
+            null,
+            ...(freeBox ? [
+              { label: freeBox.locked ? 'Unlock' : 'Lock', run: () => patchFree({ locked: !freeBox.locked || undefined }) },
+              { label: 'Text Direction: turn 90°', run: () => patchFree({ dir: freeBox.dir === 'v90' ? undefined : 'v90' }) },
+            ] : []),
+            ...(rmenu.word ? [{ label: `Find “${rmenu.word}” on all slides`, run: () => setPane('find') }] : []),
+            { label: 'Format Shape…', run: () => (freeBox ? setTab('shape') : say('Format Shape is for text boxes and shapes. Use Home for the heading and words.')) },
+          ] : rmenu.kind === 'shape' && shape ? [
+            { label: 'Cut', run: () => { copyShape(); removeShape(); } },
+            { label: 'Copy', run: copyShape },
+            { label: 'Paste', run: pasteAny },
+            { label: 'Duplicate', run: () => pasteShape(shape) },
+            null,
+            ...(holdsPicture(shape.kind) ? [{ label: shape.image ? 'Change Picture…' : 'Add Picture…', run: () => choosePicture(shape.id) }, ...(shape.image && shape.fit !== 'contain' ? [{ label: 'Crop', run: () => setCropSel(shape.id) }] : [])] : []),
+            { label: 'Bring to Front', run: () => order('front') },
+            { label: 'Send to Back', run: () => order('back') },
+            { label: 'Bring Forward', run: () => order('forward') },
+            { label: 'Send Backward', run: () => order('backward') },
+            { label: 'Rotate Right 90°', run: () => turnObj('right') },
+            { label: 'Flip Horizontal', run: () => turnObj('flipH') },
+            { label: shape.locked ? 'Unlock' : 'Lock', run: () => patchShape({ locked: !shape.locked || undefined }) },
+            null,
+            { label: 'Format Shape…', run: () => setTab('shape') },
+            { label: 'Delete', run: removeShape },
+          ] : [
+            { label: 'Paste', run: pasteAny },
+            null,
+            { label: 'Add Text Box', run: () => addTextBox() },
+            { label: 'Shapes…', run: () => setTab('insert') },
+            { label: 'Picture…', run: () => choosePicture(null) },
+            null,
+            { label: 'New Slide', run: () => ops.add() },
+            { label: 'Duplicate Slide', run: () => ops.duplicate() },
+            { label: 'Background…', run: () => setTab('backgrounds') },
+          ]} />,
+        document.body,
+      )}
       <input ref={shapePicRef} type="file" accept="image/*" hidden onChange={(e) => {
         const f = e.target.files?.[0];
         e.target.value = '';
@@ -3018,6 +3323,51 @@ function SongNav({ deck, secOf, idx, titleOf, onSong, onPart }: {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The word under a point on the screen (right-click on words), or null. */
+function wordAtPoint(x: number, y: number): string | null {
+  const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  const p = d.caretPositionFromPoint?.(x, y);
+  const r = p ? null : document.caretRangeFromPoint?.(x, y);
+  const node = p?.offsetNode ?? r?.startContainer, at = p?.offset ?? r?.startOffset ?? 0;
+  if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+  const t = node.textContent ?? '';
+  let a = at, z = at;
+  while (a > 0 && /[\p{L}\p{N}'’-]/u.test(t[a - 1]!)) a--;
+  while (z < t.length && /[\p{L}\p{N}'’-]/u.test(t[z]!)) z++;
+  return t.slice(a, z) || null;
+}
+
+/** The right-click menu on the slide: a format bar for words on top, then what can be done with what was clicked. */
+function SlideContextMenu({ at, items, bar, onClose }: {
+  at: { x: number; y: number }; items: ({ label: string; run: () => void } | null)[]; bar: ReactNode; onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current, w = el?.offsetWidth ?? 260, h = el?.offsetHeight ?? 300;
+    setPos({ left: Math.max(8, Math.min(at.x, window.innerWidth - w - 8)), top: Math.max(8, Math.min(at.y - (bar ? 52 : 0), window.innerHeight - h - 8)) });
+  }, [at, bar]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[85]" onMouseDown={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
+      <div ref={box} role="menu" aria-label="Slide menu" className="absolute flex flex-col gap-1.5" style={{ left: pos?.left ?? at.x, top: pos?.top ?? at.y, visibility: pos ? 'visible' : 'hidden' }}
+        onMouseDown={(e) => { e.stopPropagation(); if (!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) e.preventDefault(); }}>
+        {bar && <div className="card w-fit">{bar}</div>}
+        <div className="card py-1 w-64 max-h-[70vh] overflow-auto">
+          {items.map((it, i) => it ? (
+            <button key={i} type="button" role="menuitem" className="w-full text-left px-3 py-1.5 text-sm hover:bg-raised"
+              onClick={() => { onClose(); it.run(); }}>{it.label}</button>
+          ) : <div key={i} className="my-1 border-t border-line/50" />)}
+        </div>
+      </div>
     </div>
   );
 }

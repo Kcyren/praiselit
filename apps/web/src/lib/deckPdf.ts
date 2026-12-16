@@ -1,8 +1,8 @@
 /** PDF of the slides: each slide is painted like it looks on screen, one per page. No print window, works offline. */
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
-import { SHAPE_POINTS } from '../components/SlideView';
-import { boxText, freeText, holdsPicture, pictureCrop, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
+import { SHADOW, dashArray, drawShapeOn } from './shapeDraw';
+import { boxText, freeText, holdsPicture, pictureCrop, withAlpha, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -178,16 +178,54 @@ async function paint(c: CanvasRenderingContext2D, slide: DeckSlide, base: SlideS
     const lines: Row[] = b.text.split('\n').map((line, i) => {
       const look = b.looks?.[i];
       n = look?.list === 'number' ? n + 1 : 0;
-      return listed(lineRow(line, look, b.spans?.[i], withLook(t0, look), b.color, 700, fs, { align: look?.align ?? b.align ?? 'center', max: b.w * W, lh, gap: 0 }), look, n);
+      return listed(lineRow(line, look, b.spans?.[i], withLook(t0, look), b.color, 700, fs, { align: look?.align ?? b.align ?? 'center', max: b.w * W - (b.fill || b.line ? pt(24) : 0), lh, gap: 0 }), look, n);
     });
-    const rows = await layout(c, lines, b.w * W, font);
+    // A box with a fill or border: room inside, the box drawn first (with its shadow), turned with the words.
+    const boxed = !!(b.fill || b.line), px = boxed ? pt(12) : 0, py = boxed ? pt(8) : 0;
+    const rows = await layout(c, lines, b.w * W - px * 2, font);
+    const bw = b.w * W, bh = rows.reduce((n, r) => n + r.size * r.lh, 0) + py * 2, bx = b.x * W, by0 = b.y * H;
     c.save();
+    const turn = (b.rot ?? 0) + (b.dir === 'v90' ? 90 : b.dir === 'v270' ? -90 : 0);
+    if (turn || b.flipH || b.flipV) {
+      c.translate(bx + bw / 2, by0 + bh / 2);
+      c.rotate((turn * Math.PI) / 180);
+      c.scale(b.flipH ? -1 : 1, b.flipV ? -1 : 1);
+      c.translate(-(bx + bw / 2), -(by0 + bh / 2));
+    }
+    const shade = () => {
+      if (b.shadow && b.shadow !== 'inner') { const [ox, oy, bl] = SHADOW[b.shadow]; c.shadowColor = b.shadowColor ?? 'rgba(0,0,0,.6)'; c.shadowOffsetX = pt(ox); c.shadowOffsetY = pt(oy); c.shadowBlur = pt(bl); }
+      else if (b.glow) { c.shadowColor = b.glow.color; c.shadowBlur = pt(b.glow.size) * 1.5; }
+    };
+    if (boxed) {
+      const p = new Path2D();
+      p.roundRect(bx, by0, bw, bh, b.radius ? pt(b.radius * 40) : 0);
+      shade();
+      if (b.fill) {
+        if (b.grad) {
+          const a = ((b.grad.angle - 90) * Math.PI) / 180, r = Math.hypot(bw, bh) / 2, cx = bx + bw / 2, cy = by0 + bh / 2;
+          const g = c.createLinearGradient(cx - Math.cos(a) * r, cy - Math.sin(a) * r, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+          g.addColorStop(0, withAlpha(b.fill, b.clear)); g.addColorStop(1, withAlpha(b.grad.to, b.clear));
+          c.fillStyle = g;
+        } else c.fillStyle = withAlpha(b.fill, b.clear);
+        c.fill(p);
+      }
+      c.shadowColor = 'transparent';
+      if (b.line) {
+        const lw = Math.max(1, pt(b.lineW ?? 1.5));
+        c.strokeStyle = b.line; c.lineWidth = lw;
+        const da = dashArray(b.dash, lw);
+        if (da) c.setLineDash(da);
+        c.stroke(p);
+        c.setLineDash([]);
+      }
+    }
     c.textBaseline = 'middle';
     c.textAlign = 'left';
-    if (style.shadow) { c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = pt(6); c.shadowOffsetY = pt(2); }
-    let by = b.y * H;
+    if (!boxed && (b.shadow || b.glow)) shade();
+    else if (!boxed && style.shadow) { c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = pt(6); c.shadowOffsetY = pt(2); }
+    let by = by0 + py;
     for (const r of rows) {
-      drawRow(c, r, r.align ?? 'center', b.x * W, (b.x + b.w) * W, by, b.color ?? style.color, font);
+      drawRow(c, r, r.align ?? 'center', bx + px, bx + bw - px, by, b.color ?? style.color, font);
       by += r.size * r.lh;
     }
     c.restore();
@@ -285,28 +323,8 @@ async function shapeImages(slide: DeckSlide, cache: Pictures): Promise<Pictures>
 /** A shape or picture frame, the same as on screen. */
 function drawShape(c: CanvasRenderingContext2D, sh: SlideShape, pics: Pictures) {
   const x = sh.x * W, y = sh.y * H, w = sh.w * W, h = sh.h * H;
-  const lw = sh.line ? Math.max(1, pt(sh.lineW ?? 2)) : 0;
-  c.save();
-  if (sh.kind === 'line') {
-    c.strokeStyle = sh.line ?? sh.fill ?? '#FFFFFF';
-    c.lineWidth = Math.max(1, pt(sh.lineW ?? 3));
-    c.lineCap = 'round';
-    c.beginPath(); c.moveTo(x, y + h / 2); c.lineTo(x + w, y + h / 2); c.stroke();
-    c.restore();
-    return;
-  }
-  const path = new Path2D();
-  const pts = SHAPE_POINTS[sh.kind];
-  if (pts) pts.split(' ').forEach((p, i) => { const [px, py] = p.split(',').map(Number) as [number, number]; const X = x + (px / 100) * w, Y = y + (py / 100) * h; if (i) path.lineTo(X, Y); else path.moveTo(X, Y); });
-  else if (sh.kind === 'ellipse') path.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-  else if (sh.kind === 'round') path.roundRect(x, y, w, h, Math.min(w, h) * 0.18);
-  else path.rect(x, y, w, h);
-  path.closePath();
-  if (sh.fill) { c.fillStyle = sh.fill; c.fill(path); }
   const img = sh.image && holdsPicture(sh.kind) ? pics.get(sh.image) : null;
-  if (img) {
-    c.save();
-    c.clip(path);
+  drawShapeOn(c, sh, x, y, w, h, pt, img ? () => {
     const cr = pictureCrop(sh);
     if (cr) {
       // Cropped: the kept part of the picture fills the frame.
@@ -316,10 +334,7 @@ function drawShape(c: CanvasRenderingContext2D, sh: SlideShape, pics: Pictures) 
       const k = sh.fit === 'contain' ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height);
       c.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
     }
-    c.restore();
-  }
-  if (lw) { c.strokeStyle = sh.line!; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(path); }
-  c.restore();
+  } : undefined);
 }
 
 /** One PDF page (16:9) per picture. */
