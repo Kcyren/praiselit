@@ -274,7 +274,9 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
   const stage = useRef<HTMLDivElement>(null);
   useSwipe(stage, { onNext: () => go(1, true), onPrev: () => go(-1, true) });
   const slide = deck[state.index];
-  const loopCountdown = autoStart ? startAt : null;
+  // The lineup's own time while it is ahead, otherwise the church's next service this week.
+  const loopCountdown = startAt;
+  const loopSchedule = church.loop.showCountdown ? church.profile : null;
 
   const openOutput = (kind: 'projector' | 'stream', look?: string) =>
     openOnSecondScreen(`/present/${id}?view=${kind}${look ? `&look=${look}` : ''}`, `psalter-${kind}-${id}`);
@@ -284,7 +286,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
       <div>
         {state.loop ? (
           <div className="relative rounded-lg overflow-hidden ring-1 ring-white/10" onClick={stopLoop}>
-            <WelcomeLoop slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} />
+            <WelcomeLoop slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} schedule={loopSchedule} />
             <div className="absolute top-2 left-2 pill bg-accent text-accent-ink">Welcome loop · tap to start</div>
           </div>
         ) : (
@@ -304,7 +306,7 @@ function Operator({ id, deck, style, setStyle, loopSlides, presenter }: {
     return (
       <CleanPresent onExit={() => setClean(false)} onNext={() => go(1, true)} onPrev={() => go(-1, true)} onBlack={toggleBlack} black={state.black}>
         {state.loop ? (
-          <div className="h-full w-full" onClick={stopLoop}><WelcomeLoop fill slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} /></div>
+          <div className="h-full w-full" onClick={stopLoop}><WelcomeLoop fill slides={loopSlides} church={church.profile} seconds={church.loop.seconds} countdownTo={loopCountdown} schedule={loopSchedule} /></div>
         ) : (
           <SlideStage fill slide={slide} slideKey={`${state.index}`} style={style} black={state.black} dir={state.dir} instant={instant} />
         )}
@@ -601,7 +603,7 @@ function OutputWindow({ id, deck, style, kind, look, loopSlides }: {
     <div className="fixed inset-0 bg-black cursor-none" onDoubleClick={() => void document.documentElement.requestFullscreen?.()}>
       <div className="h-full w-full">
         {logo ? (
-          <WelcomeLoop fill slides={state.loop ? loopSlides : [null]} church={church.profile} seconds={church.loop.seconds} countdownTo={state.loop ? startAt : null} />
+          <WelcomeLoop fill slides={state.loop ? loopSlides : [null]} church={church.profile} seconds={church.loop.seconds} countdownTo={state.loop ? startAt : null} schedule={state.loop && church.loop.showCountdown ? church.profile : null} />
         ) : clear ? (
           <SlideView fill slide={{ kind: 'blank', lines: [], itemIndex: 0 }} style={style} />
         ) : (

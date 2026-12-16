@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ChurchProfile } from '../lib/church';
+import { nextService, type ChurchProfile, type ServiceSchedule } from '../lib/church';
 import { isDesigned, type LoopSlide } from '../lib/welcomeDeck';
 import { SlideView } from './SlideView';
 import { AnnouncementSlide } from './AnnouncementSlide';
@@ -12,16 +12,20 @@ export const fmtCountdown = (ms: number) => {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
 
-/** "Service starts in 04:32" text, updated every second (null when not within 6 hours). */
-function Countdown({ to, render }: { to: Date | null; render: (text: string | null) => React.ReactNode }) {
+/** "Sunday Service starts in 04:32": the lineup's own time while it is still ahead, otherwise the next service in the
+ *  church's week (worked out from today's date and the clock). Updated every second; nothing when over 6 hours away. */
+function Countdown({ to, schedule, render }: { to: Date | null; schedule?: ServiceSchedule | null; render: (text: string | null, label: string) => React.ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
+  const on = !!to || !!schedule;
   useEffect(() => {
-    if (!to) return;
+    if (!on) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [to]);
-  const left = to ? to.getTime() - now : -1;
-  return <>{render(left > 0 && left < 6 * 3600_000 ? fmtCountdown(left) : null)}</>;
+  }, [on]);
+  const next = to && to.getTime() > now ? { at: to, name: undefined } : schedule ? nextService(schedule, new Date(now)) : null;
+  const left = next ? next.at.getTime() - now : -1;
+  const label = next?.name ? `${next.name} starts in` : 'Service starts in';
+  return <>{render(left > 0 && left < 6 * 3600_000 ? fmtCountdown(left) : null, label)}</>;
 }
 
 /**
@@ -30,13 +34,15 @@ function Countdown({ to, render }: { to: Date | null; render: (text: string | nu
  * Only the small countdown re-renders every second (not the pictures).
  */
 export function WelcomeLoop({
-  slides, church, seconds, countdownTo, index: controlled, className = '', fill = false,
+  slides, church, seconds, countdownTo, schedule, index: controlled, className = '', fill = false,
 }: {
   /** null = the church welcome slide; or slides designed in the slide editor. */
   slides: LoopSlide[];
   church: ChurchProfile;
   seconds: number;
   countdownTo?: Date | null;
+  /** The church's week of services: the countdown counts to the next one (when the lineup has no time ahead). */
+  schedule?: ServiceSchedule | null;
   /** Show this slide instead of changing by itself. */
   index?: number;
   className?: string;
@@ -56,19 +62,20 @@ export function WelcomeLoop({
     <div className={`${fill ? 'h-full w-full' : ''} ${className}`}>
       <Countdown
         to={countdownTo ?? null}
-        render={(text) => (
+        schedule={schedule}
+        render={(text, label) => (
           <div key={`${at}`} className={fill ? 'h-full w-full' : undefined} style={{ animation: 'ps-fade-in 700ms ease-out' }}>
             {isDesigned(cur) ? (
               <div className={`relative ${fill ? 'h-full w-full' : ''}`}>
                 <SlideView slide={cur.deck} style={cur.style} animate fill={fill} />
                 {text && (
                   <div className="absolute inset-x-0 bottom-0 text-center font-semibold" style={{ fontSize: 'clamp(12px, 2.2vmin, 28px)', padding: '0.6vmin', background: 'rgba(0,0,0,.45)', color: '#fff' }}>
-                    Service starts in <span className="font-mono">{text}</span>
+                    {label} <span className="font-mono">{text}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <AnnouncementSlide item={cur} church={church} countdown={text} fill={fill} />
+              <AnnouncementSlide item={cur} church={church} countdown={text} countdownLabel={label} fill={fill} />
             )}
           </div>
         )}

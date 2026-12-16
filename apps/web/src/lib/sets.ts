@@ -307,9 +307,32 @@ export interface SlideShape {
   fit?: 'cover' | 'contain';
   /** In front of the words (unset: behind them). */
   front?: boolean;
+  /** The picture's own width ÷ height. */
+  ar?: number;
+  /** The part of the picture shown: shares cut off its left, top, right and bottom. Resizing keeps the
+   *  picture's shape (it gets smaller or bigger); cropping trims its edges. */
+  crop?: [number, number, number, number];
 }
 /** Shapes that can hold a picture. */
 export const holdsPicture = (k: ShapeKind) => k === 'frame' || k === 'rect' || k === 'round' || k === 'ellipse';
+
+/** A slide is 16:9: a box's width ÷ height on screen. */
+export const boxAspect = (w: number, h: number) => (w * 16) / (h * 9);
+
+/** The crop that fills a frame with a picture, cutting what sticks out equally on both sides. */
+export function coverCrop(ar: number, frameAr: number): [number, number, number, number] {
+  if (!(ar > 0) || !(frameAr > 0)) return [0, 0, 0, 0];
+  const r = (v: number) => Math.round(v * 10000) / 10000;
+  if (ar > frameAr) { const cut = r((1 - frameAr / ar) / 2); return [cut, 0, cut, 0]; }
+  const cut = r((1 - ar / frameAr) / 2);
+  return [0, cut, 0, cut];
+}
+
+/** The part of a shape's picture to show (shares of the picture), or null to fit it the old way. */
+export function pictureCrop(s: SlideShape): [number, number, number, number] | null {
+  if (!s.image || s.fit === 'contain' || !s.crop) return null;
+  return s.crop;
+}
 
 /** Where the words sit across a box or line. Justify: both edges even (lines that wrap). */
 export type Align = 'left' | 'center' | 'right' | 'justify';

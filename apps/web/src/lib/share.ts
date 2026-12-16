@@ -26,7 +26,7 @@ export interface SharedSet {
   /** A whole personal song collection: import adds the songs only. */
   library?: boolean;
   /** Leader's church (Church profile): shown on the livestream overlay. */
-  church?: { name: string; color: string };
+  church?: { name: string; color: string; countdown?: boolean; serviceTime?: string; services?: import('./church').ServiceSlot[] };
   /** Live only: the leader's slide look and the exact slides. */
   style?: Partial<SlideStyle>;
   deck?: DeckSlide[];

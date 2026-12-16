@@ -752,7 +752,7 @@ function BigLyrics({ pos, slide, at = -1, parsed, title, artist, slides, style, 
       >
         <div ref={swipeBox} className="relative h-full w-full">
           {showLoop ? (
-            <WelcomeLoop slides={loopSlides.length ? loopSlides : [null]} church={loopChurch} seconds={set?.loop?.seconds ?? 8} countdownTo={startAt} fill />
+            <WelcomeLoop slides={loopSlides.length ? loopSlides : [null]} church={loopChurch} seconds={set?.loop?.seconds ?? 8} countdownTo={startAt} schedule={set?.church?.countdown ? set.church : null} fill />
           ) : (
             <SlideStage
               fill

@@ -1,6 +1,6 @@
 /** PowerPoint (.pptx) export, same layout as the on-screen slides. Loaded on demand. */
 import { renderLoopStill } from './loops';
-import { boxText, freeText, holdsPicture, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
+import { boxText, freeText, holdsPicture, pictureCrop, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type TextLook } from './sets';
 import { renderDesign } from './designs';
 import { safeName, saveFile } from './saveFile';
 import { textOn, type ChurchProfile } from './church';
@@ -23,12 +23,32 @@ function gradientPicture(bg: Extract<SlideBackground, { kind: 'gradient' }>): st
 
 const hex = (c: string) => c.replace('#', '').toUpperCase();
 
+/** A cropped picture: just the part kept, as its own picture (PowerPoint then shows it as cropped in Psalter). */
+async function cropPicture(src: string, cr: [number, number, number, number]): Promise<string> {
+  const img = await new Promise<HTMLImageElement | null>((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  if (!img || !img.width) return src;
+  const sx = cr[0] * img.width, sy = cr[1] * img.height;
+  const sw = Math.max(1, (1 - cr[0] - cr[2]) * img.width), sh = Math.max(1, (1 - cr[1] - cr[3]) * img.height);
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw);
+  c.height = Math.round(sh);
+  c.getContext('2d')!.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return src.startsWith('data:image/png') ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
+}
+
 export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileName: string, church?: ChurchProfile): Promise<void> {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
   pres.title = fileName;
   pres.company = 'Psalter';
+
+  // Cropped pictures in frames: cut once, before the slides are made.
+  const cropped = new Map<SlideShape, string>();
+  for (const sl of deck) for (const sh of (sl.shapes ?? []) as SlideShape[]) {
+    const cr = holdsPicture(sh.kind) ? pictureCrop(sh) : null;
+    if (cr && sh.image) cropped.set(sh, await cropPicture(sh.image, cr));
+  }
 
   // Background images are rendered once per distinct background (lyrics vs cover theme).
   const bgCache = new Map<string, string | null>();
@@ -122,7 +142,9 @@ export async function exportPptx(deck: DeckSlide[], mainStyle: SlideStyle, fileN
           continue;
         }
         if (sh.image && holdsPicture(sh.kind)) {
-          slide.addImage({ data: sh.image, ...pos, sizing: { type: sh.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h }, rounding: sh.kind === 'ellipse' || undefined });
+          const cut = cropped.get(sh);
+          if (cut) slide.addImage({ data: cut, ...pos, rounding: sh.kind === 'ellipse' || undefined });
+          else slide.addImage({ data: sh.image, ...pos, sizing: { type: sh.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h }, rounding: sh.kind === 'ellipse' || undefined });
           if (sh.line) slide.addShape(sh.kind === 'ellipse' ? kinds.ellipse : kinds.rect, { ...pos, fill: { type: 'none' }, line });
           continue;
         }

@@ -21,7 +21,7 @@ import {
   Shapes, Frame, BringToFront, SendToBack, Move, RectangleHorizontal as RectIcon, Triangle, Star, ArrowRight as ArrowShape, Slash, RectangleEllipsis, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   Rows3, Search, Replace, Music, Maximize2, Minimize2, StickyNote, PanelBottom, CalendarClock, Omega, Image, Palette, PaintBucket, Ratio,
   Presentation, MonitorPlay, Radio, EyeOff, Eye, WholeWord, Accessibility, LayoutGrid, BookOpenText, RectangleHorizontal,
-  ZoomIn, ZoomOut, Maximize, Contrast, Keyboard, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
+  ZoomIn, ZoomOut, Maximize, Contrast, Crop, Keyboard, LifeBuoy, ChevronDown, Sparkles, Merge, Clock, Timer, Layers, PanelLeft,
   Check, CloudOff, FileText, Loader2, Minus, Square, ChevronUp, FileImage, FolderPlus, Clapperboard, Images, FolderOpen, Inbox, SlidersHorizontal, Blend, ChevronLeft, ChevronRight, AlertTriangle, Heading, SquareDashed, CaseSensitive,
   Plane, Feather, ArrowUpFromLine, ArrowDownToLine, ScanLine, ZoomIn as ZoomInIcon, Activity, Focus, ArrowLeft, ArrowRight, ArrowDown, UnfoldVertical, FoldVertical,
   MoveHorizontal, Columns2, Rows2, Circle, Bird, Aperture, Expand, Shrink, UnfoldHorizontal, MoveVertical, FlipHorizontal2, FlipVertical2,
@@ -40,14 +40,14 @@ import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
 import {
   BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, fieldOf, fieldText, freeText, richOf, withLook, withRich, type Align, type Rich, type TextField, type TextLook, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
-  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition, holdsPicture, type ShapeKind, type SlideShape,
+  type DeckSlide, type FreeBox, type SlideBackground, type SlideStyle, type TextAnim, type SlideTransition, boxAspect, coverCrop, holdsPicture, type ShapeKind, type SlideShape,
 } from '../lib/sets';
 import { DESIGNS } from '../lib/designs';
 import { MSG_KINDS, insertMessage, isMessage, messageItem, sectionOf, syncMessage, type MessageDraft, type MsgKind } from '../lib/message';
 import { MessageSheet, MsgIcon } from '../components/MessageSheet';
 import { Sheet } from './SongPage';
 import { SlideView, flushTyping, fontStack, readRows } from '../components/SlideView';
-import { CHAR_FIELDS, caseRanges, cleanLook, formatRanges, fromClip, fromLines, plainRich, textClip, toLines, wordAt, type Fmt } from '../lib/richText';
+import { CHAR_FIELDS, caseRanges, markCopied, cleanLook, formatRanges, fromClip, fromLines, plainRich, textClip, toLines, wordAt, type Fmt } from '../lib/richText';
 import { SlideStage } from '../components/SlideStage';
 import { DesignPanel } from '../components/SlideDesigner';
 import { SongPicker } from '../components/SongPicker';
@@ -77,6 +77,13 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** Insert → Shapes. */
+/** Text box styles (Insert → Text Box, Home → Styles): sizes are shares of the slide's font size. */
+type TextKind = 'heading' | 'sub' | 'text';
+const TEXT_KINDS: Record<TextKind, { label: string; sub: string; scale: number; bold: boolean }> = {
+  heading: { label: 'Heading', sub: 'Big and bold', scale: 1.35, bold: true },
+  sub: { label: 'Subheading', sub: 'Medium size', scale: 1, bold: false },
+  text: { label: 'Text', sub: 'Normal words', scale: 0.75, bold: false },
+};
 const SHAPE_KINDS: [ShapeKind, string][] = [
   ['rect', 'Rectangle'], ['round', 'Rounded rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['arrow', 'Arrow'], ['star', 'Star'], ['line', 'Line'], ['frame', 'Picture frame'],
 ];
@@ -351,15 +358,19 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   /** What the formatting buttons change: the clicked box or text box (null: the whole slide). */
   const tgt: string | null = freeBox ? `free:${freeBox.id}` : boxOn;
   /** Insert → Text box: a new box in the middle of the slide, ready to type in. */
-  const addTextBox = () => {
+  /** A new text box: a heading, a subheading or plain text (sizes from the slide's own font size). */
+  const addTextBox = (kind: TextKind = 'text', text = '') => {
     if (!slide) return ops.add('note');
     const id = uid();
-    const fb: FreeBox = { id, text: '', x: 0.3, y: 0.42, w: 0.4, size: Math.round(look.fontSize * 0.75) };
+    const ts = textStyle(kind);
+    const lines = text.split('\n').length;
+    const fb: FreeBox = { id, text, x: kind === 'text' && text ? 0.15 : 0.3, y: Math.max(0.05, 0.42 - lines * 0.03), w: kind === 'text' && text ? 0.7 : 0.4, size: ts.fontSize, ...(ts.bold ? { bold: true } : {}) };
     edit((d) => { d[idx] = { ...d[idx]!, boxes: [...(d[idx]!.boxes ?? []), fb] }; return d; });
     setFreeSel(id);
     setFocusBox(null);
-    window.setTimeout(() => document.querySelector<HTMLElement>(`main [data-free="${id}"]`)?.focus(), 80);
+    if (!text) window.setTimeout(() => document.querySelector<HTMLElement>(`main [data-free="${id}"]`)?.focus(), 80);
   };
+  const textStyle = (kind: TextKind) => ({ fontSize: Math.round(look.fontSize * TEXT_KINDS[kind].scale), bold: TEXT_KINDS[kind].bold });
   // Words highlighted in a box (heading, words or a text box): formatting changes only those words
   // (whole lines highlighted: those lines).
   const [selRanges, setSelRanges] = useState<{ tgt: string; ranges: { line: number; from: number; to: number }[] } | null>(null);
@@ -375,6 +386,10 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const [shapeSel, setShapeSel] = useState<string | null>(null);
   useEffect(() => setShapeSel(null), [idx]);
   const shape = shapeSel ? slide?.shapes?.find((s) => s.id === shapeSel) : undefined;
+  // Cropping the picked shape's picture (Picture → Crop).
+  const [cropSel, setCropSel] = useState<string | null>(null);
+  const cropping = !!shape && cropSel === shape.id;
+  useEffect(() => { if (cropSel && cropSel !== shapeSel) setCropSel(null); }, [cropSel, shapeSel]);
   useEffect(() => {
     const h = () => {
       const s = window.getSelection();
@@ -453,7 +468,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const fields: TextField[] = box ? [fieldOf(s.kind, box)] : ['title', 'subtitle', 'lines'];
     return fields.reduce((n, fl) => withRich(n, fl, plainRich(richOf(n, fl), f)), s);
   };
-  const fmt = (patch: FmtPatch, scIn?: 'slide' | 'song' | 'all') => {
+  const fmt = (patch: FmtPatch, scIn?: 'slide' | 'song' | 'all', wholeLine = false) => {
     const sc = scIn ?? scope;
     if (!slide && sc === 'slide') return;
     const scripted = 'script' in patch, listed = 'list' in patch;
@@ -465,7 +480,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     let rg = here && tgt ? ranges : null;
     if (here && tgt && !rg?.length && caretNow && Object.keys(f).length) {
       const line = tgtLines[caretNow.line] ?? '';
-      const onlyLine = Object.keys(f).every((k) => k === 'align' || k === 'list');
+      const onlyLine = wholeLine || Object.keys(f).every((k) => k === 'align' || k === 'list');
       if (onlyLine) rg = [{ line: caretNow.line, from: 0, to: line.length }];
       else if (caretWord) rg = [{ line: caretNow.line, ...caretWord }];
       else if (tgtNow) {
@@ -661,7 +676,7 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   // Clipboard (slides)
   const [clip, setClip] = useState<DeckSlide | null>(null);
   const slideClipAt = useRef(0);
-  const copySlide = () => { if (!slide) return; slideClipAt.current = Date.now(); setClip({ ...slide, lines: [...slide.lines] }); };
+  const copySlide = () => { if (!slide) return; slideClipAt.current = Date.now(); setClip({ ...slide, lines: [...slide.lines] }); markCopied([slide.title, ...slide.lines].filter(Boolean).join('\n')); };
   // (shapes are copied with copyShape, below)
   /** A copy of a text box on this slide (Ctrl+D, or Ctrl+V after copying a text box). */
   const pasteBox = (b: FreeBox) => {
@@ -719,11 +734,14 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   const placePicture = async (file: File) => {
     const image = await compressImage(file, 1600);
     const into = picFor.current;
-    if (into) return setShapes((l) => l.map((s) => (s.id === into ? { ...s, image, fit: s.fit ?? 'cover' } : s)));
+    picFor.current = null;
     const img = await new Promise<HTMLImageElement>((res) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => res(i); i.src = image; });
+    const ar = img.width && img.height ? Math.round((img.width / img.height) * 10000) / 10000 : undefined;
+    // Into a frame: the picture fills it (cut equally at the sides), and can be cropped or resized after.
+    if (into) return setShapes((l) => l.map((s) => (s.id === into ? { ...s, image, ar, fit: s.fit ?? 'cover', crop: ar ? coverCrop(ar, boxAspect(s.w, s.h)) : undefined } : s)));
     let w = 0.4, h = w * (16 / 9) * ((img.height || 3) / (img.width || 4));
     if (h > 0.8) { w *= 0.8 / h; h = 0.8; }
-    addShape('frame', { image, fit: 'cover', x: (1 - w) / 2, y: (1 - h) / 2, w, h });
+    addShape('frame', { image, ar, crop: [0, 0, 0, 0], fit: 'cover', x: (1 - w) / 2, y: (1 - h) / 2, w, h });
   };
   /** Put the picked text box or shape at a side or the middle of the slide. */
   const placeOnSlide = (where: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
@@ -741,7 +759,16 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     say('Click a text box or a shape first.');
   };
   const removeShape = () => { if (!shape) return; setShapes((l) => l.filter((s) => s.id !== shape.id)); setShapeSel(null); };
-  const copyShape = () => { if (!shape) return; textClip.shape = { ...shape }; textClip.box = null; textClip.rich = null; textClip.at = Date.now(); say('Shape copied. Press Ctrl+V for a copy.'); };
+  const copyShape = () => { if (!shape) return; textClip.shape = { ...shape }; textClip.box = null; textClip.rich = null; textClip.at = Date.now(); markCopied(''); say('Shape copied. Press Ctrl+V for a copy.'); };
+  /** The whole picture again: no crop, the frame takes the picture's own shape (same width). */
+  const resetPicture = () => {
+    if (!shape?.image) return;
+    setCropSel(null);
+    const ar = shape.ar;
+    if (!ar) return patchShape({ fit: 'contain', crop: undefined });
+    const h = (shape.w * 16) / 9 / ar;
+    patchShape({ fit: 'cover', crop: [0, 0, 0, 0], h, y: shape.y + (shape.h - h) / 2 });
+  };
   const pasteShape = (s: SlideShape) => {
     const near = slide?.shapes?.some((x) => Math.abs(x.x - s.x) < 0.01 && Math.abs(x.y - s.y) < 0.01);
     const n = { ...s, id: uid(), x: near ? Math.min(0.9, s.x + 0.03) : s.x, y: near ? Math.min(0.9, s.y + 0.05) : s.y };
@@ -750,6 +777,28 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   };
 
   /** Ctrl+V on the slide: a copied shape, text box or words if they were copied last, else the copied slide. */
+  /** Ctrl+V on the slide (not typing in a box): words or a picture copied outside Psalter become a new text box
+   *  or picture; what was copied in Psalter pastes as before. */
+  const pasteWait = useRef(0);
+  const pasteOutside = useRef<(e: ClipboardEvent) => void>(() => undefined);
+  pasteOutside.current = (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return;
+    if (!pasteWait.current && !t?.closest?.('main')) return;
+    pasteWait.current = 0;
+    const cd = e.clipboardData;
+    const pic = [...(cd?.files ?? [])].find((f) => f.type.startsWith('image/'));
+    const text = (cd?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+    e.preventDefault();
+    if (pic && slide) { picFor.current = null; void placePicture(pic); return; }
+    if (text && slide && text !== (textClip.plain ?? '').trim()) { addTextBox('text', text); say('Pasted into a new text box.'); return; }
+    pasteAny();
+  };
+  useEffect(() => {
+    const h = (e: ClipboardEvent) => pasteOutside.current(e);
+    document.addEventListener('paste', h);
+    return () => document.removeEventListener('paste', h);
+  }, []);
   const pasteAny = () => {
     if (textClip.at > slideClipAt.current && slide) {
       if (textClip.shape) return pasteShape(textClip.shape);
@@ -1040,6 +1089,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     if (e.key === 'Escape') {
       if (fileOpen) setFileOpen(false);
       else if (view === 'reading') setView('normal');
+      else if (cropping) setCropSel(null);
+      else if (shape && !typing) setShapeSel(null);
       else if (pane) setPane(null);
       return;
     }
@@ -1070,7 +1121,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removeShape(); return; }
       if (mod && k.toLowerCase() === 'c') { e.preventDefault(); copyShape(); return; }
       if (mod && k.toLowerCase() === 'd') { e.preventDefault(); pasteShape(shape); return; }
-      if (k === 'Escape') { setShapeSel(null); return; }
+      if (k === 'Escape') { if (cropping) setCropSel(null); else setShapeSel(null); return; }
+      if (k === 'Enter' && cropping) { setCropSel(null); return; }
     }
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -1081,12 +1133,19 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
       textClip.rich = null;
       textClip.shape = null;
       textClip.at = Date.now();
+      markCopied(freeBox.text);
       say('Text box copied. Press Ctrl+V for a copy.');
       return;
     }
     if (mod && e.key.toLowerCase() === 'c') { copySlide(); return; }
     if (mod && e.key.toLowerCase() === 'x') { cutSlide(); return; }
-    if (mod && e.key.toLowerCase() === 'v') { pasteAny(); return; }
+    if (mod && e.key.toLowerCase() === 'v') {
+      // The paste event says what was copied (words or a picture from outside Psalter); if none comes, paste ours.
+      const at = Date.now();
+      pasteWait.current = at;
+      window.setTimeout(() => { if (pasteWait.current === at) { pasteWait.current = 0; pasteAny(); } }, 250);
+      return;
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && freeBox) {
       // A picked text box (not being typed in) goes, not the slide.
       e.preventDefault();
@@ -1170,8 +1229,10 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <Group label="Picture">
                 <BigBtn icon={<Image size={22} />} label={shape.image ? 'Change' : 'Picture'} sub={shape.image ? 'picture' : 'in the shape'} onClick={() => choosePicture(shape.id)} />
                 <div className="flex flex-col gap-0.5">
-                  <SmallBtn icon={<Maximize size={15} />} label="Fill the frame" active={!!shape.image && (shape.fit ?? 'cover') === 'cover'} disabled={!shape.image} onClick={() => patchShape({ fit: 'cover' })} title="The picture covers the frame (its edges may be cut)" />
-                  <SmallBtn icon={<Minimize2 size={15} />} label="Whole picture" active={shape.fit === 'contain'} disabled={!shape.image} onClick={() => patchShape({ fit: 'contain' })} title="The whole picture shows inside the frame" />
+                  <SmallBtn icon={<Crop size={15} />} label={cropping ? 'Done cropping' : 'Crop'} active={cropping} disabled={!shape.image || shape.fit === 'contain'} onClick={() => setCropSel(cropping ? null : shape.id)} title="Crop: drag the black handles to trim the picture's edges. Resizing (white handles) makes the whole picture smaller or bigger" />
+                  <SmallBtn icon={<RotateCcw size={15} />} label="Reset picture" disabled={!shape.image} onClick={resetPicture} title="Show the whole picture again, uncropped, at its own shape" />
+                  <SmallBtn icon={<Maximize size={15} />} label="Fill the frame" active={!!shape.image && (shape.fit ?? 'cover') === 'cover'} disabled={!shape.image} onClick={() => patchShape({ fit: 'cover', ...(shape.ar ? { crop: coverCrop(shape.ar, boxAspect(shape.w, shape.h)) } : {}) })} title="The picture covers the frame (its edges may be cut)" />
+                  <SmallBtn icon={<Minimize2 size={15} />} label="Whole picture" active={shape.fit === 'contain'} disabled={!shape.image} onClick={() => { setCropSel(null); patchShape({ fit: 'contain' }); }} title="The whole picture shows inside the frame" />
                   <SmallBtn icon={<Trash2 size={15} />} label="Remove picture" disabled={!shape.image} onClick={() => patchShape({ image: undefined })} />
                 </div>
               </Group>
@@ -1274,6 +1335,17 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 </div>
               </div>
             </Group>
+            <Group label="Styles">
+              <Menu trigger={(open) => <BigBtn icon={<Heading size={22} />} label="Styles" caret onClick={open} title="Heading, Subheading or Text: for the highlighted lines, the line with the cursor, or the picked text box" />}>
+                {(close) => (
+                  <div className="p-1 w-60">
+                    {(Object.keys(TEXT_KINDS) as TextKind[]).map((k) => (
+                      <MenuRow key={k} label={TEXT_KINDS[k].label} sub={TEXT_KINDS[k].sub} onClick={() => { const t = textStyle(k); fmt({ fontSize: t.fontSize, bold: t.bold }, undefined, true); close(); }} />
+                    ))}
+                  </div>
+                )}
+              </Menu>
+            </Group>
             <Group label="Drawing">
               <div className="flex flex-col gap-0.5">
                 {shapesMenu(false)}
@@ -1305,7 +1377,13 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
             </Group>
             <Group label="Illustrations">{shapesMenu(true)}</Group>
             <Group label="Text">
-              <BigBtn icon={<SquareDashed size={22} />} label="Text Box" onClick={addTextBox} title="A text box you can type in, move and widen anywhere on the slide" />
+              <Menu trigger={(open) => <BigBtn icon={<SquareDashed size={22} />} label="Text Box" caret onClick={open} title="A text box you can type in, move and widen anywhere on the slide" />}>
+                {(close) => (
+                  <div className="p-1 w-56">
+                    {(Object.keys(TEXT_KINDS) as TextKind[]).map((k) => <MenuRow key={k} label={TEXT_KINDS[k].label} sub={TEXT_KINDS[k].sub} onClick={() => { addTextBox(k); close(); }} />)}
+                  </div>
+                )}
+              </Menu>
               <BigBtn icon={<Heading size={22} />} label="Title" onClick={() => ops.add('title')} />
               <BigBtn icon={<PanelBottom size={22} />} label="Footer" onClick={() => {
                 if (!slide) return;
@@ -1890,10 +1968,11 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                         onSay={say}
                         typingLook={typingLook}
                         markedShape={shape?.id ?? null}
+                        cropShape={cropping ? shape!.id : null}
                         onShapes={(shapes) => edit((d) => { d[idx] = { ...d[idx]!, shapes: shapes.length ? shapes : undefined }; return d; })}
                         onPickShape={pickShape}
                         onShapePicture={(id) => choosePicture(id)}
-                        onAddText={addTextBox}
+                        onAddText={() => addTextBox()}
                         markedFree={freeBox?.id ?? null}
                         onBoxes={(boxes, done) => {
                           if (!boxes.some((b) => b.id === freeSel)) setFreeSel(null);

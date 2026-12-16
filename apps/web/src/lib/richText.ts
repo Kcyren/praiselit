@@ -98,7 +98,14 @@ export function relLook(want: TextLook, line: TextLook): BoxLook | null {
 /** Words copied from a slide, with how each letter looks (so pasting keeps size, bold, font, colour…). */
 export interface ClipLine { text: string; align?: Align; marks: TextLook[] }
 /** What was copied last in the slide editor: words with their looks, and/or a whole text box. */
-export const textClip: { rich: { text: string; lines: ClipLine[] } | null; box: FreeBox | null; shape?: SlideShape | null; at: number } = { rich: null, box: null, shape: null, at: 0 };
+export const textClip: { rich: { text: string; lines: ClipLine[] } | null; box: FreeBox | null; shape?: SlideShape | null; at: number; plain?: string } = { rich: null, box: null, shape: null, at: 0 };
+
+/** Something was copied in Psalter: remember its words, and put them on the computer's clipboard, so a
+ *  paste can tell it from words or pictures copied in other programs. */
+export function markCopied(plain: string): void {
+  textClip.plain = plain;
+  void navigator.clipboard?.writeText(plain).catch(() => undefined);
+}
 
 /** Copied lines, worked out against the box they came from. */
 export function toClip(lines: RLine[], base: TextLook): ClipLine[] {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { textFxEase } from '../lib/fx';
-import { boxText, freeText, holdsPicture, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
-import { fromClip, fromLines, replaceRange, sliceLines, textClip, toClip, toLines, type ClipLine } from '../lib/richText';
+import { boxAspect, boxText, coverCrop, freeText, holdsPicture, pictureCrop, linePieces, richOf, withLook, withRich, cssBackground, styleFor, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type FreeBox, type Span, type SlideStyle, type TextField, type TextLook } from '../lib/sets';
+import { fromClip, fromLines, markCopied, replaceRange, sliceLines, textClip, toClip, toLines, type ClipLine } from '../lib/richText';
 import { isLive, renderDesign } from '../lib/designs';
 import { uid } from '../lib/db';
 import { LiveBackground } from './LiveBackground';
@@ -190,6 +190,7 @@ function EditText({ value, onSave, className, style, placeholder, box, marked, l
     textClip.box = null;
     textClip.shape = null;
     textClip.at = Date.now();
+    textClip.plain = plain;
     e.preventDefault();
     e.clipboardData.setData('text/plain', plain);
     if (cut) document.execCommand('delete');
@@ -434,13 +435,15 @@ function placeCaret(el: HTMLElement, anchor: number, focus: number) {
 }
 
 /** 16:9 slide rendered with the same proportions as the exported PPTX (13.33in wide). */
-export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false, marked, onBoxWidth, markedFree, onBoxes, onSay, typingLook, markedShape, onShapes, onPickShape, onShapePicture, onAddText }: {
+export function SlideView({ slide, style: baseStyle, black, className = '', animate = false, liveBg, onEdit, playKey, fill = false, marked, onBoxWidth, markedFree, onBoxes, onSay, typingLook, markedShape, cropShape, onShapes, onPickShape, onShapePicture, onAddText }: {
   /** Editor: a short message for the person (a text box was copied…). */
   onSay?: (t: string) => void;
   /** Editor: a look set with only the cursor in a box ("head", "body", "free:<id>"): the next words typed get it. */
   typingLook?: { tgt: string; look: BoxLook; key: number } | null;
   /** Editor: the picked shape or picture frame. */
   markedShape?: string | null;
+  /** This shape's picture is being cropped: the handles trim its edges instead of resizing it. */
+  cropShape?: string | null;
   /** Editor: the slide's shapes changed (moved, resized). */
   onShapes?: (shapes: SlideShape[]) => void;
   /** Editor: a shape was clicked (null: none). */
@@ -541,7 +544,7 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     textClip.shape = null;
     textClip.at = Date.now();
     textClip.rich = { text: fb.text, lines: toClip(toLines(fb.text, fb.looks, fb.spans), { ...freeText(style, fb), font: fb.font ?? style.font }) };
-    void navigator.clipboard?.writeText(fb.text).catch(() => undefined);
+    markCopied(fb.text);
     onSay?.('Text box copied. Click the slide (not in a box) and press Ctrl+V for a copy, or Ctrl+V in a box for its words.');
   };
   /** A copy of a text box, a little lower and to the right, ready to move. */
@@ -660,6 +663,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
   };
   // ---- shapes and picture frames ----
   const [shapeDrag, setShapeDrag] = useState<SlideShape | null>(null);
+  /** Pictures' own width ÷ height, learnt as they load (for pictures placed before it was saved). */
+  const picAr = useRef(new Map<string, number>());
   /** Move a shape (drag it) or resize it (drag a handle: n, s, e, w or a corner). */
   const dragShape = (sh: SlideShape, how: string) => (e: React.PointerEvent) => {
     if (!onShapes) return;
@@ -668,15 +673,43 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
     (document.activeElement as HTMLElement | null)?.blur?.();
     onPickShape?.(sh.id);
     const x0 = e.clientX, y0 = e.clientY;
+    // A picture that fills its frame: work out which part of it shows, so resizing never zooms it.
+    const pic = !!sh.image && holdsPicture(sh.kind) && sh.fit !== 'contain';
+    const ar = sh.ar ?? picAr.current.get(sh.id);
+    const base: SlideShape = pic && !sh.crop && ar ? { ...sh, ar, crop: coverCrop(ar, boxAspect(sh.w, sh.h)) } : sh;
+    const crop = pictureCrop(base);
+    const cropping = how !== 'move' && cropShape === sh.id && !!crop;
     let cur = sh;
     const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - x0) / w, dy = (ev.clientY - y0) / h, min = 0.02;
-      const n = { ...sh };
+      const n = { ...base };
       if (how === 'move') { n.x = sh.x + dx; n.y = sh.y + dy; }
-      if (how.includes('e')) n.w = Math.max(min, sh.w + dx);
-      if (how.includes('s')) n.h = Math.max(min, sh.h + dy);
-      if (how.includes('w')) { n.w = Math.max(min, sh.w - dx); n.x = sh.x + sh.w - n.w; }
-      if (how.includes('n')) { n.h = Math.max(min, sh.h - dy); n.y = sh.y + sh.h - n.h; }
+      else if (cropping && crop) {
+        // Crop: the picture stays the same size and place; only the frame's edges move over it.
+        let [l, t, r, b] = crop;
+        const iw = sh.w / (1 - l - r), ih = sh.h / (1 - t - b), keep = 0.04;
+        const cl = (v: number, hi: number) => Math.min(Math.max(v, 0), hi);
+        if (how.includes('e')) r = cl(crop[2] - dx / iw, 1 - l - keep);
+        if (how.includes('w')) l = cl(crop[0] + dx / iw, 1 - r - keep);
+        if (how.includes('s')) b = cl(crop[3] - dy / ih, 1 - t - keep);
+        if (how.includes('n')) t = cl(crop[1] + dy / ih, 1 - b - keep);
+        n.x = sh.x + (l - crop[0]) * iw; n.y = sh.y + (t - crop[1]) * ih;
+        n.w = iw * (1 - l - r); n.h = ih * (1 - t - b);
+        n.crop = [l, t, r, b];
+      } else if (crop) {
+        // Resize a picture: it gets smaller or bigger, keeping its shape (no zooming, no squashing).
+        const sx = how.includes('e') ? (sh.w + dx) / sh.w : how.includes('w') ? (sh.w - dx) / sh.w : 0;
+        const sy = how.includes('s') ? (sh.h + dy) / sh.h : how.includes('n') ? (sh.h - dy) / sh.h : 0;
+        const k = Math.max(min / Math.min(sh.w, sh.h), !sx ? sy : !sy ? sx : Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy);
+        n.w = sh.w * k; n.h = sh.h * k;
+        n.x = how.includes('w') ? sh.x + sh.w - n.w : how.includes('e') ? sh.x : sh.x + (sh.w - n.w) / 2;
+        n.y = how.includes('n') ? sh.y + sh.h - n.h : how.includes('s') ? sh.y : sh.y + (sh.h - n.h) / 2;
+      } else {
+        if (how.includes('e')) n.w = Math.max(min, sh.w + dx);
+        if (how.includes('s')) n.h = Math.max(min, sh.h + dy);
+        if (how.includes('w')) { n.w = Math.max(min, sh.w - dx); n.x = sh.x + sh.w - n.w; }
+        if (how.includes('n')) { n.h = Math.max(min, sh.h - dy); n.y = sh.y + sh.h - n.h; }
+      }
       cur = n;
       setShapeDrag(n);
     };
@@ -684,11 +717,19 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       const r = (v: number) => Math.round(v * 1000) / 1000;
-      if (cur !== sh) onShapes((slideRef.current?.shapes ?? []).map((s) => (s.id === sh.id ? { ...cur, x: r(cur.x), y: r(cur.y), w: r(cur.w), h: r(cur.h) } : s)));
+      const r4 = (v: number) => Math.round(v * 10000) / 10000;
+      if (cur !== sh) onShapes((slideRef.current?.shapes ?? []).map((s) => (s.id === sh.id ? { ...cur, x: r(cur.x), y: r(cur.y), w: r(cur.w), h: r(cur.h), ...(cur.crop ? { crop: cur.crop.map(r4) as SlideShape['crop'] } : {}) } : s)));
       setShapeDrag(null);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+  };
+  /** Where a cropped picture sits in its frame: the whole picture, moved so the kept part fills the frame. */
+  const picStyle = (s: SlideShape): CSSProperties | null => {
+    const c = pictureCrop(s);
+    if (!c) return null;
+    const fw = 1 - c[0] - c[2], fh = 1 - c[1] - c[3];
+    return { position: 'absolute', width: `${100 / fw}%`, height: `${100 / fh}%`, left: `${(-c[0] / fw) * 100}%`, top: `${(-c[1] / fh) * 100}%` };
   };
   const shapeEl = (sh: SlideShape) => {
     const s = shapeDrag?.id === sh.id ? shapeDrag : sh;
@@ -709,7 +750,8 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
             background: s.fill ?? 'transparent', border: lw ? `${lw}px solid ${s.line}` : undefined, boxSizing: 'border-box',
             borderRadius: s.kind === 'ellipse' ? '50%' : s.kind === 'round' ? Math.min(s.w * w, s.h * h) * 0.18 : 0,
           }}>
-            {s.image ? <img src={s.image} alt="" draggable={false} className="block h-full w-full" style={{ objectFit: s.fit ?? 'cover' }} />
+            {s.image ? <img src={s.image} alt="" draggable={false} onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) picAr.current.set(sh.id, i.naturalWidth / i.naturalHeight); }}
+                className="block max-w-none" style={picStyle(s) ?? { width: '100%', height: '100%', objectFit: s.fit ?? 'cover' }} />
               : s.kind === 'frame' && edit ? (
                 <div className="absolute inset-0 grid place-items-center text-center border-2 border-dashed border-white/70 bg-black/25 text-white/90 leading-tight p-1" style={{ fontSize: Math.max(10, pt(13)), textShadow: 'none' }}>
                   Picture frame<br />Double-click to add a picture
@@ -838,11 +880,17 @@ export function SlideView({ slide, style: baseStyle, black, className = '', anim
             <span className="block opacity-75" style={{ fontSize: Math.max(10, pt(12)) }}>or Insert → Shapes, Picture</span>
           </button>
         )}
+        {pickedShape && cropShape === pickedShape.id && pickedShape.image && (() => {
+          // Cropping: the whole picture shows faintly, so you can see what is being trimmed.
+          const c = pictureCrop(pickedShape) ?? [0, 0, 0, 0];
+          const iw = pickedShape.w / (1 - c[0] - c[2]), ih = pickedShape.h / (1 - c[1] - c[3]);
+          return <img src={pickedShape.image} alt="" draggable={false} className="absolute pointer-events-none z-10 max-w-none opacity-35" style={{ left: (pickedShape.x - c[0] * iw) * w, top: (pickedShape.y - c[1] * ih) * h, width: iw * w, height: ih * h }} />;
+        })()}
         {pickedShape && (
-          <div className="absolute pointer-events-none z-20 outline outline-2 outline-sky-400" style={{ left: pickedShape.x * w, top: pickedShape.y * h, width: pickedShape.w * w, height: pickedShape.h * h }}>
+          <div className={`absolute pointer-events-none z-20 outline outline-2 ${cropShape === pickedShape.id ? 'outline-black' : 'outline-sky-400'}`} style={{ left: pickedShape.x * w, top: pickedShape.y * h, width: pickedShape.w * w, height: pickedShape.h * h }}>
             {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((k) => (
-              <div key={k} role="separator" aria-label={`Resize the shape (${k})`} onPointerDown={dragShape(pickedShape, k)}
-                className="absolute pointer-events-auto h-3 w-3 rounded-full bg-white border border-sky-500 shadow touch-none"
+              <div key={k} role="separator" aria-label={cropShape === pickedShape.id ? `Crop the picture (${k})` : `Resize the shape (${k})`} onPointerDown={dragShape(pickedShape, k)}
+                className={`absolute pointer-events-auto h-3 w-3 shadow touch-none ${cropShape === pickedShape.id ? 'bg-black border-2 border-white' : 'rounded-full bg-white border border-sky-500'}`}
                 style={{
                   left: k.includes('w') ? -6 : k.includes('e') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',
                   top: k.includes('n') ? -6 : k.includes('s') ? 'calc(100% - 6px)' : 'calc(50% - 6px)',

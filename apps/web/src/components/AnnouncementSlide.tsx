@@ -9,6 +9,7 @@ export function AnnouncementSlide({
   item,
   church,
   countdown,
+  countdownLabel = 'Service starts in',
   className = '',
   fill = false,
 }: {
@@ -17,6 +18,8 @@ export function AnnouncementSlide({
   church: ChurchProfile;
   /** "Service starts in 04:32" bar, if set. */
   countdown?: string | null;
+  /** The words before the countdown ("Sunday Service starts in"). */
+  countdownLabel?: string;
   className?: string;
   /** Full screen: cover the whole parent (any shape) instead of a 16:9 box. */
   fill?: boolean;
@@ -66,7 +69,7 @@ export function AnnouncementSlide({
       )}
       {countdown && (
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-center font-semibold" style={{ fontSize: u(2.2), padding: u(1), background: 'rgba(0,0,0,.45)', color: '#fff' }}>
-          Service starts in <span className="font-mono" style={{ marginLeft: u(0.8) }}>{countdown}</span>
+          {countdownLabel} <span className="font-mono" style={{ marginLeft: u(0.8) }}>{countdown}</span>
         </div>
       )}
     </div>

@@ -556,7 +556,7 @@ export function liveSnapshot(folder: Folder, byId: Map<string, SongRecord>, look
     ...base,
     ...(look ? liveLook(folder.id, look) : {}),
     songs: [...new Map(songs.map((s) => [s.id, s])).values()],
-    church: name ? { name, color } : undefined,
+    church: name || loop.showCountdown ? { name, color, ...(loop.showCountdown ? { countdown: true, serviceTime: profile.serviceTime, services: profile.services } : {}) } : undefined,
     loop: { seconds: loop.seconds, slides, welcome: loop.showWelcome && !designed.length ? profile.welcome : undefined },
   };
 }

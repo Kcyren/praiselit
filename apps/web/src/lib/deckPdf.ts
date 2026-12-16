@@ -2,7 +2,7 @@
 import { renderDesign } from './designs';
 import { renderLoopStill } from './loops';
 import { SHAPE_POINTS } from '../components/SlideView';
-import { boxText, freeText, holdsPicture, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
+import { boxText, freeText, holdsPicture, pictureCrop, linePieces, richOf, styleFor, withLook, type SlideShape, type Align, type BoxKey, type BoxLook, type DeckSlide, type Rich, type SlideBackground, type SlideStyle, type Span, type TextLook } from './sets';
 
 const W = 1600, H = 900;
 const pt = (n: number) => (n / (13.33 * 72)) * W;
@@ -307,8 +307,15 @@ function drawShape(c: CanvasRenderingContext2D, sh: SlideShape, pics: Pictures) 
   if (img) {
     c.save();
     c.clip(path);
-    const k = sh.fit === 'contain' ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height);
-    c.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
+    const cr = pictureCrop(sh);
+    if (cr) {
+      // Cropped: the kept part of the picture fills the frame.
+      const fw = 1 - cr[0] - cr[2], fh = 1 - cr[1] - cr[3];
+      c.drawImage(img, x - (cr[0] / fw) * w, y - (cr[1] / fh) * h, w / fw, h / fh);
+    } else {
+      const k = sh.fit === 'contain' ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height);
+      c.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
+    }
     c.restore();
   }
   if (lw) { c.strokeStyle = sh.line!; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(path); }

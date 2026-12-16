@@ -15,10 +15,46 @@ export interface ChurchProfile {
   welcome: string;
   /** CCLI Church Copyright Licence number, printed with song credits. */
   ccli: string;
-  /** Usual service start time "HH:MM" (24h), for the "Service starts in…" countdown. */
+  /** Usual service start time "HH:MM" (24h), for the "Service starts in…" countdown (every day; older profiles). */
   serviceTime: string;
+  /** The week's services, Monday to Sunday: the countdown counts to the next one. Replaces serviceTime once set. */
+  services?: ServiceSlot[];
   /** Put a welcome slide (logo + name) first in every PowerPoint. */
   pptWelcome: boolean;
+}
+
+/** One service in the week: day 0 = Sunday … 6 = Saturday, time "HH:MM" (24h). */
+export interface ServiceSlot {
+  day: number;
+  time: string;
+  name?: string;
+}
+/** What the countdown needs to know: the week's services (or one time every day). */
+export type ServiceSchedule = { serviceTime?: string; services?: ServiceSlot[] };
+
+/** Monday first, the way a church week is written. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
+export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+/** The services of the week (an older single time counts for every day). */
+export function weekServices(s: ServiceSchedule | undefined): ServiceSlot[] {
+  if (s?.services) return s.services;
+  return s?.serviceTime ? WEEK.map((day) => ({ day, time: s.serviceTime! })) : [];
+}
+
+/** The next service from now, with its name: today's later ones first, then the rest of the week. */
+export function nextService(s: ServiceSchedule | undefined, now = new Date()): { at: Date; name?: string } | null {
+  let best: { at: Date; name?: string } | null = null;
+  for (const v of weekServices(s)) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(v.time);
+    if (!m) continue;
+    const d = new Date(now);
+    d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    d.setDate(d.getDate() + ((v.day - now.getDay() + 7) % 7));
+    if (d <= now) d.setDate(d.getDate() + 7);
+    if (!best || d < best.at) best = { at: d, name: v.name?.trim() || undefined };
+  }
+  return best;
 }
 
 export interface Announcement {
@@ -104,17 +140,12 @@ export const useChurch = create<ChurchState>()((set, get) => ({
  * Next service start: a lineup's own date and time when given (and still ahead), otherwise the
  * church's usual service time today, or tomorrow once today's has passed. Null if not set.
  */
-export function nextServiceStart(serviceTime: string, now = new Date(), scheduledAt?: string): Date | null {
+export function nextServiceStart(schedule: string | ServiceSchedule, now = new Date(), scheduledAt?: string): Date | null {
   if (scheduledAt) {
     const d = parseLocalDateTime(scheduledAt);
     if (d && d > now) return d;
   }
-  const m = /^(\d{1,2}):(\d{2})$/.exec(serviceTime);
-  if (!m) return null;
-  const d = new Date(now);
-  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
-  if (d <= now) d.setDate(d.getDate() + 1);
-  return d;
+  return nextService(typeof schedule === 'string' ? { serviceTime: schedule } : schedule, now)?.at ?? null;
 }
 
 /** "2026-12-06T09:00" (from a date-time picker) as a local Date. */

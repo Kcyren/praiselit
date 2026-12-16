@@ -4,6 +4,7 @@ import { ImagePlus, Megaphone, Trash2, ChevronRight, Check } from 'lucide-react'
 import { PageHeader, Toggle } from '../components/ui';
 import { AnnouncementSlide } from '../components/AnnouncementSlide';
 import { Tip } from '../components/Tip';
+import { ServiceWeek } from '../components/ServiceWeek';
 import { shrinkImage, useChurch, type ChurchProfile } from '../lib/church';
 
 const SWATCHES = ['#14233D', '#1F3A5F', '#0F5132', '#5B2333', '#4A2C6F', '#7A4B12', '#2D2D2D', '#B8860B', '#C2410C', '#0E7490'];
@@ -113,8 +114,8 @@ export function ChurchPage() {
         </section>
 
         <section className="card p-4 md:p-5 space-y-4">
-          <Field label="Usual service start time" hint="Shows “Service starts in 04:32” on the announcement loop.">
-            <input type="time" className="input max-w-[160px]" value={draft.serviceTime} onChange={(e) => change({ serviceTime: e.target.value })} />
+          <Field label="Service schedule, Monday to Sunday" hint="Psalter checks today's date and time and counts down to the next service on the welcome loop.">
+            <ServiceWeek value={draft} onChange={(services) => change({ services })} />
           </Field>
           <Field label="CCLI Church Copyright Licence # (optional)" hint="Printed with song credits on slides, if your church has one.">
             <input className="input max-w-[220px]" inputMode="numeric" value={draft.ccli} placeholder="e.g. 1234567" onChange={(e) => change({ ccli: e.target.value.replace(/[^\d]/g, '') })} />

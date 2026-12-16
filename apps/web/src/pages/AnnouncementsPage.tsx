@@ -12,7 +12,7 @@ import { Presentation } from 'lucide-react';
 import { useFullScreen } from '../lib/fullscreen';
 import { ensureWelcomeDeck, isDesigned, useLoopSlides, WELCOME_ID } from '../lib/welcomeDeck';
 import { closeFullPage, openFullPage, useBackCloses } from '../lib/backStack';
-import { nextServiceStart, shrinkImage, useChurch, type Announcement } from '../lib/church';
+import { DAY_NAMES, nextService, shrinkImage, useChurch, type Announcement } from '../lib/church';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -79,7 +79,7 @@ export function AnnouncementsPage() {
           <Row title="Start with the welcome slide" sub="Your church logo, name and welcome message">
             <Toggle label="Welcome slide" checked={loop.showWelcome} onChange={(v) => void saveLoop({ showWelcome: v })} />
           </Row>
-          <Row title="“Service starts in…” countdown" sub={profile.serviceTime ? `Counts down to ${profile.serviceTime}` : 'Set the service time in Church profile'}>
+          <Row title="“Service starts in…” countdown" sub={nextSub(profile)}>
             <Toggle label="Countdown" checked={loop.showCountdown} onChange={(v) => void saveLoop({ showCountdown: v })} />
           </Row>
         </section>
@@ -239,14 +239,8 @@ export function AnnouncementLoop() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [chrome, setChrome] = useState(true);
-  // The service start is worked out once a minute; only the small countdown ticks every second.
-  const [minute, setMinute] = useState(() => Date.now());
   const n = slides.length;
 
-  useEffect(() => {
-    const t = setInterval(() => setMinute(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     if (paused || n < 2) return;
     const t = setTimeout(() => setI((x) => (x + 1) % n), loop.seconds * 1000);
@@ -272,7 +266,6 @@ export function AnnouncementLoop() {
 
   useFullScreen(true, false);
 
-  const start = useMemo(() => (loop.showCountdown ? nextServiceStart(profile.serviceTime, new Date(minute)) : null), [loop.showCountdown, profile.serviceTime, minute]);
 
   if (loaded && !n) {
     return (
@@ -288,7 +281,7 @@ export function AnnouncementLoop() {
   return (
     <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden cursor-none" style={chrome ? { cursor: 'default' } : undefined} onMouseMove={() => setChrome(true)} onClick={() => setChrome(true)}>
       <div className="h-full w-full">
-        {n > 0 && <WelcomeLoop fill slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} countdownTo={start} />}
+        {n > 0 && <WelcomeLoop fill slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} schedule={loop.showCountdown ? profile : null} />}
       </div>
 
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl bg-black/70 text-white px-2 py-1.5 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
@@ -301,4 +294,11 @@ export function AnnouncementLoop() {
       </div>
     </div>
   );
+}
+
+/** "Next: Sunday Morning Service, Sunday 9:00 AM" (from the church's week of services). */
+function nextSub(p: Parameters<typeof nextService>[0]): string {
+  const n = nextService(p);
+  if (!n) return 'Set your services, Monday to Sunday, in Church profile';
+  return `Counts down to the next service: ${n.name ? `${n.name}, ` : ''}${DAY_NAMES[n.at.getDay()]} ${n.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }
