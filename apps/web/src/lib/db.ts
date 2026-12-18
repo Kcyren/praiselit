@@ -1,6 +1,7 @@
 /** Local offline database (IndexedDB). Nothing here ever leaves the device. */
 import Dexie, { type Table } from 'dexie';
 import type { SongRecord } from '@psalter/core';
+import type { DeckSlide } from './sets';
 
 export interface FolderItem {
   uid: string;
@@ -22,6 +23,8 @@ export interface FolderItem {
   msg?: 'topic' | 'point' | 'verse' | 'text';
   /** Lines per slide for long lists. */
   perSlide?: number;
+  /** Ready-made slides this item shows as they are (a copy of a Welcome loop slide, with its look). */
+  slides?: DeckSlide[];
 }
 
 export interface Folder {

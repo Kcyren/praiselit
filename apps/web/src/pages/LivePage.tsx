@@ -5,7 +5,7 @@ import {
   Radio, Users, X, ChevronLeft, ChevronRight, Square, Repeat, Timer, Zap, Minus, Plus, QrCode, Wifi, Monitor,
   Guitar, MonitorSpeaker, Tv, ListMusic, Eye, EyeOff, ArrowLeft, LogIn, ScanLine, WifiOff, UserPlus, HelpCircle, Laptop, Sun, RotateCcw, Tablet,
   Pencil,
-  Maximize,
+  Maximize, Music,
 } from 'lucide-react';
 import { toggleFullScreen, useFullScreen, useSlidesExit } from '../lib/fullscreen';
 import { openProjector } from '../lib/screens';
@@ -518,7 +518,8 @@ function LiveFollow({ code }: { code: string }) {
     );
   const addBtn = transportRef.current ? (
     <>
-      <div className="fixed bottom-4 right-4 z-[55] flex gap-2">
+      {/* Musicians have their own bar at the bottom: keep these under the header there instead of on top of it. */}
+      <div className={`fixed right-4 z-[55] flex gap-2 ${role === 'musician' && !slidesOnly ? 'top-[4.25rem]' : 'bottom-4'}`}>
         <button className="btn-soft h-11 px-3 text-sm shadow-lift" onClick={projector} title="Only the slides, full screen (for the projector or a screen share)">
           <Maximize size={16} /> {opensInPlace() ? 'Slides only' : 'Projector window'}
         </button>
@@ -838,6 +839,9 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
   const settings = useSettings();
   const [follow, setFollow] = useState(true);
   const [nns, setNns] = useState(false);
+  // Words hidden, only the chords (remembered on this phone).
+  const [chordsOnly, setChordsOnlyState] = useState(() => localStorage.getItem('psalter-chords-only') === '1');
+  const setChordsOnly = (v: boolean) => { setChordsOnlyState(v); localStorage.setItem('psalter-chords-only', v ? '1' : '0'); };
   const [mineOpen, setMineOpen] = useState(false);
   const cur = resolved[pos.item];
   // Just for this phone (remembered per song): a capo, and/or a different key (e.g. a transposing instrument).
@@ -874,7 +878,7 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
   }, [pos.item, pos.section, follow]);
 
   return (
-    <div className="min-h-screen pb-36">
+    <div className="min-h-screen pb-48 sm:pb-36">
       <div className="sticky top-0 z-30 glass border-b border-line/60">
         <div className="max-w-3xl mx-auto px-3 h-14 flex items-center gap-2">
           <button className="icon-btn" onClick={onLeave} aria-label="Leave"><X size={20} /></button>
@@ -892,7 +896,7 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
       </div>
       <div className="max-w-3xl mx-auto px-5 pt-5">
         {display ? (
-          <ChordChart song={display} showChords={cur?.item.showChords !== false} showLabels fontSize={fontSize} fontClass={FONT_CLASS[settings.lyricFont]} activeSection={pos.section} />
+          <ChordChart song={display} showChords={cur?.item.showChords !== false} showLabels fontSize={fontSize} fontClass={FONT_CLASS[settings.lyricFont]} activeSection={pos.section} chordsOnly={chordsOnly && cur?.item.showChords !== false} />
         ) : (
           <div className="card p-6 text-center font-serif text-2xl">{cur?.item.title}</div>
         )}
@@ -909,9 +913,13 @@ function MusicianView({ set, resolved, pos, onLeave, fontSize }: { set: SharedSe
             </div>
           </div>
         )}
-        <div className="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2">
-          <button onClick={() => setFollow((f) => !f)} className={`btn h-11 flex-1 ${follow ? 'bg-accent text-accent-ink' : 'bg-raised'}`}>
+        <div className="max-w-3xl mx-auto px-3 py-2 flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <button onClick={() => setFollow((f) => !f)} className={`btn h-11 basis-full sm:basis-auto flex-1 ${follow ? 'bg-accent text-accent-ink' : 'bg-raised'}`}>
             {follow ? <Eye size={18} /> : <EyeOff size={18} />} {follow ? 'Following leader' : 'Scrolling myself'}
+          </button>
+          <button onClick={() => setChordsOnly(!chordsOnly)} aria-pressed={chordsOnly} title={chordsOnly ? 'Show the lyrics again' : 'Hide the lyrics, show only the chords'}
+            className={`btn h-11 px-3 flex-1 sm:flex-none ${chordsOnly ? 'bg-accent/20 text-accent' : 'bg-raised'}`}>
+            <Music size={18} /> Chords only
           </button>
           <button onClick={() => setNns((n) => !n)} className={`btn h-11 ${nns ? 'bg-accent/20 text-accent' : 'bg-raised'}`}>1·4·5</button>
           <button className="icon-btn bg-raised" onClick={() => settings.set({ fontSize: Math.max(12, settings.fontSize - 2) })} aria-label="Smaller">A−</button>

@@ -31,6 +31,7 @@ import { addToMessage, beforeMessage, insertMessage, isMessage, lineupBlocks, me
 import { MessageSection } from '../components/MessageSection';
 import { MessageSheet } from '../components/MessageSheet';
 import { SermonSheet } from '../components/SermonSheet';
+import { WelcomePicks } from '../components/WelcomePicks';
 
 export function SetPage() {
   const { id = '' } = useParams();
@@ -291,6 +292,13 @@ export function SetPage() {
               </div>
             )}
             <Link to="/slides?new=1" className="btn-soft w-full"><Plus size={16} /> New slide page</Link>
+          </div>
+          <div className="px-2 pb-3">
+            <WelcomePicks onPick={(picks) => {
+              setNotePicker(false);
+              void updateItems(folder.id, (l) => [...l.slice(0, beforeMessage(l)), ...picks.map((p) => p.item), ...l.slice(beforeMessage(l))]);
+              setToast(picks.length > 1 ? `Added ${picks.length} Welcome loop slides.` : `Added “${picks[0]!.name}”.`);
+            }} />
           </div>
           <div className="section-title px-2 pb-2 pt-1">Quick items</div>
           <div className="grid grid-cols-2 gap-2 px-2">

@@ -642,6 +642,7 @@ export function buildDeck(resolved: ResolvedItem[], style: SlideStyle, credit: (
   const deck: DeckSlide[] = [];
   resolved.forEach((r, itemIndex) => {
     if (r.item.msg) return void deck.push(...messageSlides(r.item, itemIndex));
+    if (r.item.kind === 'note' && r.item.slides?.length) return void deck.push(...r.item.slides.map((s) => ({ ...s, itemIndex })));
     if (r.item.kind === 'note') {
       // Long lists (prayer requests, names…) continue on the next slide.
       const parts = chunkLines(r.item.text ?? '', r.item.perSlide ?? 6);

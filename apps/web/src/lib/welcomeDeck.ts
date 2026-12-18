@@ -111,3 +111,31 @@ export async function ensureWelcomeDeck(): Promise<void> {
     await useSets.getState().update(WELCOME_ID, { deck, deckSig: itemsSignature(items) });
   }
 }
+
+/** One Welcome loop slide, ready to add to a lineup as its own section. */
+export interface LoopPick { key: string; name: string; sub: string; item: FolderItem; look?: { deck: DeckSlide; style: SlideStyle } }
+
+/**
+ * The slides the Welcome loop plays now, each as a lineup item. A designed slide is copied with its
+ * look (background, boxes, shapes), an announcement with its picture, so it shows the same in the lineup.
+ */
+export function loopPicks(): LoopPick[] {
+  const { profile } = useChurch.getState();
+  const id = () => Math.random().toString(36).slice(2, 10);
+  return loopSlidesNow().map((s, k): LoopPick => {
+    if (isDesigned(s)) {
+      const d = s.deck;
+      const first = (d.title || d.lines.find((l) => l.trim()) || d.boxes?.find((b) => b.text.trim())?.text || '').split('\n')[0]!.trim();
+      const name = first.slice(0, 60) || `Welcome slide ${k + 1}`;
+      const slide: DeckSlide = { ...d, itemIndex: 0, style: { ...s.style, ...d.style } };
+      return { key: s.id, name, sub: 'Designed slide', look: s, item: { uid: id(), kind: 'note', title: name, text: d.lines.join('\n'), slides: [slide] } };
+    }
+    if (!s) {
+      const name = profile.name || 'Welcome';
+      return { key: 'welcome', name, sub: 'Church welcome', item: { uid: id(), kind: 'note', title: name, text: profile.welcome || profile.tagline || '' } };
+    }
+    const item: FolderItem = { uid: id(), kind: 'note', title: s.title, text: s.body };
+    if (s.image) item.slides = [{ kind: 'note', title: s.title, lines: s.body ? s.body.split('\n') : [], itemIndex: 0, style: { background: { kind: 'image', dataUrl: s.image }, dim: 0.35 } }];
+    return { key: s.id, name: s.title || 'Announcement', sub: s.image ? 'Announcement with picture' : 'Announcement', item };
+  });
+}

@@ -156,7 +156,7 @@ const TOPICS: Topic[] = [
     icon: <FileText size={20} />,
     title: 'Reusable slide pages (prayer list, offering…)',
     summary: 'Type a list once, use it in every lineup, edit it in one place.',
-    keywords: 'prayer list offering vision birthdays benediction reuse page slides service item edit update',
+    keywords: 'prayer list offering vision birthdays benediction reuse page slides service item edit update welcome loop slide new section event name heading',
     link: { to: '/slides', label: 'Open My slide pages' },
     steps: [
       <>Go to <b>Lineups → My slide pages → New page</b> (or start from <b>Prayer list</b>, <b>Offering</b>…).</>,
@@ -164,6 +164,8 @@ const TOPICS: Topic[] = [
       <>In a lineup, tap <b>Service item → My slide pages</b> and pick it. No retyping.</>,
       <>Edit the page later and <b>every lineup that uses it updates</b>. Tap <b>Edit page</b> right from the lineup.</>,
       <>Typed a one-off item in a lineup? Tap its line count, then <b>Save as reusable page</b>.</>,
+      <>Want a <b>Welcome loop slide</b> in a lineup? Tap <b>Other item → Welcome loop slides</b> and pick one (or <b>Add all</b>). It keeps its look and picture.</>,
+      <>In <b>Edit slides</b>, tap <b>New Slide → New section…</b> and type a name (Prayer List, an event…). It gets its own heading in the slide list, apart from the songs. Welcome loop slides can be picked there too.</>,
     ],
   },
   {
@@ -208,7 +210,7 @@ const TOPICS: Topic[] = [
     icon: <Radio size={20} />,
     title: 'Lead: everyone follows one leader',
     summary: 'The leader moves the song; every phone and screen follows.',
-    keywords: 'live sync leader follow musicians audience stage monitor code qr cue chorus timer',
+    keywords: 'live sync leader follow musicians audience stage monitor chords only hide lyrics code qr cue chorus timer',
     steps: [
       <>Leader: open a lineup and tap <b>Lead live</b>. A <b>4-digit code</b> and QR code appear.</>,
       <>Everyone else: <b>Lead → Join</b> and enter the code (or scan the QR), then choose a screen type: <b>Musician</b> (chords), <b>Congregation</b> (lyrics), <b>Stage monitor</b> or <b>Screen/projector</b>.</>,
@@ -222,6 +224,7 @@ const TOPICS: Topic[] = [
       <><b>− +</b> beside the slide makes your own preview smaller or bigger. At the bottom, every song of the lineup is one tap away.</>,
       <><b>Wrap up</b> (yellow) and <b>Transition</b> (red) are silent cues for the band.</>,
       <>Musicians can tap <b>Following leader</b> to scroll on their own, and tap again to follow.</>,
+      <>Musicians can tap <b>Chords only</b> to hide the lyrics: each part (Verse, Chorus…) shows just its chords, one row per line. Tap again for the lyrics. The phone remembers your choice.</>,
       <>No internet? Phones can still connect over the hotspot: <b>Connect → Add a phone</b> (QR pairing), or use the <b>church laptop hub</b>. See <b>How to connect</b>.</>,
     ],
     link: { to: '/help/connect', label: 'How to connect (all ways)' },

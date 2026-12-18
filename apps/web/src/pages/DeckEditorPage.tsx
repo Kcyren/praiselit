@@ -37,6 +37,7 @@ import { useChurch } from '../lib/church';
 import { slideCredit } from '../lib/credits';
 import { goBack } from '../lib/backStack';
 import { isWelcomeDeck, useWelcomeLook } from '../lib/welcomeDeck';
+import { WelcomePicks } from '../components/WelcomePicks';
 import {
   BG_PRESETS, DEFAULT_STYLE, boxBase, boxText, fieldOf, fieldText, freeText, richOf, withLook, withRich, type Align, type Rich, type TextField, type TextLook, type BoxKey, type BoxLook, FONT_SIZES, SLIDE_FONTS, TEXT_ANIMS, TRANSITIONS, buildDeck, compressImage, cssBackground,
   effectiveDeck, itemsSignature, loadSlideStyle, resolveItems, saveSlideStyle, slideTooFull, songItem, styleFor, useSets,
@@ -612,6 +613,25 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
     const all = effectiveDeck(f, buildDeck(resolveItems(f.items, byId), style, credit), { withHidden: true });
     setSel(Math.max(0, all.findIndex((s) => f.items[s.itemIndex]?.uid === item.uid)));
   };
+  /**
+   * A section of its own (Prayer List, an event, a Welcome loop slide…): a new lineup item with its
+   * own name in the slide list, right after the part being edited (after the whole Message when in it).
+   */
+  const addSection = (add: FolderItem[], said?: string) => {
+    if (!add.length) return;
+    leaveText();
+    flushTyping();
+    pushHistory();
+    const was = itemsNow(), on = deckRef.current[idx];
+    let at = on ? on.itemIndex : was.length - 1;
+    if (isMessage(was[at])) while (at + 1 < was.length && isMessage(was[at + 1])) at++;
+    pendingRef.current = null;
+    void update(folder.id, { items: [...was.slice(0, at + 1), ...add, ...was.slice(at + 1)] });
+    const f = useSets.getState().sets.find((s) => s.id === folder.id)!;
+    const all = effectiveDeck(f, buildDeck(resolveItems(f.items, byId), style, credit), { withHidden: true });
+    setSel(Math.max(0, all.findIndex((s) => f.items[s.itemIndex]?.uid === add[0]!.uid)));
+    setToast(said ?? `New section “${add[0]!.title}”. Type on its slide.`);
+  };
   const ops = {
     add: (kind: DeckSlide['kind'] = 'lyrics') => {
       // On a message slide the new one stays in the message.
@@ -1053,6 +1073,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
   /** "New slide": where should it go? */
   const [addOpen, setAddOpen] = useState(false);
   const [msgKind, setMsgKind] = useState<MsgKind | null>(null);
+  /** "New section": its name being typed (null: closed). */
+  const [sectionName, setSectionName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [preview, setPreview] = useState<null | { kind: 'transition' | 'animation'; n: number }>(null);
@@ -1266,6 +1288,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
             {([['lyrics', 'Lyrics', 'Words of a song'], ['title', 'Title slide', 'Song name and artist'], ['note', 'Heading and text', 'Welcome, prayer, offering…'], ['blank', 'Blank', 'Black screen between songs']] as const).map(([k, l, sub]) => (
               <MenuRow key={k} label={l} sub={sub} onClick={() => { ops.add(k); close(); }} />
             ))}
+            <div className="section-title px-3 pt-2 pb-1">Section of its own</div>
+            <MenuRow label="New section…" sub="Its own name in the slide list: Prayer List, an event, Welcome loop slides" onClick={() => { setSectionName(''); close(); }} />
             <div className="section-title px-3 pt-2 pb-1">Message (its own section)</div>
             {MSG_KINDS.map((x) => <MenuRow key={x.kind} label={x.label} sub={x.hint} onClick={() => { setMsgKind(x.kind); close(); }} />)}
           </div>
@@ -2440,6 +2464,8 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
                 <button className="btn-soft h-12" onClick={() => { setAddOpen(false); ops.add('note'); }}><Type size={17} /> Heading & text</button>
               </div>
             </>}
+            <div className="section-title pt-1">Section of its own</div>
+            <button className="btn-soft h-12 w-full" onClick={() => { setAddOpen(false); setSectionName(''); }}><Plus size={17} /> New section (Prayer List, an event, Welcome loop…)</button>
             <div className="section-title pt-1">In the Message{folder.items.some(isMessage) ? '' : ' (a new section)'}</div>
             <div className="grid grid-cols-2 gap-2">
               {MSG_KINDS.map((x) => <button key={x.kind} className="btn-soft h-12" onClick={() => { setAddOpen(false); setMsgKind(x.kind); }}><MsgIcon kind={x.kind} size={17} /> {x.label}</button>)}
@@ -2450,6 +2476,28 @@ function DeckEditor({ folder, onClose }: { folder: Folder; onClose: () => void }
               <button className="btn-soft h-12" onClick={() => { setAddOpen(false); setPicker('title'); }}><Type size={17} /> Song by title</button>
             </div>
           </div>
+        </Sheet>
+      )}
+      {sectionName !== null && (
+        <Sheet title="New section" onClose={() => setSectionName(null)}>
+          <form className="px-3 pb-3 space-y-3" onSubmit={(e) => { e.preventDefault(); const n = sectionName.trim(); if (!n) return; setSectionName(null); addSection([{ uid: uid(), kind: 'note', title: n, text: '' }]); }}>
+            <p className="text-sm text-muted">A part of the service with its own name in the slide list, apart from the songs. It goes after “{groupOf(idx) || 'this slide'}”.</p>
+            <label className="block">
+              <span className="text-sm font-semibold">Section name</span>
+              <input autoFocus value={sectionName} onChange={(e) => setSectionName(e.target.value)} placeholder="Prayer List, Youth Camp, Offering…" className="input w-full mt-1" aria-label="Section name" />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {['Prayer List', 'Event', 'Announcements', 'Offering', 'Birthdays', 'Testimony', 'Thanksgiving'].map((n) => (
+                <button key={n} type="button" className="px-3 h-8 rounded-full bg-raised text-sm hover:bg-accent/15" onClick={() => setSectionName(n)}>{n}</button>
+              ))}
+            </div>
+            <button type="submit" className="btn-primary w-full" disabled={!sectionName.trim()}><Plus size={16} /> Add section</button>
+            {!isWelcomeDeck(folder) && (
+              <div className="pt-2 border-t border-line/60">
+                <WelcomePicks style={style} onPick={(picks) => { setSectionName(null); addSection(picks.map((p) => p.item), picks.length > 1 ? `Added ${picks.length} Welcome loop slides.` : `Added “${picks[0]!.name}” from the Welcome loop.`); }} />
+              </div>
+            )}
+          </form>
         </Sheet>
       )}
       {msgKind && <MessageSheet kind={msgKind} onClose={() => setMsgKind(null)} onSave={(d) => { setMsgKind(null); addMessage(d); }} />}

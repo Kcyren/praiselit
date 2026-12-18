@@ -10,6 +10,8 @@ export interface ChordChartProps {
   columns?: 1 | 2;
   activeSection?: number;
   onChordTap?: (chord: string) => void;
+  /** Hide the words: each part shows only its chords, one row per lyric line (for musicians). */
+  chordsOnly?: boolean;
 }
 
 type Seg = { chord: string | null; text: string };
@@ -48,7 +50,9 @@ export const ChordChart = memo(function ChordChart({
   columns = 1,
   activeSection,
   onChordTap,
+  chordsOnly = false,
 }: ChordChartProps) {
+  if (chordsOnly) return <ChordsOnly song={song} showLabels={showLabels} fontSize={fontSize} activeSection={activeSection} onChordTap={onChordTap} />;
   return (
     <div
       className={`${fontClass} ${columns === 2 ? 'md:columns-2 md:gap-12' : ''}`}
@@ -122,3 +126,46 @@ export const ChordChart = memo(function ChordChart({
     </div>
   );
 });
+
+/** Just the chords of each part, a row per lyric line, words hidden: what the band reads while playing. */
+function ChordsOnly({ song, showLabels, fontSize, activeSection, onChordTap }: Pick<ChordChartProps, 'song' | 'showLabels' | 'fontSize' | 'activeSection' | 'onChordTap'>) {
+  return (
+    <div className="font-sans" style={{ fontSize, lineHeight: 1.5 }} data-chords-only>
+      {song.sections.map((section, si) => {
+        const rows: { key?: string; chords?: string[] }[] = [];
+        for (const line of section.lines) {
+          if (line.kind === 'key') rows.push({ key: line.key });
+          else if (line.kind === 'lyric' && line.chords.length) rows.push({ chords: line.chords.map((c) => c.chord) });
+        }
+        return (
+          <section
+            key={si}
+            id={`sec-${si}`}
+            data-section={si}
+            className={`mb-[0.9em] scroll-mt-28 rounded-xl ${activeSection === si ? 'bg-accent/15 ring-1 ring-accent/40 -mx-3 px-3 py-1' : ''}`}
+          >
+            {showLabels && (
+              <div className="font-semibold uppercase tracking-[0.12em] text-muted mb-[0.2em]" style={{ fontSize: Math.max(12, fontSize * 0.6) }}>
+                {section.label}
+              </div>
+            )}
+            <div className={section.type === 'chorus' ? 'border-l-2 border-accent/50 pl-[0.8em]' : ''}>
+              {rows.length === 0 && <div className="italic text-muted" style={{ fontSize: fontSize * 0.75 }}>No chords</div>}
+              {rows.map((r, ri) =>
+                r.key ? (
+                  <div key={ri} className="my-[0.3em] text-sm font-semibold text-accent">↑ Key change → {r.key}</div>
+                ) : (
+                  <div key={ri} className="flex flex-wrap gap-x-[1.1em] font-bold text-accent">
+                    {r.chords!.map((c, ci) => (
+                      <button key={ci} type="button" className="text-left" onClick={() => onChordTap?.(c)}>{c}</button>
+                    ))}
+                  </div>
+                ),
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
