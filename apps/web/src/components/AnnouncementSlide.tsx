@@ -73,19 +73,18 @@ export function AnnouncementSlide({
 }
 
 /**
- * The countdown on a welcome slide: big, in a solid black box in the middle of the bottom of the slide,
- * so it reads from the back of the church on any background. Sized to the slide (its parent must set
- * containerType: 'size' when `fill`, otherwise 'inline-size').
+ * The countdown on a welcome slide: a small solid black box at the top centre, above the slide's own words.
+ * The time is size 56 on the slide editor's scale (a slide is 960 points wide). Its parent must set
+ * containerType: 'size' when `fill`, otherwise 'inline-size'.
  */
 export function CountdownBadge({ text, label, fill = false }: { text: string; label: string; fill?: boolean }) {
   const u = (n: number) => (fill ? `min(${n}cqw, ${+(n * 16 / 9).toFixed(3)}cqh)` : `${n}cqw`);
-  // Long ones ("1 day 12:30:00") shrink just enough to stay on the slide.
-  const size = Math.min(11, +(84 / (text.length * 0.62)).toFixed(2));
+  const pt = (n: number) => u(+(n / 9.6).toFixed(3));
   return (
-    <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ bottom: u(1.5) }} data-countdown>
-      <div className="flex flex-col items-center text-center shadow-2xl" style={{ background: 'rgba(0,0,0,.88)', color: '#fff', borderRadius: u(1.6), padding: `${u(1)} ${u(3)}` }}>
-        <div className="font-semibold uppercase" style={{ fontSize: u(2.4), letterSpacing: '0.08em', opacity: 0.9 }}>{label}</div>
-        <div className="font-mono font-bold leading-none tabular-nums whitespace-nowrap" style={{ fontSize: u(size), marginTop: u(0.6) }}>{text}</div>
+    <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ top: u(0.3) }} data-countdown>
+      <div className="flex flex-col items-center text-center" style={{ background: '#000', color: '#fff', borderRadius: u(1), padding: `${u(0.6)} ${u(2)} ${u(0.3)}` }}>
+        <div className="font-semibold uppercase leading-none whitespace-nowrap" style={{ fontSize: pt(17), letterSpacing: '0.08em' }}>{label}</div>
+        <div className="font-mono font-bold leading-none tabular-nums whitespace-nowrap" style={{ fontSize: pt(56), marginTop: u(0.2) }}>{text}</div>
       </div>
     </div>
   );
