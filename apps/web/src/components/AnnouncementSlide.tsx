@@ -67,11 +67,24 @@ export function AnnouncementSlide({
       {church.logo && item !== null && (
         <img src={church.logo} alt="" className="absolute object-contain opacity-90" style={{ top: u(2.4), right: u(2.4), height: u(6), maxWidth: u(18) }} />
       )}
-      {countdown && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-center font-semibold" style={{ fontSize: u(2.2), padding: u(1), background: 'rgba(0,0,0,.45)', color: '#fff' }}>
-          {countdownLabel} <span className="font-mono" style={{ marginLeft: u(0.8) }}>{countdown}</span>
-        </div>
-      )}
+      {countdown && <CountdownBadge text={countdown} label={countdownLabel} fill={fill} />}
+    </div>
+  );
+}
+
+/**
+ * The countdown on a welcome slide: big, in a solid black box in the middle of the bottom of the slide,
+ * so it reads from the back of the church on any background. Sized to the slide (its parent must set
+ * containerType: 'size' when `fill`, otherwise 'inline-size').
+ */
+export function CountdownBadge({ text, label, fill = false }: { text: string; label: string; fill?: boolean }) {
+  const u = (n: number) => (fill ? `min(${n}cqw, ${+(n * 16 / 9).toFixed(3)}cqh)` : `${n}cqw`);
+  return (
+    <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ bottom: u(3) }} data-countdown>
+      <div className="flex flex-col items-center text-center shadow-2xl" style={{ background: 'rgba(0,0,0,.88)', color: '#fff', borderRadius: u(1.6), padding: `${u(1.2)} ${u(4)}` }}>
+        <div className="font-semibold uppercase" style={{ fontSize: u(2.4), letterSpacing: '0.08em', opacity: 0.9 }}>{label}</div>
+        <div className="font-mono font-bold leading-none tabular-nums" style={{ fontSize: u(8), marginTop: u(0.6) }}>{text}</div>
+      </div>
     </div>
   );
 }

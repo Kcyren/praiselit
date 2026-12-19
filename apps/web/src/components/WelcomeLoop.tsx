@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { nextService, type ChurchProfile, type ServiceSchedule } from '../lib/church';
 import { isDesigned, type LoopSlide } from '../lib/welcomeDeck';
 import { SlideView } from './SlideView';
-import { AnnouncementSlide } from './AnnouncementSlide';
+import { AnnouncementSlide, CountdownBadge } from './AnnouncementSlide';
 
 export const fmtCountdown = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -66,13 +66,9 @@ export function WelcomeLoop({
         render={(text, label) => (
           <div key={`${at}`} className={fill ? 'h-full w-full' : undefined} style={{ animation: 'ps-fade-in 700ms ease-out' }}>
             {isDesigned(cur) ? (
-              <div className={`relative ${fill ? 'h-full w-full' : ''}`}>
+              <div className={`relative ${fill ? 'h-full w-full' : ''}`} style={{ containerType: fill ? 'size' : 'inline-size' }}>
                 <SlideView slide={cur.deck} style={cur.style} animate fill={fill} />
-                {text && (
-                  <div className="absolute inset-x-0 bottom-0 text-center font-semibold" style={{ fontSize: 'clamp(12px, 2.2vmin, 28px)', padding: '0.6vmin', background: 'rgba(0,0,0,.45)', color: '#fff' }}>
-                    {label} <span className="font-mono">{text}</span>
-                  </div>
-                )}
+                {text && <CountdownBadge text={text} label={label} fill={fill} />}
               </div>
             ) : (
               <AnnouncementSlide item={cur} church={church} countdown={text} countdownLabel={label} fill={fill} />
