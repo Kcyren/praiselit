@@ -6,14 +6,16 @@ import { AnnouncementSlide, CountdownBadge } from './AnnouncementSlide';
 
 export const fmtCountdown = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
-  const h = Math.floor(s / 3600);
+  const days = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
   const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
   const ss = String(s % 60).padStart(2, '0');
+  if (days) return `${days} day${days > 1 ? 's' : ''} ${String(h).padStart(2, '0')}:${mm}:${ss}`;
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
 
 /** "Sunday Service starts in 04:32": the lineup's own time while it is still ahead, otherwise the next service in the
- *  church's week (worked out from today's date and the clock). Updated every second; nothing when over 6 hours away. */
+ *  church's week (worked out from today's date and the clock). Updated every second, however far away it is. */
 function Countdown({ to, schedule, render }: { to: Date | null; schedule?: ServiceSchedule | null; render: (text: string | null, label: string) => React.ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
   const on = !!to || !!schedule;
@@ -25,7 +27,7 @@ function Countdown({ to, schedule, render }: { to: Date | null; schedule?: Servi
   const next = to && to.getTime() > now ? { at: to, name: undefined } : schedule ? nextService(schedule, new Date(now)) : null;
   const left = next ? next.at.getTime() - now : -1;
   const label = next?.name ? `${next.name} starts in` : 'Service starts in';
-  return <>{render(left > 0 && left < 6 * 3600_000 ? fmtCountdown(left) : null, label)}</>;
+  return <>{render(left > 0 ? fmtCountdown(left) : null, label)}</>;
 }
 
 /**

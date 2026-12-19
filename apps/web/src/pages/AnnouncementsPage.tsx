@@ -10,9 +10,20 @@ import { WelcomeLoop } from '../components/WelcomeLoop';
 import { SlideView } from '../components/SlideView';
 import { Presentation } from 'lucide-react';
 import { useFullScreen } from '../lib/fullscreen';
-import { ensureWelcomeDeck, isDesigned, useLoopSlides, WELCOME_ID } from '../lib/welcomeDeck';
+import { ensureWelcomeDeck, isDesigned, realLineups, useLoopSlides, WELCOME_ID } from '../lib/welcomeDeck';
+import { useSets } from '../lib/sets';
 import { closeFullPage, openFullPage, useBackCloses } from '../lib/backStack';
-import { DAY_NAMES, nextService, shrinkImage, useChurch, type Announcement } from '../lib/church';
+import { DAY_NAMES, nextService, shrinkImage, useChurch, type Announcement, type ServiceSchedule } from '../lib/church';
+
+/** The church's week plus every lineup's own date and time: the countdown goes to whichever comes first. */
+function useSchedule(): ServiceSchedule {
+  const { serviceTime, services } = useChurch((s) => s.profile);
+  const sets = useSets((s) => s.sets);
+  return useMemo(
+    () => ({ serviceTime, services, dates: realLineups(sets).flatMap((f) => (f.scheduledAt?.includes('T') ? [{ at: f.scheduledAt, name: f.service }] : [])) }),
+    [serviceTime, services, sets],
+  );
+}
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -27,6 +38,7 @@ export function AnnouncementsPage() {
   const { announcements, saveAnnouncements, loop, saveLoop, profile } = useChurch();
   const [editing, setEditing] = useState<Announcement | null>(null);
   const nav = useNavigate();
+  const schedule = useSchedule();
 
   const update = (list: Announcement[]) => void saveAnnouncements(list);
   const move = (i: number, d: number) => {
@@ -79,7 +91,7 @@ export function AnnouncementsPage() {
           <Row title="Start with the welcome slide" sub="Your church logo, name and welcome message">
             <Toggle label="Welcome slide" checked={loop.showWelcome} onChange={(v) => void saveLoop({ showWelcome: v })} />
           </Row>
-          <Row title="“Service starts in…” countdown" sub={nextSub(profile)}>
+          <Row title="“Service starts in…” countdown" sub={nextSub(schedule)}>
             <Toggle label="Countdown" checked={loop.showCountdown} onChange={(v) => void saveLoop({ showCountdown: v })} />
           </Row>
         </section>
@@ -236,6 +248,7 @@ export function AnnouncementLoop() {
   const { announcements, loop, profile, loaded } = useChurch();
   const nav = useNavigate();
   const slides = useLoopSlides();
+  const schedule = useSchedule();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [chrome, setChrome] = useState(true);
@@ -281,7 +294,7 @@ export function AnnouncementLoop() {
   return (
     <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden cursor-none" style={chrome ? { cursor: 'default' } : undefined} onMouseMove={() => setChrome(true)} onClick={() => setChrome(true)}>
       <div className="h-full w-full">
-        {n > 0 && <WelcomeLoop fill slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} schedule={loop.showCountdown ? profile : null} />}
+        {n > 0 && <WelcomeLoop fill slides={slides} church={profile} seconds={loop.seconds} index={Math.min(i, n - 1)} schedule={loop.showCountdown ? schedule : null} />}
       </div>
 
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl bg-black/70 text-white px-2 py-1.5 transition-opacity ${chrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
@@ -299,6 +312,6 @@ export function AnnouncementLoop() {
 /** "Next: Sunday Morning Service, Sunday 9:00 AM" (from the church's week of services). */
 function nextSub(p: Parameters<typeof nextService>[0]): string {
   const n = nextService(p);
-  if (!n) return 'Set your services, Monday to Sunday, in Church profile';
-  return `Counts down to the next service: ${n.name ? `${n.name}, ` : ''}${DAY_NAMES[n.at.getDay()]} ${n.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  if (!n) return 'Set your services in Church profile, or give a lineup a date and time';
+  return `Counts down to the next service: ${n.name ? `${n.name}, ` : ''}${DAY_NAMES[n.at.getDay()]} ${n.at.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${n.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }

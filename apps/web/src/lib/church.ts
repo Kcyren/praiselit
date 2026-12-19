@@ -29,8 +29,8 @@ export interface ServiceSlot {
   time: string;
   name?: string;
 }
-/** What the countdown needs to know: the week's services (or one time every day). */
-export type ServiceSchedule = { serviceTime?: string; services?: ServiceSlot[] };
+/** What the countdown needs to know: the week's services (or one time every day), and lineups with a date of their own. */
+export type ServiceSchedule = { serviceTime?: string; services?: ServiceSlot[]; dates?: { at: string; name?: string }[] };
 
 /** Monday first, the way a church week is written. */
 export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -53,6 +53,10 @@ export function nextService(s: ServiceSchedule | undefined, now = new Date()): {
     d.setDate(d.getDate() + ((v.day - now.getDay() + 7) % 7));
     if (d <= now) d.setDate(d.getDate() + 7);
     if (!best || d < best.at) best = { at: d, name: v.name?.trim() || undefined };
+  }
+  for (const v of s?.dates ?? []) {
+    const d = parseLocalDateTime(v.at);
+    if (d && d > now && (!best || d < best.at)) best = { at: d, name: v.name?.trim() || undefined };
   }
   return best;
 }

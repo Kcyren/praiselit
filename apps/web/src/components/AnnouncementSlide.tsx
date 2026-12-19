@@ -79,11 +79,13 @@ export function AnnouncementSlide({
  */
 export function CountdownBadge({ text, label, fill = false }: { text: string; label: string; fill?: boolean }) {
   const u = (n: number) => (fill ? `min(${n}cqw, ${+(n * 16 / 9).toFixed(3)}cqh)` : `${n}cqw`);
+  // Long ones ("1 day 12:30:00") shrink just enough to stay on the slide.
+  const size = Math.min(11, +(84 / (text.length * 0.62)).toFixed(2));
   return (
-    <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ bottom: u(3) }} data-countdown>
-      <div className="flex flex-col items-center text-center shadow-2xl" style={{ background: 'rgba(0,0,0,.88)', color: '#fff', borderRadius: u(1.6), padding: `${u(1.2)} ${u(4)}` }}>
+    <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ bottom: u(1.5) }} data-countdown>
+      <div className="flex flex-col items-center text-center shadow-2xl" style={{ background: 'rgba(0,0,0,.88)', color: '#fff', borderRadius: u(1.6), padding: `${u(1)} ${u(3)}` }}>
         <div className="font-semibold uppercase" style={{ fontSize: u(2.4), letterSpacing: '0.08em', opacity: 0.9 }}>{label}</div>
-        <div className="font-mono font-bold leading-none tabular-nums" style={{ fontSize: u(8), marginTop: u(0.6) }}>{text}</div>
+        <div className="font-mono font-bold leading-none tabular-nums whitespace-nowrap" style={{ fontSize: u(size), marginTop: u(0.6) }}>{text}</div>
       </div>
     </div>
   );

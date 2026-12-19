@@ -179,7 +179,7 @@ const TOPICS: Topic[] = [
       <>In <b>Settings → Church profile</b>, add your church name, logo and colour, and your <b>service schedule, Monday to Sunday</b> (several services a day, each with a name, like “Sunday Morning Service”).</>,
       <>They appear on the welcome slide, announcements, printed chord sheets and the livestream “Now singing” card.</>,
       <>In <b>Welcome loop</b> (Lineups → Welcome loop), add slides: text, a picture, or both.</>,
-      <>Before the service, Present, Lead and every projector screen show the loop. Psalter checks today's date and the time and shows <b>“Sunday Morning Service starts in 04:32”</b> for the next service, also on designed slides and when you start the loop yourself.</>,
+      <>Before the service, Present, Lead and every projector screen show the loop. Psalter checks today's date and the time and shows <b>“Sunday Morning Service starts in 04:32”</b> for the next service, also on designed slides and when you start the loop yourself. Opened from a lineup, it counts to that lineup's date and time; from the Welcome loop page, to whichever service or lineup comes first.</>,
       <>With <b>Auto-start at service time</b> on (in the lineup), the screens switch to the first slide at the start time by themselves. Off: the lead taps <b>Start service</b>.</>,
     ],
   },
